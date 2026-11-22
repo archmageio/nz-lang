@@ -457,6 +457,29 @@ void Main(string[] args) {
 }
 ```
 
+```nz output="rex -1\n"
+package main;
+
+import std.io.Console;
+
+class Animal { public string Name = "rex"; }
+class Dog : Animal { public int Bark = 3; }
+class Cat : Animal { }
+
+int BarkOf(Animal a) {
+    if (a is not Dog d) {
+        return -1;
+    }
+    return d.Bark;
+}
+
+void Main(string[] args) {
+    Animal a = new Dog();
+    Animal c = new Cat();
+    Console.WriteLine($"{a.Name} {BarkOf(c)}");
+}
+```
+
 A constructor of a class that has derived classes runs before the derived constructor has assigned its fields, so it may not call on `this` a method that could reach an override (directly or through other methods), nor pass `this` on:
 
 ```nz error="cannot call `Describe` on `this`"
@@ -479,7 +502,7 @@ void Main(string[] args) {
 }
 ```
 
-`x is T` and `x is T v` test the real class of an object (`T` a class related to the type of `x`, or a class that implements the interface of an interface value); `v` borrows the object. Not supported yet: `as`, casts between classes (`(Dog)a`), `is` with an interface as the target, type patterns over classes in `switch`, virtual properties and indexers, generic virtual methods, `private protected`, and hiding a member that implements an interface for the base class, also when the base takes the member from an interface's default body (list the interface again in the derived class instead). Also not supported yet: an explicit upcast `(Animal)d`, `foreach (Animal a in dogs)` over a list of a derived class, `Dog? ?? Animal`, a tuple converted element by element to a tuple of base classes, static members of a base class reached from a derived class (by bare name or as `Derived.Member`, `protected static` included), a type nested in a base class used by its bare name from a derived class (write `Base.Inner`), `abstract override`, covariant return types, `base.M()` inside a local function, `is not T` and `is T or U` on classes, overriding `ToString`, and a class chain of more than 2000 levels (code generation refuses it: the C compiler runs out of stack on the nested base structs somewhere past 4000). A base class that uses itself with ever larger type arguments (`class A<T> : B<A<A<T>>>`) is stopped by code generation, not by the check, and an `Arc<B>` that could hold an object of a generic derived class with a `Shared<_>` or `WeakReference<_>` inside (`D<Shared<B>>`) is refused by code generation too.
+`x is T` and `x is T v` test the real class of an object (`T` a class related to the type of `x`, or a class that implements the interface of an interface value); `v` borrows the object. `x is not T` is the negation, and `x is not T v` binds `v` where the test fails: after `if (x is not Dog d) return;` the variable `d` is in scope and assigned for the rest of the block, as it is in the other branch of the `if` and in the right operand of `||` (it is not after an `if` whose branch can complete, nor after `&&`, and a loop condition's variable ends with the loop). Inside a generic function the test is judged at each call, with the call's type arguments: `IsDog(5)` for `bool IsDog<U>(in U u) { return u is Dog; }` is an error at the call (an `int` can never be a `Dog`), and a union value tested through a type parameter is not supported yet. A `switch` or a combined pattern (`or`, `and`, a property pattern) over classes is refused with a message that says to write the tests with `is` instead. Not supported yet: `as`, casts between classes (`(Dog)a`), `is` with an interface as the target, virtual properties and indexers, generic virtual methods, `private protected`, and hiding a member that implements an interface for the base class, also when the base takes the member from an interface's default body (list the interface again in the derived class instead). Also not supported yet: an explicit upcast `(Animal)d`, `foreach (Animal a in dogs)` over a list of a derived class, `Dog? ?? Animal`, a tuple converted element by element to a tuple of base classes, static members of a base class reached from a derived class (by bare name or as `Derived.Member`, `protected static` included), a type nested in a base class used by its bare name from a derived class (write `Base.Inner`), `abstract override`, covariant return types, `base.M()` inside a local function, `is not T` and `is T or U` and `is not T and ...` on classes, overriding `ToString`, and a class chain of more than 2000 levels (code generation refuses it: the C compiler runs out of stack on the nested base structs somewhere past 4000). A base class that uses itself with ever larger type arguments (`class A<T> : B<A<A<T>>>`) is stopped by code generation, not by the check, and an `Arc<B>` that could hold an object of a generic derived class with a `Shared<_>` or `WeakReference<_>` inside (`D<Shared<B>>`) is refused by code generation too.
 
 ## 5.10 Abstract
 

@@ -1225,7 +1225,7 @@ void Main(string[] args) { }
 
 ### 11.3 Interop attributes
 
-`[DllImport]`, `[UnmanagedCallersOnly]`, `[StructLayout]` and `[FieldOffset]` from `std.interop`. See section 16.
+`[Link]`, `[Export]`, `[StructLayout]` and `[FieldOffset]` from `std.interop`. See section 16.
 
 See section 16.
 
@@ -1405,9 +1405,9 @@ void Main(string[] args) {
 
 `char` cannot be a field of a laid-out struct.
 
-### 16.6 `extern` and `[DllImport]`
+### 16.6 `extern` and `[Link]`
 
-`[DllImport("lib")] extern int name(...);` at the top level declares a C function.
+`[Link("lib")] extern int name(...);` at the top level declares a C function.
 
 ```nz output="3\n"
 package main;
@@ -1415,7 +1415,7 @@ package main;
 import std.io.Console;
 import std.interop.*;
 
-[DllImport("c")]
+[Link("c")]
 extern int abs(int x);
 
 void Main(string[] args) {
@@ -1427,16 +1427,16 @@ void Main(string[] args) {
 
 The function is top-level (no `static`), the library is a plain name, and every call needs `unsafe`.
 
-### 16.7 `[UnmanagedCallersOnly]`
+### 16.7 `[Export]`
 
-`[UnmanagedCallersOnly(EntryPoint = "name")]` on a top-level function exports it to C under that name. NZ code cannot call it.
+`[Export("name")]` on a top-level function exports it to C under that name. NZ code cannot call it.
 
 ```nz
 package main;
 
 import std.interop.*;
 
-[UnmanagedCallersOnly(EntryPoint = "add_i32")]
+[Export("add_i32")]
 int AddI32(int a, int b) {
     return a + b;
 }
@@ -1638,8 +1638,8 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | `fixed` | [16.3](#163-fixed) |
 | `NativeMemory` | [16.4](#164-nativememory) |
 | `[StructLayout]` | [16.5](#165-structlayout) |
-| `extern`, `[DllImport]` | [16.6](#166-extern-and-dllimport) |
-| `[UnmanagedCallersOnly]` | [16.7](#167-unmanagedcallersonly) |
+| `extern`, `[Link]` | [16.6](#166-extern-and-link) |
+| `[Export]` | [16.7](#167-export) |
 | `--no-runtime` | [16.8](#168---no-runtime) |
 | One owner, moves | [17.1](#171-one-owner-moves) |
 | Borrowing `in`, `ref` | [17.2](#172-borrowing-in-and-ref) |

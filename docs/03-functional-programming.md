@@ -269,7 +269,21 @@ void Main(string[] args) {
 }
 ```
 
-A library member calls the function during the call and keeps nothing, so the lambda may change the variables around it (`total` above). The list the member works on is lent for the call: a lambda cannot change the same list (`xs.ForEach(x => xs.Add(x))` is an error); reading it is fine, and for a list inside a `Shared<T>` a change made through another handle during the call stops the program, while the program runs (a read is allowed). A function is lent each element: an owned element (a class object) can be read, not kept or moved. `Find`, `FindLast` and `FindAll` give copies of elements, so they are available for elements that are copied (numbers, `bool`, `char`, enums, structs of them, `string?`); for a `List<string>` or owned elements use `FindIndex` and the indexer, or `Exists`. The order of elements that compare equal after a `Sort` with a comparison is not specified.
+A library member calls the function during the call and keeps nothing, so the lambda may change the variables around it (`total` above). The list the member works on is lent for the call: a lambda cannot change the same list (`xs.ForEach(x => xs.Add(x))` is an error); reading it is fine, and for a list inside a `Shared<T>` a change made through another handle during the call stops the program, while the program runs (a read is allowed). A function is lent each element: an owned element (a class object) can be read, not kept or moved. `Find`, `FindLast` and `FindAll` give copies of elements, so they are available for elements that are copied (numbers, `bool`, `char`, enums, structs of them, `string`, `string?`); for owned elements use `FindIndex` and the indexer, or `Exists`. `Find` and `FindLast` give the zero value when no element matches, except for `string` elements: they give a `string?`, which is `null` when nothing matches (`string? hit = names.Find(n => n.Length > 9);`). The order of elements that compare equal after a `Sort` with a comparison is not specified.
+
+```nz output="fig none\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+void Main(string[] args) {
+    List<string> names = ["apple", "fig", "banana"];
+    string? short = names.Find(n => n.Length < 4);
+    string? long = names.Find(n => n.Length > 9);
+    Console.WriteLine($"{short ?? "none"} {long ?? "none"}");
+}
+```
 
 ## 3.11 Method references
 

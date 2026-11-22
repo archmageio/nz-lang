@@ -1517,14 +1517,24 @@ int? n = 5;
 Console.WriteLine($"{s} {n is not null}");
 ```
 
-```nz fragment error="a variable cannot be declared under `not`"
+`x is not T v` declares `v` where the test fails: after `if (v is not int n) { return; }` the variable `n` is in scope and assigned for the rest of the block, and in the `else` branch and the right operand of `||` (not after `&&`).
+
+```nz fragment output="2\n"
 int? v = 1;
 if (v is not int n) {
     return;
 }
+Console.WriteLine(n + 1);
 ```
 
-- A variable cannot be declared under `not` (`x is not T v`); test the positive form instead.
+```nz fragment error="a variable cannot be declared under `not`"
+int? v = 1;
+if (v is not int n and not 3) {
+    return;
+}
+```
+
+- A variable under `not` is allowed only when the `not` is the whole pattern (`x is not T v`); inside `and`, `or` or parentheses it is an error.
 
 ## 6.5 Property patterns
 

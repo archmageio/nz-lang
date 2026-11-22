@@ -58,9 +58,9 @@ void Main(string[] args) {
 }
 ```
 
-### Calling C: `extern` and `[DllImport]`
+### Calling C: `extern` and `[Link]`
 
-A C function is declared at the top level with `[DllImport]` and `extern`, without `static` (top-level functions take none) and without a body. The first argument names the library: `"c"` and `"m"` add nothing, any other name links `-l<name>`; `nzc build`, `run` and `test` take `-L <dir>` (repeatable) for a library outside the system folders. `EntryPoint = "name"` gives the C name when it differs. Every call is written inside `unsafe`, even without a pointer in the signature, because nothing checks the C side.
+A C function is declared at the top level with `[Link]` and `extern`, without `static` (top-level functions take none) and without a body. The first argument names the library: `"c"` and `"m"` add nothing, any other name links `-l<name>`; `nzc build`, `run` and `test` take `-L <dir>` (repeatable) for a library outside the system folders. `EntryPoint = "name"` gives the C name when it differs. Every call is written inside `unsafe`, even without a pointer in the signature, because nothing checks the C side.
 
 ```nz output="5 4\n"
 package main;
@@ -68,10 +68,10 @@ package main;
 import std.io.Console;
 import std.interop.*;
 
-[DllImport("c")]
+[Link("c")]
 extern int abs(int value);
 
-[DllImport("m", EntryPoint = "sqrt")]
+[Link("m", EntryPoint = "sqrt")]
 extern double SquareRoot(double x);
 
 void Main(string[] args) {
@@ -90,7 +90,7 @@ package main;
 
 import std.interop.*;
 
-[DllImport("c")]
+[Link("c")]
 extern int abs(int value);
 
 void Main(string[] args) {
@@ -102,23 +102,23 @@ A C signature takes the integer types, `float`, `double`, `bool`, pointers, enum
 
 Names are checked because they are written into the generated C and the link line. A C name must be a C identifier, not a C keyword and not `main`; names the generated code or the runtime use are refused. A library must be a plain name (letters, digits, `_`, `.`, `+`, `-`); a path is not supported yet. The C name is given to the linker as is, which works on Linux; a target that prefixes C symbols with `_` is not supported yet.
 
-### Functions C can call: `[UnmanagedCallersOnly]`
+### Functions C can call: `[Export]`
 
-`[UnmanagedCallersOnly(EntryPoint = "add_i32")] int AddI32(int a, int b) { ... }` at the top level is a C function of exactly that name. `EntryPoint` is required; the signature follows the rules above, without `ref` or `in` (take a pointer); NZ code cannot call it. An export has external linkage and would replace a C function of the same name for the whole program, so its name may not be one C keeps:
+`[Export("add_i32")] int AddI32(int a, int b) { ... }` at the top level is a C function of exactly that name. The C name is the one argument and is required; the signature follows the rules above, without `ref` or `in` (take a pointer); NZ code cannot call it. An export has external linkage and would replace a C function of the same name for the whole program, so its name may not be one C keeps:
 - a function of the C library (`exit`, `malloc`, `fmod`, `sqrt` and its `f` and `l` forms), or a name C11 keeps for it (`str`, `mem`, `wcs`, `is` and `to` followed by a lowercase letter, `atomic_`);
 - a name that starts with `_`;
 - a macro or type of the C headers (`EOF`, `stdout`, any all-capitals name, any name ending in `_t`);
 - a POSIX or start-up name (`bcmp`, `write`, `pthread_...`);
 - a name of the NZ runtime (`nz_...`, `NZ...`).
 
-A `[DllImport]` may name any of them: importing them is what it is for.
+A `[Link]` may name any of them: importing them is what it is for.
 
 ```nz
 package main;
 
 import std.interop.*;
 
-[UnmanagedCallersOnly(EntryPoint = "add_i32")]
+[Export("add_i32")]
 int AddI32(int a, int b) {
     return a + b;
 }
@@ -129,20 +129,33 @@ void Main(string[] args) {
 
 `nzc build file.nz --emit-c-part out.h` writes, instead of an executable, the exports and what they need as a C header: every function `static inline` and marked unused, no `main`, no `#include "nz.h"`. It is included after the runtime header and compiles under `-Wall -Wextra -Werror`. A part is C for clang or GCC: it uses `__attribute__((unused))`, `__asm__` labels and `_Static_assert`. A part works after `nz_core.h` alone or after `nz.h`; an enum's name function, which returns a `string`, is in it only after `nz.h`. Its C names carry the package path (`T_2_4main1P` is the struct `P` of package `main`), so two parts of different packages can be included together, and two parts of the same package name clash: give each part its own package. A part built with `--no-runtime` may supply `nz_panic`: it is then an ordinary external function, and the C file that includes the part defines `NZ_USER_PANIC` before `nz_core.h`.
 
+The earlier names of these two attributes, `DllImport` and `UnmanagedCallersOnly(EntryPoint = "name")`, are errors that give the new name:
+
+```nz error="`DllImport` is now `Link`"
+package main;
+
+import std.interop.*;
+
+[DllImport("c")]
+extern int abs(int value);
+
+void Main(string[] args) { }
+```
+
 ### Without the runtime: `--no-runtime`
 
 `nzc check`, `nzc build` and `nzc run` take `--no-runtime`: the program links the C library only, and its C includes `nz_core.h` (checked arithmetic and its failure path, optionals of the built-in types, `NativeMemory`) instead of `nz.h`. The entry point is `void Main()` or `int Main()` (the `int` is the exit status); `string[] args` needs the runtime. A `string` value or interpolation, `Console`, `Diag`, a class (also through its static members), an array, a `List<T>` or a handle, `Abort` and `Assert` are refused, each with ``needs the NZ runtime; not available with --no-runtime``. Numbers, `bool`, `char`, enums, structs of those, pointers, statics, local functions, `extern` calls, `stackalloc` and `NativeMemory` work, and integer arithmetic stays checked: an overflow prints `nz: integer overflow` and exits with 1.
 
 Text for C is a UTF-8 literal, `"hi\n"u8` (or `U8`, also after a raw `"""..."""`). A raw literal that spans lines holds the source's line breaks, which the repository keeps as `\n` on every system (`.gitattributes`). Its type in NZ is `byte*`: a pointer to static, read-only bytes ending with a NUL, usable only inside `unsafe`, with or without the runtime. The bytes are read-only: writing through the pointer is undefined and usually crashes.
 
-A program may supply the failure path itself: `[UnmanagedCallersOnly(EntryPoint = "nz_panic")] unsafe void Panic(byte* message)`, only with `--no-runtime`, once, and with exactly that signature. `message` points at read-only text, as a `u8` literal does. If the function returns, or fails itself (an overflow inside it), the program stops with exit status 1.
+A program may supply the failure path itself: `[Export("nz_panic")] unsafe void Panic(byte* message)`, only with `--no-runtime`, once, and with exactly that signature. `message` points at read-only text, as a `u8` literal does. If the function returns, or fails itself (an overflow inside it), the program stops with exit status 1.
 
 ```text
 package main;
 
 import std.interop.*;
 
-[DllImport("c")]
+[Link("c")]
 unsafe extern int puts(byte* s);
 
 int Main() {
@@ -157,7 +170,7 @@ int Main() {
 
 ### Not supported yet
 
-Each of these is refused with a message that says so: function pointers (`delegate*`), `LayoutKind.Explicit` and `[FieldOffset]`, a variable `stackalloc` length, `volatile` fields, pointers as type arguments, array elements, tuple elements or optional values, a C function with a variable argument list (C's `...`), `[LibraryImport]` (use `[DllImport]`), `fixed` on a `string`, `CallingConvention` and the other `DllImport` fields (the calling convention is always C's), and a library given as a path.
+Each of these is refused with a message that says so: function pointers (`delegate*`), `LayoutKind.Explicit` and `[FieldOffset]`, a variable `stackalloc` length, `volatile` fields, pointers as type arguments, array elements, tuple elements or optional values, a C function with a variable argument list (C's `...`), `[LibraryImport]` (use `[Link]`), `fixed` on a `string`, `CallingConvention` and the other `Link` fields (the calling convention is always C's), and a library given as a path.
 
 ## 23.2 Serialization
 

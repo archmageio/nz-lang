@@ -4,7 +4,7 @@
 
 ## 24.1 Attributes
 
-An **attribute** is a note in square brackets in front of a declaration. It is compile-time data. The compiler knows `[Test]` (below) and the interop attributes of [23.1](23-serialization-and-interoperability.md#231-c-interop), `StructLayout`, `FieldOffset`, `DllImport` and `UnmanagedCallersOnly`, which come from `std.interop` and need `import std.interop.*;` or an import of the name. They may also be written with the `Attribute` suffix (`[DllImportAttribute(...)]`) or with the whole name (`[std.interop.DllImport(...)]`, which needs no import). Each built-in attribute is given once per declaration, only where it applies. Any other name is accepted by the parser, kept in the syntax tree (`nzc parse` shows it), warned about, and read by nothing yet.
+An **attribute** is a note in square brackets in front of a declaration. It is compile-time data. The compiler knows `[Test]` (below) and the interop attributes of [23.1](23-serialization-and-interoperability.md#231-c-interop), `StructLayout`, `FieldOffset`, `Link` and `Export`, which come from `std.interop` and need `import std.interop.*;` or an import of the name. They may also be written with the `Attribute` suffix (`[LinkAttribute(...)]`) or with the whole name (`[std.interop.Link(...)]`, which needs no import). Each built-in attribute is given once per declaration, only where it applies. Any other name is accepted by the parser, kept in the syntax tree (`nzc parse` shows it), warned about, and read by nothing yet.
 
 **Where.** Before a top-level function, `class`, `struct`, `interface` or `enum`, and before a member: a method, a field, a property or an interface member. After the `///` comment of the declaration and before `public` or `private`. Anywhere else is a syntax error: on an enum variant, a parameter, a statement. A local function gets its own message:
 
@@ -30,7 +30,7 @@ string Name() { return "n"; }
 void Main(string[] args) { }
 ```
 
-**Unknown names.** A name that is not a built-in attribute (`Test`, and the interop attributes `StructLayout`, `FieldOffset`, `DllImport` and `UnmanagedCallersOnly`, which, need their import, `import std.interop.*;`, or their whole name, `[std.interop.StructLayout(...)]`; the `Attribute` suffix may be written) is a warning, `unknown attribute`, and `-Werror` turns it into an error. The warning is there because the attribute has no effect yet; how attributes will be read is still open.
+**Unknown names.** A name that is not a built-in attribute (`Test`, and the interop attributes `StructLayout`, `FieldOffset`, `Link` and `Export`, which, need their import, `import std.interop.*;`, or their whole name, `[std.interop.StructLayout(...)]`; the `Attribute` suffix may be written) is a warning, `unknown attribute`, and `-Werror` turns it into an error. The warning is there because the attribute has no effect yet; how attributes will be read is still open.
 
 ```nz warning="unknown attribute"
 package main;
