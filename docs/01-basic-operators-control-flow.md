@@ -52,10 +52,10 @@ bs[1]++;
 Console.WriteLine($"{bs[1]}");
 ```
 
-```nz fragment error="cannot apply compound assignment to `byte` and `int`"
+~~~nz fragment error="cannot apply compound assignment to `byte` and `int`"
 byte b = 1;
 b += 300;
-```
+~~~
 
 A `char` is not an integer, so `c += 1` is an error: write `c += (char)1` or `c++`.
 
@@ -95,17 +95,17 @@ bool z = a == n;
 Console.WriteLine($"{e} {s} {t} {z}");
 ```
 
-```nz fragment error="cannot assign `int` to `byte?`"
+~~~nz fragment error="cannot assign `int` to `byte?`"
 byte? q = null;
 q ??= 300;
-```
+~~~
 
 A target that is not optional is an error:
 
-```nz fragment error="the left side of `??=` must be optional, found `int`"
+~~~nz fragment error="the left side of `??=` must be optional, found `int`"
 int x = 1;
 x ??= 2;
-```
+~~~
 
 **When `??=` counts as a null check.** Only the statement form narrows: a `??=` that is a whole statement directly inside a block makes a local variable non-null for the rest of that block (see [Null Safety](+/Null-Safety.md)). It does not narrow a field, an element or a `ref` parameter, and it does not narrow inside an expression (an initializer, a `&&` operand, an interpolation hole).
 
@@ -215,10 +215,10 @@ string r7 = n switch { 7 => "n", _ => "?" };
 Console.WriteLine($"{r1} {r2} {r3} {r4} {r5} {r6} {r7}");
 ```
 
-```nz fragment error="is outside the range of `byte`"
+~~~nz fragment error="is outside the range of `byte`"
 byte b = 5;
 string r = b switch { 300 => "x", _ => "?" };
-```
+~~~
 
 On a union, a `switch` arm names a case type (`Cat c => ...`), and `switch` also has a statement form with `case` and `default` sections; both are in section [1.6.1](#161-conditionals).
 
@@ -341,7 +341,7 @@ void Main(string[] args) {
 
 **Exhaustiveness.** A `switch` expression that does not cover every value is a warning, and at run time a value that no arm matches stops the program with `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.`:
 
-```nz warning="`Dog` not handled"
+~~~nz warning="`Dog` not handled"
 package main;
 
 import std.io.Console;
@@ -356,7 +356,7 @@ int Legs(in Pet p) => p switch { Cat => 4 };
 void Main(string[] args) {
     Console.WriteLine($"{Legs(new Cat())}");
 }
-```
+~~~
 
 On an enum, naming every member is not enough: an enum can hold values that have no name (`(Color)2`), so the switch also needs `_`:
 
@@ -376,7 +376,7 @@ void Main(string[] args) {
 
 The check looks inside patterns: integer and `char` ranges, `null`, tuples, records, property patterns and union cases at any depth. When some value is left, the warning names one:
 
-```nz warning="for example `(false, false)` is not handled"
+~~~nz warning="for example `(false, false)` is not handled"
 package main;
 
 import std.io.Console;
@@ -389,7 +389,7 @@ int Code(bool a, bool b) => (a, b) switch {
 void Main(string[] args) {
     Console.WriteLine(Code(true, false));
 }
-```
+~~~
 
 A guarded arm covers nothing. A `string` or floating-point constant takes nothing away either, so such a `switch` needs `_`. The check stops after 100,000 steps of work: a `switch` that ends with `_` or `var x` is then accepted, only the reachability of its earlier arms left unchecked; one that does not is an error that asks for `_`.
 

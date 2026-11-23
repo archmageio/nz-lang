@@ -45,9 +45,9 @@ An integer literal has the first of the types `int`, `uint`, `long`, `ulong` tha
 
 **Constant overflow is a compile-time error.** A constant expression whose value does not fit its type is refused before the program runs: `2147483647 + 1`, `100000 * 100000`, a constant `Big + 1` and `4294967295 + 1` (a `uint`) are errors, while `2147483647 + 1L` is a `long` and `unchecked(2147483647 + 1)` wraps. Dividing a constant by a constant zero is an error too.
 
-```nz fragment error="constant expression overflows `int`"
+~~~nz fragment error="constant expression overflows `int`"
 int a = 2147483647 + 1;
-```
+~~~
 
 ```nz fragment output="-2147483648 2147483648\n"
 int a = unchecked(2147483647 + 1);
@@ -82,13 +82,13 @@ Letters or digits glued to a number that are not a suffix are an error on the li
 int a = 12abc;
 ```
 
-```nz fragment error="cannot assign `ulong` to `long`"
+~~~nz fragment error="cannot assign `ulong` to `long`"
 long z = 9223372036854775808;
-```
+~~~
 
-```nz fragment error="cannot assign `uint` to `int`"
+~~~nz fragment error="cannot assign `uint` to `int`"
 int x = 0xFFFFFFFF;
-```
+~~~
 
 ```nz fragment output="-2147483648 -9223372036854775808 3000000000 3000000001\n"
 int min = -2147483648;
@@ -119,9 +119,9 @@ Console.WriteLine($"{f} {d} {big} {whole} {f * 2F}");
 
 Because a real literal without `F` has type `double`, this is rejected, and the message says how to write a `float` literal:
 
-```nz fragment error="write `1.5F`"
+~~~nz fragment error="write `1.5F`"
 float f = 1.5;
-```
+~~~
 
 The `F` form is accepted:
 
@@ -130,9 +130,9 @@ float f = 1.5F;
 Console.WriteLine($"{f}");
 ```
 
-```nz fragment error="real literal out of range for `float`"
+~~~nz fragment error="real literal out of range for `float`"
 float f = 3.5e38F;
-```
+~~~
 
 ### 1.1.2 Characters
 
@@ -258,14 +258,14 @@ Console.WriteLine($"{u:X} {s:X} {b:X2} {l:D} {l:D10} {u:F2} {b:F1} {(ulong)18446
 
 A format must fit the type, and it is the only place a `:` is read as a format:
 
-```nz fragment error="format `D` needs an integer, found `double`"
+~~~nz fragment error="format `D` needs an integer, found `double`"
 string s = $"{1.5:D2}";
-```
+~~~
 
-```nz fragment error="unknown format `Q3`"
+~~~nz fragment error="unknown format `Q3`"
 int n = 5;
 string s = $"{n:Q3}";
-```
+~~~
 
 ```nz fragment error="a format precision is 0 to 99"
 int n = 5;
@@ -301,14 +301,14 @@ Pointer arithmetic is not checked, `p[i]` has no bounds check, and nothing check
 
 A pointer never leaves `unsafe`. A local, parameter, result or field of pointer type needs an unsafe context; a struct or class with a pointer field is an `unsafe struct` or `unsafe class`; a function with a pointer in its signature is called only from `unsafe`. A pointer cannot be a type argument, an array element, a tuple element or optional. The one way out is an explicit `(nint)` or `(nuint)` cast, which is a plain number in safe code.
 
-```nz error="can only be used inside `unsafe`"
+~~~nz error="can only be used inside `unsafe`"
 package main;
 
 void Main(string[] args) {
     int x = 1;
     int* p = &x;
 }
-```
+~~~
 
 ### 1.1.5 Empty data type (`void`)
 
@@ -343,7 +343,7 @@ void Main(string[] args) {
 
 An alias that refers to itself is an error, and so is an alias that would make a shape the type syntax cannot write (an optional of an optional, an optional array, an array of arrays):
 
-```nz error="alias `A` refers to itself"
+~~~nz error="alias `A` refers to itself"
 package main;
 
 type A = B;
@@ -351,7 +351,7 @@ type B = A;
 
 void Main(string[] args) {
 }
-```
+~~~
 
 ### 1.1.7 Type checking
 
@@ -392,10 +392,10 @@ float f = ul;
 Console.WriteLine($"{b} {us} {u} {ul} {f}");
 ```
 
-```nz fragment error="cannot assign `int` to `uint`"
+~~~nz fragment error="cannot assign `int` to `uint`"
 int i = -1;
 uint u = i;
-```
+~~~
 
 **Constants take their type from context.** An integer constant (a literal, a named constant, or an expression of constants) converts to any integer type that holds its value, wherever a value is assigned: a variable, a field, an argument, a return value, an element. `byte b = 200;` and `byte c = 100 + 100;` work; `byte b = 300;` and `sbyte s = -129;` are errors, and so is a variable: `int i = 5; byte b = i;`. A `long` constant converts only to `ulong`.
 
@@ -408,9 +408,9 @@ byte? e = 7;
 Console.WriteLine($"{a} {b} {c} {d} {e}");
 ```
 
-```nz fragment error="cannot assign `int` to `byte`"
+~~~nz fragment error="cannot assign `int` to `byte`"
 byte b = 300;
-```
+~~~
 
 **Binary numeric promotion.** An arithmetic, bitwise or comparison operator promotes both operands to one type: if one is `double` the result is `double`, else if one is `float` it is `float`; else `ulong` if one is `ulong`; else `long` if one is `long`; else `uint` when both are unsigned among `byte`, `ushort`, `uint`; `uint` with a signed `sbyte`, `short` or `int` gives `long`; everything else is `int`. So `byte + byte` is an `int` (assigning it to a `byte` is an error; cast it), and `byte * 2.5` is a `double`. `nint` and `nuint` follow the same pattern at pointer width: `nint + int` is `nint`, `nuint + uint` is `nuint`, `nint + uint` is `long`. A `ulong` cannot be mixed with a signed type, and neither can `nuint`: there is no integer type that holds both, and the error says so. An integer constant that fits the other operand joins it (`ul + 5` is `ulong`, `u + 5` is `uint`).
 
@@ -438,10 +438,10 @@ ulong ul = 2;
 var r = l + ul;
 ```
 
-```nz fragment error="cannot assign `int` to `byte`"
+~~~nz fragment error="cannot assign `int` to `byte`"
 byte b = 1;
 byte c = b + b;
-```
+~~~
 
 A shift promotes only its left operand, and its count must widen to `int`: `ulong << int` is a `ulong`, `uint << ulong` is an error. Unary `-` and `~` promote their operand: `-b` and `~b` on a `byte` are `int`, `-u` on a `uint` is a `long`, and `-` on a `ulong` or `nuint` is an error.
 
@@ -459,9 +459,9 @@ c++;
 Console.WriteLine($"{i} {j} {lt} {eq} {l} {d} {c} {(char)(c + 1)}");
 ```
 
-```nz fragment error="cannot assign `int` to `char`"
+~~~nz fragment error="cannot assign `int` to `char`"
 char c = 65;
-```
+~~~
 
 ```nz fragment
 int a = 1;
@@ -503,22 +503,22 @@ long l = 4000000000;
 Console.WriteLine($"{(long)i} {(byte)(i - 100)} {(int)d} {(int)nd} {(char)b} {(int)c} {(double)c} {(char)65.0} {(float)d} {(uint)l}");
 ```
 
-```nz fragment error="constant `300` does not fit `byte`"
+~~~nz fragment error="constant `300` does not fit `byte`"
 byte b = (byte)300;
-```
+~~~
 
-```nz fragment error="constant `10000000000` does not fit `int`"
+~~~nz fragment error="constant `10000000000` does not fit `int`"
 int x = (int)1e10;
-```
+~~~
 
-```nz fragment error="cannot cast `bool` to `int`"
+~~~nz fragment error="cannot cast `bool` to `int`"
 bool t = true;
 int n = (int)t;
-```
+~~~
 
 An identity cast moves an owned object like an assignment does, so after `K b = (K)a;` the name `a` is moved:
 
-```nz error="use of moved value `a`"
+~~~nz error="use of moved value `a`"
 package main;
 
 class K { public int V = 3; }
@@ -528,7 +528,7 @@ void Main(string[] args) {
     K b = (K)a;
     int v = a.V;
 }
-```
+~~~
 
 One rule of reading casts: `(Name)(x)` is a call of `Name`, not a cast, so write a cast of a parenthesised value to a class or enum with a variable or `checked(...)`/`unchecked(...)`. A cast binds tighter than `switch`: `(int)b switch { ... }` casts `b` first (the order of precedence is in section [1.5](01-basic-operators-control-flow.md#15-operators)). A cast to a generic type (`(List<int>)x`) is not supported.
 
@@ -545,10 +545,10 @@ long l = 1; l <<= 40;
 Console.WriteLine($"{a} {b} {c} {d} {e} {f} {t} {u} {l}");
 ```
 
-```nz fragment error="cannot apply compound assignment to `int` and `long`"
+~~~nz fragment error="cannot apply compound assignment to `int` and `long`"
 int x = 1;
 x <<= 1L;
-```
+~~~
 
 ## 1.3 Data items (variables, `var`, constants)
 
@@ -580,7 +580,7 @@ var a = 1;
 
 The scope of a local is its whole block, not only what follows its declaration. A use before the declaration is an error, also when an outer name (a top-level constant, a static, a field, a function) is spelled the same, and also from a nested block or a local function written earlier in the block. A nested block may not declare a name that its block declares later; two sibling blocks may each declare it.
 
-```nz error="cannot use local `Limit` before it is declared"
+~~~nz error="cannot use local `Limit` before it is declared"
 package main;
 
 import std.io.Console;
@@ -592,7 +592,7 @@ void Main(string[] args) {
     const int Limit = 20;
     Console.WriteLine($"{y} {Limit}");
 }
-```
+~~~
 
 ```nz fragment error="already declared"
 {

@@ -24,13 +24,13 @@ string? s = args.Length > 5 ? "x" : null;
 Console.WriteLine(s.Length);
 ```
 
-```nz fragment error="cannot assign `null` to `string`"
+~~~nz fragment error="cannot assign `null` to `string`"
 string s = null;
-```
+~~~
 
-```nz fragment error="constant expression overflows `int`"
+~~~nz fragment error="constant expression overflows `int`"
 int n = 2147483647 + 1;
-```
+~~~
 
 ## 2. Program errors that stop the program
 
@@ -91,25 +91,25 @@ Console.WriteLine($"{10 % z}");
 
 Casts and narrowing:
 
-```nz fragment stderr="nz: value does not fit in `byte`"
+~~~nz fragment stderr="nz: value does not fit in `byte`"
 int big = 300 + args.Length;
 byte b = (byte)big;
 Console.WriteLine($"{b}");
-```
+~~~
 
-```nz fragment stderr="nz: value does not fit in `byte`"
+~~~nz fragment stderr="nz: value does not fit in `byte`"
 byte b = 250;
 b += 10;
 Console.WriteLine($"{b}");
-```
+~~~
 
-```nz fragment stderr="nz: value does not fit in `int`"
+~~~nz fragment stderr="nz: value does not fit in `int`"
 double z = args.Length;
 Console.WriteLine($"{1.0 / z}");
 int n = (int)(1.0 / z);
-```
+~~~
 
-```nz stderr="nz: value does not fit in `Level`"
+~~~nz stderr="nz: value does not fit in `Level`"
 package main;
 
 import std.io.Console;
@@ -121,7 +121,7 @@ void Main(string[] args) {
     Level l = (Level)n;
     Console.WriteLine($"{l}");
 }
-```
+~~~
 
 Indexes and lengths. The stop comes after the first line was printed, and that line is not lost:
 
@@ -316,13 +316,13 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="entry point `Main` must be"
+~~~nz error="entry point `Main` must be"
 package main;
 
 Result<int, string> Main(string[] args) {
     return new Ok<int>(1);
 }
-```
+~~~
 
 A program error is never returned from `Main`: the exit code of a stop is always 1. Use `int Main` for any other exit code.
 
@@ -368,7 +368,7 @@ public record struct Err<E>(E Error);
 
 `E` can be any type: a `string`, a number, a struct, a class of your own. `new Ok<int>(1)` and `new Err<string>("text")` convert to `Result<int, string>` where one is expected, for example in a `return`. Read a result with `switch`, as with any union (the `switch` statement and the `switch` expression):
 
-```nz output="value 1\nerror: cannot read `two`\n2\n"
+~~~nz output="value 1\nerror: cannot read `two`\n2\n"
 package main;
 
 import std.io.Console;
@@ -401,7 +401,7 @@ void Main(string[] args) {
     };
     Console.WriteLine(text);
 }
-```
+~~~
 
 A `switch` that forgets a case gets a warning. A `Result` is an ordinary value: it is not a stop and nothing forces you to look at it. A discarded `Result` is dropped at the end of its statement (section 6).
 
@@ -536,7 +536,7 @@ Only `?` can be a statement this way. `Check();` alone keeps its `Result` as a d
 
 Each limit is checked:
 
-```nz error="needs the function to return a `Result`; `Main` returns `void`"
+~~~nz error="needs the function to return a `Result`; `Main` returns `void`"
 package main;
 
 Result<int, string> F() {
@@ -546,9 +546,9 @@ Result<int, string> F() {
 void Main(string[] args) {
     int n = F()?;
 }
-```
+~~~
 
-```nz error="`?` cannot be used inside `defer`"
+~~~nz error="`?` cannot be used inside `defer`"
 package main;
 
 Result<int, string> F() {
@@ -562,9 +562,9 @@ Result<int, string> G() {
 
 void Main(string[] args) {
 }
-```
+~~~
 
-```nz error="needs the function to return a `Result`; `G` returns `int?`"
+~~~nz error="needs the function to return a `Result`; `G` returns `int?`"
 package main;
 
 Result<int, string> F() {
@@ -578,9 +578,9 @@ int? G() {
 
 void Main(string[] args) {
 }
-```
+~~~
 
-```nz error="`?` needs a `Result` or an optional value; found `int`"
+~~~nz error="`?` needs a `Result` or an optional value; found `int`"
 package main;
 
 void G() {
@@ -590,7 +590,7 @@ void G() {
 
 void Main(string[] args) {
 }
-```
+~~~
 
 ```nz error="must be identical"
 package main;
@@ -882,13 +882,13 @@ void Main(string[] args) {
 
 Control cannot leave a `finally` block: `return`, `?`, and a `break` or `continue` to a loop outside it are errors. Loops and `break` inside it are fine.
 
-```nz fragment error="control cannot leave a `finally` block"
+~~~nz fragment error="control cannot leave a `finally` block"
 try {
     Console.WriteLine("a");
 } finally {
     return;
 }
-```
+~~~
 
 The compiler assumes a `finally` block may run after any part of the `try` block. A value moved anywhere in the `try` block counts as possibly moved in the `finally` block, even if the `try` block gives the variable a new value later:
 
@@ -946,9 +946,9 @@ A runtime error inside the `try` block is still a stop: the program ends at once
 throw new Exception("x");
 ```
 
-```nz fragment error="cannot assign `null` to `Exception`"
+~~~nz fragment error="cannot assign `null` to `Exception`"
 Exception e = null;
-```
+~~~
 
 ## 8. Exceptions (in progress)
 

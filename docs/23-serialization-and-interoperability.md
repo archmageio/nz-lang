@@ -85,7 +85,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="calling unsafe function `abs` needs an unsafe context"
+~~~nz error="calling unsafe function `abs` needs an unsafe context"
 package main;
 
 import std.interop.*;
@@ -96,7 +96,7 @@ extern int abs(int value);
 void Main(string[] args) {
     int a = abs(-5);
 }
-```
+~~~
 
 A C signature takes the integer types, `float`, `double`, `bool`, pointers, enums (as their underlying type) and `[StructLayout]` structs by value or by pointer, and `void` as a result; `ref` and `in` are passed as pointers. Not `string`, classes, arrays, optionals, tuples, or `char` (use `byte` or `uint` for a C `char`), and no variable argument list. Two sizes to watch: NZ `bool` is C's one-byte `bool`, and NZ `long` is always 64 bits, while the size of C's `long` is not the same on every target.
 
@@ -131,7 +131,7 @@ void Main(string[] args) {
 
 The earlier names of these two attributes, `DllImport` and `UnmanagedCallersOnly(EntryPoint = "name")`, are errors that give the new name:
 
-```nz error="`DllImport` is now `Link`"
+~~~nz error="`DllImport` is now `Link`"
 package main;
 
 import std.interop.*;
@@ -140,7 +140,7 @@ import std.interop.*;
 extern int abs(int value);
 
 void Main(string[] args) { }
-```
+~~~
 
 ### Without the runtime: `--no-runtime`
 

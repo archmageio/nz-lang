@@ -66,9 +66,9 @@ Some of them are reserved and not available as features yet (`async`, `await`, `
 
 `checked` and `unchecked` are keywords: nothing can be named with them.
 
-```nz fragment error="`checked` is a keyword; choose another name"
+~~~nz fragment error="`checked` is a keyword; choose another name"
 int checked = 1;
-```
+~~~
 
 Contextual words are keywords only in one position and ordinary names elsewhere: `as`, `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`, `record`.
 
@@ -311,9 +311,9 @@ nuint j = 7;
 Console.WriteLine($"{i} {j}");
 ```
 
-```nz fragment error="`sizeof(nint)` is not supported yet"
+~~~nz fragment error="`sizeof(nint)` is not supported yet"
 int s = sizeof(nint);
-```
+~~~
 
 - A constant above the `int`/`uint` range is refused even on a 64-bit target.
 
@@ -328,9 +328,9 @@ float f = 1.0F / 3;
 Console.WriteLine($"{d} {inf} {f} {double.IsNaN(0.0 / 0.0)}");
 ```
 
-```nz fragment error="unknown type `decimal`"
+~~~nz fragment error="unknown type `decimal`"
 decimal m = 1;
-```
+~~~
 
 - A `double` cast to `float` that is too large stops the program instead of giving an infinity (2.15).
 
@@ -338,10 +338,10 @@ decimal m = 1;
 
 `bool` holds `true` or `false`. Its default is `false`. It does not convert to or from a number.
 
-```nz fragment error="cannot cast `bool` to `int`"
+~~~nz fragment error="cannot cast `bool` to `int`"
 bool t = true;
 int n = (int)t;
-```
+~~~
 
 
 ## 2.5 `char`
@@ -355,10 +355,10 @@ double d = c;
 Console.WriteLine($"{n} {d} {'A' + 1} {sizeof(char)}");
 ```
 
-```nz fragment error="cannot assign `char` to `ushort`"
+~~~nz fragment error="cannot assign `char` to `ushort`"
 char c = 'A';
 ushort u = c;
-```
+~~~
 
 - An NZ `char` is a whole code point, so `sizeof(char)` is 4 and `char` does not convert to `ushort`. `c += 1` is an error; `c++` works.
 
@@ -496,10 +496,10 @@ void Main(string[] args) {
 }
 ```
 
-```nz fragment error="can only be used inside `unsafe`"
+~~~nz fragment error="can only be used inside `unsafe`"
 int x = 5;
 int* p = &x;
-```
+~~~
 
 - The ownership rules still apply to managed values inside `unsafe`.
 
@@ -555,9 +555,9 @@ double d = 2.9;
 Console.WriteLine($"{(byte)i} {(int)d} {(int)-d} {(char)65} {(int)'A'}");
 ```
 
-```nz fragment error="constant `300` does not fit `byte`"
+~~~nz fragment error="constant `300` does not fit `byte`"
 byte b = (byte)300;
-```
+~~~
 
 - Casts are checked even outside `checked`; `(Name)(x)` is a call of `Name`, not a cast (write the cast of a parenthesised value to a built-in type, or use a variable); a too large `double` cast to `float` stops instead of giving an infinity.
 
@@ -574,9 +574,9 @@ int ok = checked(big - 1);
 Console.WriteLine($"{wrapped} {unchecked((byte)260)} {ok}");
 ```
 
-```nz fragment error="constant expression overflows `int`"
+~~~nz fragment error="constant expression overflows `int`"
 int x = 2147483647 + 1;
-```
+~~~
 
 - Arithmetic is checked by default. Today an overflow stops the program.
 
@@ -593,9 +593,9 @@ var c = "hi";
 Console.WriteLine($"{a} {b} {c}");
 ```
 
-```nz fragment error="cannot infer the type of a variable from `null`"
+~~~nz fragment error="cannot infer the type of a variable from `null`"
 var n = null;
-```
+~~~
 
 - Assigning a class value to another variable moves it (3.6).
 
@@ -649,7 +649,7 @@ const double D = 1.5;
 
 A class object has one owner. Assigning it to another variable, or passing it by value, **moves** it; the old variable cannot be used until it gets a new value. Numbers, `bool`, `char`, `string` and structs of such values are copied. `in` and `ref` lend a value for one call instead (4.4).
 
-```nz error="use of moved value `a`"
+~~~nz error="use of moved value `a`"
 package main;
 
 import std.io.Console;
@@ -661,7 +661,7 @@ void Main(string[] args) {
     Box b = a;
     Console.WriteLine($"{a.V}");
 }
-```
+~~~
 
 - Assigning a class value moves it, and both variables are not usable afterwards. See [Ownership](Ownership.md).
 
@@ -1527,12 +1527,12 @@ if (v is not int n) {
 Console.WriteLine(n + 1);
 ```
 
-```nz fragment error="a variable cannot be declared under `not`"
+~~~nz fragment error="a variable cannot be declared under `not`"
 int? v = 1;
 if (v is not int n and not 3) {
     return;
 }
-```
+~~~
 
 - A variable under `not` is allowed only when the `not` is the whole pattern (`x is not T v`); inside `and`, `or` or parentheses it is an error.
 
@@ -1629,7 +1629,7 @@ int x = 3;
 string s = x switch { > 0 => "positive", 1 => "one", _ => "other" };
 ```
 
-```nz warning="`Blue` not handled"
+~~~nz warning="`Blue` not handled"
 package main;
 
 enum Color { Red, Green, Blue }
@@ -1638,7 +1638,7 @@ void Main(string[] args) {
     Color c = Color.Green;
     string s = c switch { Color.Red => "r", Color.Green => "g" };
 }
-```
+~~~
 
 - A non-exhaustive `switch` gives a warning, and an arm already covered is an error. String and floating-point constants never complete a `switch`, so such a `switch` needs `_`.
 
@@ -1767,9 +1767,9 @@ string s = @"C:\temp";
 
 **`object` and `dynamic`**
 
-```nz fragment error="unknown type `object`"
+~~~nz fragment error="unknown type `object`"
 object o = 1;
-```
+~~~
 
 **`ref` locals**
 
@@ -1813,9 +1813,9 @@ void Main(string[] args) {
 
 **`typeof`**
 
-```nz fragment error="unknown name `typeof`"
+~~~nz fragment error="unknown name `typeof`"
 var t = typeof(int);
-```
+~~~
 
 **Lambdas**
 
@@ -1829,20 +1829,20 @@ handlers.Add(x => total += x);
 
 **`await`**
 
-```nz fragment error="`await` is reserved for a future feature"
+~~~nz fragment error="`await` is reserved for a future feature"
 int x = 5;
 await x;
-```
+~~~
 
 **`lock`**
 
-```nz fragment error="`lock` is reserved for a future feature"
+~~~nz fragment error="`lock` is reserved for a future feature"
 lock (args) { }
-```
+~~~
 
 **`yield`**
 
-```nz error="`yield` is reserved for a future feature"
+~~~nz error="`yield` is reserved for a future feature"
 package main;
 
 import std.collections.List;
@@ -1852,7 +1852,7 @@ List<int> Numbers() {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **List patterns**
 

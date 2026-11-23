@@ -444,7 +444,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="a local function only reads `this`"
+~~~nz error="a local function only reads `this`"
 package main;
 
 class Counter {
@@ -459,7 +459,7 @@ class Counter {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 - **Names.** A local function is written with a lower-case first letter: it is visible only in its block, so the rule "an upper-case name is public" does not apply, and it takes no `public` or `private`. An upper-case name works but gives a warning (an error with `-Werror`):
 
@@ -496,12 +496,12 @@ int n() { return 2; }
 
 - **Jumps.** `return` leaves the local function and has its own result type. `break` and `continue` cannot reach a loop of the enclosing function:
 
-```nz fragment error="`break` is only valid inside a loop"
+~~~nz fragment error="`break` is only valid inside a loop"
 while (true) {
     int f() { break; return 1; }
     int r = f();
 }
-```
+~~~
 
 - **A value.** A local function can be used where a function value is expected: `Func<int> g = f;`, or `var g = f;` (the natural type of a function named alone). A local function that captures variables works on them while it is only passed to a call that does not keep it.
 

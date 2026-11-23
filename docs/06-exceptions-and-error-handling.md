@@ -68,7 +68,7 @@ public record struct Err<E>(E Error);
 
 `new Ok<int>(1)` converts to `Result<int, string>` as any case converts to its union, and a `switch` reads it:
 
-```nz output="value 1\nerror: cannot read `two`\n2\n"
+~~~nz output="value 1\nerror: cannot read `two`\n2\n"
 package main;
 
 import std.io.Console;
@@ -101,7 +101,7 @@ void Main(string[] args) {
     };
     Console.WriteLine(text);
 }
-```
+~~~
 
 A `switch` that forgets a case gets the warning of section [1.6.1](01-basic-operators-control-flow.md#161-conditionals), and a type that is not a case is an error:
 

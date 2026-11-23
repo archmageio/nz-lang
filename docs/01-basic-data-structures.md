@@ -38,11 +38,11 @@ var xs = [1, 2];
 
 **Ownership.** The elements are evaluated left to right, then the array or list is made and each element is moved into it (a class object, a list, an array) or counted (a string, a `Shared<T>` handle), as when it is passed to `Add`. A variable moved into a collection cannot be used afterwards, and an element of another collection cannot be moved out to make a new one:
 
-```nz fragment error="use of moved value `n`"
+~~~nz fragment error="use of moved value `n`"
 var n = new List<int>();
 List<int>[] all = [n];
 int k = n.Count;
-```
+~~~
 
 **Spread.** An element written `..e` copies every element of `e` (an array, a `List<T>` or a span) into the new collection, in order. The source is only read: it keeps its own elements.
 
@@ -143,7 +143,7 @@ void Main(string[] args) {
 
 **`readonly` members.** A call through an interface cannot see which method runs, so the interface says whether a member changes the object: a member written `readonly` promises not to, and only `readonly` members can be called through an `in` interface parameter (or a `readonly` default member). An implementing method of a `readonly` member must not change the object (it reads fields, and calls only `readonly` members or methods that change nothing). The marker is NZ's own: it is what lets the compiler check borrows through an interface.
 
-```nz error="cannot call `Bump` on `c`, which it changes: `c` is an `in` parameter"
+~~~nz error="cannot call `Bump` on `c`, which it changes: `c` is an `in` parameter"
 package main;
 
 interface ICounter {
@@ -162,7 +162,7 @@ void Show(in ICounter c) {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **Structs** implement interfaces too, but a struct is never held in an interface-typed variable (that would need boxing): it reaches an interface's members through a generic constraint, which calls the struct's method directly (see [8.5 Constraints](08-generics.md#85-constraints)). Comparing two interface values with `==` or `!=` is refused (there is no reference identity); `x == null` on an `I?` works.
 
@@ -183,7 +183,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="cannot compare interface values with `==`"
+~~~nz error="cannot compare interface values with `==`"
 package main;
 
 interface IShape {
@@ -199,7 +199,7 @@ void Main(string[] args) {
     IShape b = new Square();
     var same = a == b;
 }
-```
+~~~
 
 A missing member, a member with another signature, a static or non-public implementing method, a cycle of interfaces and listing an interface twice are errors; when a type inherits two different default members for one name (a diamond), it must declare the member itself. A struct must declare every default member that code given that struct can reach: a struct can be the argument of a bound that has default members as long as that code reaches none of them. For a generic function this is what its body calls; for a generic type it is every method of the type, whether the program calls that method or not.
 
@@ -238,30 +238,30 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="the values of `A` and `B` depend on each other"
+~~~nz error="the values of `A` and `B` depend on each other"
 package main;
 
 enum E { A = B, B = A }
 
 void Main(string[] args) { }
-```
+~~~
 
-```nz error="the value after `A` does not fit `byte`"
+~~~nz error="the value after `A` does not fit `byte`"
 package main;
 
 enum E : byte { A = 255, B }
 
 void Main(string[] args) { }
-```
+~~~
 
-```nz error="cannot implicitly convert `A` to `long`; write `(long)A.Y`"
+~~~nz error="cannot implicitly convert `A` to `long`; write `(long)A.Y`"
 package main;
 
 enum A { X = 1, Y = 2 }
 enum C : long { R = A.Y }
 
 void Main(string[] args) { }
-```
+~~~
 
 **Operators on enums.** `|`, `&`, `^` and `~` on one enum give that enum; `e + n`, `n + e` and `e - n`, with `n` an integer that fits the underlying type, give the enum; `e1 - e2` gives the underlying type; `++`, `--` and the compound `+= -= |= &= ^=` work on an enum variable; `== != < <= > >=` compare two values of one enum. An integer variable added to an enum must convert implicitly to the underlying type: `Day + int` works for an `int` (or `long`) enum, while an `int` variable added to an enum of `sbyte`, `byte`, `short`, `ushort`, `uint` or `ulong` is an error (a constant that fits works, as `Perm.Read + 2` below). Arithmetic is checked in the underlying type, so a result outside it stops the program: with ``nz: integer overflow`` for an `int`, `uint`, `long` or `ulong` enum, and with ``nz: value does not fit in `Perm` `` for the four smaller ones; `unchecked` wraps. Anything else (`+` on two enums, comparing two different enums) is an error. A format such as `{p:X}` needs an integer, so it is refused: cast first.
 
@@ -289,7 +289,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="cannot apply `+` to `A` and `A`"
+~~~nz error="cannot apply `+` to `A` and `A`"
 package main;
 
 enum A { X }
@@ -298,7 +298,7 @@ void Main(string[] args) {
     A a = A.X;
     var r = a + a;
 }
-```
+~~~
 
 **Enum casts.** An enum casts to and from any integer type, to and from `char`, `float` and `double`, and to another enum, always through the underlying type. A cast into an enum checks the underlying range, whatever the value means: `(Level)7` is valid even though no member is 7, and prints `7`; a real is truncated first. A constant that does not fit is a compile-time error, a variable stops the program naming the enum, and `unchecked` keeps the low bits of an integer (a real stays checked). Without a cast an enum does not convert to or from an integer: `int i = Level.High;` is an error.
 
@@ -321,7 +321,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="constant `300` does not fit `A`"
+~~~nz error="constant `300` does not fit `A`"
 package main;
 
 enum A : byte { X = 1, Y = 200 }
@@ -329,7 +329,7 @@ enum A : byte { X = 1, Y = 200 }
 void Main(string[] args) {
     A a = (A)300;
 }
-```
+~~~
 
 A `switch` on an enum compares by value, so two arms for members that share a value are an error (``pattern `E.B` is already handled by an earlier arm``), and an enum member is not a pattern for an integer scrutinee.
 
@@ -388,10 +388,10 @@ var (a, b) = 5;
 
 **Rules for the names.** Two elements cannot share a name, and the name `ItemN` is allowed only on position N (`(int Item2, int y)` is an error; `(int Item1, int y)` is fine). Reading an element that does not exist is an error naming the tuple type.
 
-```nz fragment error="has no element `Item3`"
+~~~nz fragment error="has no element `Item3`"
 var t = (1, 2);
 int z = t.Item3;
-```
+~~~
 
 **What a tuple cannot do (yet).**
 
@@ -401,11 +401,11 @@ int z = t.Item3;
 - **No `foreach` with a tuple type.** `foreach ((int, int) p in xs)` is refused as `not supported yet: tuple types`. (The type written in a `foreach` is not checked against the elements of the collection at all yet; a wrong type there is also accepted. This is an old gap that is not settled.)
 - **No default value.** A tuple type has no default, so a field of tuple type needs an initializer, or an optional type.
 
-```nz fragment error="cannot apply `==`"
+~~~nz fragment error="cannot apply `==`"
 var a = (1, 2);
 var b = (1, 2);
 bool same = a == b;
-```
+~~~
 
 ```nz fragment error="cannot format a tuple in an interpolated string"
 var t = (1, 2);

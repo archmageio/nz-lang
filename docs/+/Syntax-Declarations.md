@@ -183,7 +183,7 @@ A member without a keyword is private; the letter of its name decides nothing.
 
 The keywords may be written. An explicit keyword wins over the letter, but `public` on a name that starts with a lowercase letter is an error, and `private` on an uppercase name gives a warning.
 
-```nz error="a `public` name must start with an uppercase letter"
+~~~nz error="a `public` name must start with an uppercase letter"
 package main;
 
 public class C {
@@ -191,7 +191,7 @@ public class C {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 The naming checks are part of NZ.
 
@@ -503,13 +503,13 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="`double` cannot be a constant type"
+~~~nz error="`double` cannot be a constant type"
 package main;
 
 const double Pi = 3.14;
 
 void Main(string[] args) { }
-```
+~~~
 
 `float`, `double`, `decimal` and `char` are not accepted as constant types.
 
@@ -868,7 +868,7 @@ The order at creation is: arguments, field initializers, constructor bodies, obj
 
 A parameter without a modifier receives a copy of a value type, and **takes ownership** of an owned value (the caller's variable is moved and cannot be used afterwards).
 
-```nz error="use of moved value `b`"
+~~~nz error="use of moved value `b`"
 package main;
 
 class Box {
@@ -882,7 +882,7 @@ void Main(string[] args) {
     Take(b);
     int v = b.V;
 }
-```
+~~~
 
 Passing an object moves it; the caller no longer holds it.
 
@@ -1720,7 +1720,7 @@ Console.WriteLine("top");
 
 **Method overloading**
 
-```nz error="duplicate member `F` in `M`"
+~~~nz error="duplicate member `F` in `M`"
 package main;
 
 class M {
@@ -1729,11 +1729,11 @@ class M {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **The `field` keyword**
 
-```nz error="unknown name `field`"
+~~~nz error="unknown name `field`"
 package main;
 
 class C {
@@ -1741,11 +1741,11 @@ class C {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **Conversion operators**
 
-```nz error="operator `double` cannot be overloaded"
+~~~nz error="operator `double` cannot be overloaded"
 package main;
 
 struct Meters {
@@ -1754,11 +1754,11 @@ struct Meters {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **Static constructors**
 
-```nz error="`static` is not supported here"
+~~~nz error="`static` is not supported here"
 package main;
 
 class C {
@@ -1766,7 +1766,7 @@ class C {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **Static members of generic types**
 
@@ -1782,13 +1782,13 @@ void Main(string[] args) { }
 
 **`object`**
 
-```nz error="unknown type `object`"
+~~~nz error="unknown type `object`"
 package main;
 
 void Main(string[] args) {
     object o = 1;
 }
-```
+~~~
 
 **`[Flags]`**
 
@@ -1829,17 +1829,17 @@ void Main(string[] args) { }
 
 **`async`, `await`, `Task` and `Task<T>`**
 
-```nz error="`async` is reserved for a future feature"
+~~~nz error="`async` is reserved for a future feature"
 package main;
 
 async Task<int> F() { return 1; }
 
 void Main(string[] args) { }
-```
+~~~
 
 **`typeof`, `GetType()` and `Type`**
 
-```nz error="`Dog` has no member `GetType`"
+~~~nz error="`Dog` has no member `GetType`"
 package main;
 
 class Dog { }
@@ -1848,17 +1848,17 @@ void Main(string[] args) {
     var d = new Dog();
     string n = d.GetType().Name;
 }
-```
+~~~
 
 **`dynamic`**
 
-```nz error="unknown type `dynamic`"
+~~~nz error="unknown type `dynamic`"
 package main;
 
 void Main(string[] args) {
     dynamic o = 1;
 }
-```
+~~~
 
 ## Not supported
 
@@ -1874,11 +1874,11 @@ The compiler refuses `namespace`, finalizers and anonymous types:
 
 **`namespace` and `using` directives**
 
-```nz error="expected `package name;` at the start of the file"
+~~~nz error="expected `package name;` at the start of the file"
 namespace App;
 
 void Main(string[] args) { }
-```
+~~~
 
 **Finalizers**
 

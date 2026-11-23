@@ -113,7 +113,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="`double` does not satisfy `T : IComparable<double>` in `Max`"
+~~~nz error="`double` does not satisfy `T : IComparable<double>` in `Max`"
 package main;
 
 T Max<T>(T a, T b) where T : IComparable<T> {
@@ -123,6 +123,6 @@ T Max<T>(T a, T b) where T : IComparable<T> {
 void Main(string[] args) {
     var m = Max(1.5, 2.5);
 }
-```
+~~~
 
 Previous: [7. Concurrency and parallel programming](07-concurrency-and-parallel-programming.md#7-concurrency-and-parallel-programming) · [Contents](README.md) · Next: [9. Domain-specific languages](09-domain-specific-languages.md#9-domain-specific-languages)

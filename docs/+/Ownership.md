@@ -286,7 +286,7 @@ Inside the function, a span parameter follows the rules of the array it views: a
 
 `params` arguments move into the array made for them, as into a by-value parameter: a variable passed as one of them cannot be used afterwards. For a `params Span<T>` that array is a temporary, freed with its elements at the end of the statement; a `params T[]` array is the callee's.
 
-```nz error="use of moved value `c`"
+~~~nz error="use of moved value `c`"
 package main;
 
 class C {
@@ -302,7 +302,7 @@ void Main(string[] args) {
     int n = Count(c, new C());
     int k = c.N;
 }
-```
+~~~
 
 A spread element `..e` in a collection expression only reads `e`: its elements are copied (strings and handles are counted), so `e` keeps them. An `e` whose elements are owned cannot be spread. `a?[i]` reads an element and moves nothing; an owned element cannot be moved out of it, as with `a[i]`.
 
@@ -413,7 +413,7 @@ A local function (guide section [3.12](../03-functional-programming.md#312-local
 
 Inside the local function a captured variable follows the rules of an `in` parameter: it cannot be assigned, passed by `ref`, moved, or have a field or element written, and a method that changes it cannot be called on it. The error names the local function:
 
-```nz error="cannot move out of `c`"
+~~~nz error="cannot move out of `c`"
 package main;
 
 class Counter {
@@ -429,7 +429,7 @@ void Main(string[] args) {
     }
     f();
 }
-```
+~~~
 
 A call of a local function is a read of every variable it captures (also those that local functions it calls capture), evaluated after the arguments. So a variable that was moved earlier is a use after move at the call, with a label at the move and one at the use inside the function:
 
@@ -555,7 +555,7 @@ void Main(string[] args) {
 
 Every variable the lambda captures is lent to the call that receives it, shared when the lambda only reads it and exclusively when it changes it, next to the call's other loans. So a lambda cannot reach what the same call changes or moves:
 
-```nz error="overlapping borrow in the call of `Run`"
+~~~nz error="overlapping borrow in the call of `Run`"
 package main;
 
 class Total {
@@ -570,7 +570,7 @@ void Main(string[] args) {
     Total t = new Total();
     t.Run(() => t.Sum);
 }
-```
+~~~
 
 A local variable that holds a lambda remembers what the lambda captures. Each call that receives the variable lends the same variables, and each use of it finds out whether a captured variable has moved away:
 
@@ -591,7 +591,7 @@ void Main(string[] args) {
 
 A variable that holds a lambda cannot outlive a variable the lambda captures; that would leave the lambda reading a variable that is gone:
 
-```nz error="would outlive `k`"
+~~~nz error="would outlive `k`"
 package main;
 
 void Main(string[] args) {
@@ -602,7 +602,7 @@ void Main(string[] args) {
     }
     int r = f();
 }
-```
+~~~
 
 A lambda in a method may read `this`, but it cannot change the object (`this` is borrowed read-only inside it). Changing the object from a lambda is not supported in 0.1; do it in the method itself.
 
@@ -687,7 +687,7 @@ A kept lambda that captures a `Shared<T>` whose object holds that lambda is a re
 
 A kept lambda would have to show the later changes of the variable it captured; a copy does not. So changing a captured variable after the lambda was made, on any path, is an error that says how to write it. This is also what rejects the well-known loop surprise, where every lambda of a loop shares one counter:
 
-```nz error="cannot change `i`"
+~~~nz error="cannot change `i`"
 package main;
 
 import std.collections.List;
@@ -698,7 +698,7 @@ void Main(string[] args) {
         all.Add(() => i);
     }
 }
-```
+~~~
 
 Copy the variable into a local declared inside the loop body, as above, or keep the state both sides must see in a `Shared<T>`. A `foreach` variable is a new variable for each iteration and needs no copy. A write on a path that never follows the lambda is fine: in `if (b) { all.Add(() => k); } else { k = 2; }` the write does not follow the lambda.
 
@@ -718,7 +718,7 @@ void Main(string[] args) {
 
 These cannot be captured by a kept lambda: a `ref` or `in` parameter, an alias of a collection element, a loop or pattern variable that borrows an owned value, and `this`. A kept lambda inside a lambda or local function that only borrows a variable may copy a number, a string or a `Shared<T>` handle, as long as nothing changes that variable anywhere (`a => () => a + k` with a `k` that is never assigned again); if something does change it, or the variable is an object, copy it into a local of the outer lambda first.
 
-```nz error="a kept lambda cannot capture `n`"
+~~~nz error="a kept lambda cannot capture `n`"
 package main;
 
 import std.collections.List;
@@ -728,7 +728,7 @@ void Remember(ref int n, List<Func<int>> all) {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ### Not supported yet
 
@@ -988,7 +988,7 @@ An interface value owns its object, exactly as a class variable does: converting
 
 A call through an interface cannot see which method runs, so the receiver rule reads the interface's marker: a `readonly` member borrows the receiver for reading, any other member borrows it for writing (so, as for a class method that changes the object, it cannot be called through an `in` parameter). A class implementing a `readonly` member must not change the object in it, and a `readonly` default member calls only `readonly` members. A call on a value of a type parameter follows the marker of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule.
 
-```nz error="`Bump` on `c`, which it changes"
+~~~nz error="`Bump` on `c`, which it changes"
 package main;
 
 interface ICounter {
@@ -1001,7 +1001,7 @@ void Show(in ICounter c) {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ## Class hierarchies
 
@@ -1011,7 +1011,7 @@ A call of a `virtual`, `abstract` or `override` member may run any override, so 
 
 A base class's constructor runs before the derived constructor assigns its fields. A constructor of a class with derived classes may therefore not call, on `this`, a member that could reach an override (directly, or through other methods it calls), and may not use `this` as a value. Calls of members that reach no override, and reads and writes of its own fields, are fine.
 
-```nz error="`Bump` on `a`, which it changes"
+~~~nz error="`Bump` on `a`, which it changes"
 package main;
 
 class Counter {
@@ -1031,7 +1031,7 @@ void Show(in Counter a) {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ## `IDisposable`: cleanup follows ownership
 
@@ -1078,7 +1078,7 @@ Ownership with one owner covers most data. When a value really has several owner
 
 `new Shared<T>(v)` moves `v` into a new block. Copying a handle does not copy the object: it shares it and counts one more holder, and every holder releases it once, in the same places an owned value is dropped. The last strong handle drops the object. The payload is a class, a struct, a tuple, a list or an array; a handle of a number or another scalar is refused, also where a generic call makes `T` a scalar:
 
-```nz error="`Shared<int>` is not supported; wrap the value in a class"
+~~~nz error="`Shared<int>` is not supported; wrap the value in a class"
 package main;
 
 import std.memory.Shared;
@@ -1086,7 +1086,7 @@ import std.memory.Shared;
 void Main(string[] args) {
     var n = new Shared<int>(1);
 }
-```
+~~~
 
 The object's members, indexer and methods are reached through the handle. A `Shared<T>` object can change through any handle: an `in` parameter holding the handle keeps the handle from being replaced, not the object from changing. `Shared.StrongCount(s)` and `Shared.WeakCount(s)` read the counts. `w.TryGetTarget()` gives a `Shared<T>?` that holds the object, or null once the object is gone:
 
@@ -1179,7 +1179,7 @@ void Main(string[] args) {
 
 An `Arc<T>` object is read-only, so the loop variable cannot change the objects in its list either:
 
-```nz error="cannot change an object through `Arc<List<Item>>`"
+~~~nz error="cannot change an object through `Arc<List<Item>>`"
 package main;
 
 import std.collections.List;
@@ -1197,7 +1197,7 @@ void Main(string[] args) {
         it.N = 1;
     }
 }
-```
+~~~
 
 A `WeakReference<T>` is not iterated: upgrade it with `TryGetTarget()`, check the result against `null` and iterate that.
 
@@ -1228,7 +1228,7 @@ void Main(string[] args) {
 
 Writing through it is refused:
 
-```nz error="cannot change an object through `Arc<Config>`"
+~~~nz error="cannot change an object through `Arc<Config>`"
 package main;
 
 import std.memory.Arc;
@@ -1241,13 +1241,13 @@ void Main(string[] args) {
     var cfg = new Arc<Config>(new Config());
     cfg.Port = 1;
 }
-```
+~~~
 
 The same holds for every other way to name a part of the object: a loop variable or a pattern variable (`if (cfg.Inner is Inner i)`) that borrows from it, and a part chosen with `?:`, `??` or `switch` (`(c ? cfg.Inner : mine).Port = 1`).
 
 An `Arc<T>` cannot hold, at any depth, a `Shared<T>` or a `WeakReference<T>`, whose counts are not atomic:
 
-```nz error="cannot hold `Shared<Node>`, whose count is not atomic"
+~~~nz error="cannot hold `Shared<Node>`, whose count is not atomic"
 package main;
 
 import std.memory.Arc;
@@ -1264,7 +1264,7 @@ class Holder {
 void Main(string[] args) {
     var h = new Arc<Holder>(new Holder());
 }
-```
+~~~
 
 A `WeakReference` to an `Arc<T>` is not supported yet.
 

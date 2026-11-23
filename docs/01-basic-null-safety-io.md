@@ -114,7 +114,7 @@ void Main(string[] args) {
 
 `Dispose` runs by itself at the drop, so a program does not call it:
 
-```nz error="calling `Dispose` is not supported yet: it runs by itself when the value is dropped"
+~~~nz error="calling `Dispose` is not supported yet: it runs by itself when the value is dropped"
 package main;
 
 class Log : IDisposable {
@@ -125,7 +125,7 @@ void Main(string[] args) {
     var l = new Log();
     l.Dispose();
 }
-```
+~~~
 
 `using` has these forms: `using (var r = e)`, `using (T r = e)` (the value converts to `T` as in a declaration), `using (e)` (the value has no name), several declarators `using (var a = e, b = f)` (dropped in reverse order, `b` first), and the declarations `using var r = e;` and `using T r = e;`, which last to the end of their block.
 

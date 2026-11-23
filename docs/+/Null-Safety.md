@@ -121,7 +121,7 @@ void Main(string[] args) {
 
 `?.` needs a value on its left. A type name is not a value, so `Counter?.Hit()` is an error (write `Counter.Hit()`):
 
-```nz error="`?.` cannot be used on the type `Counter`"
+~~~nz error="`?.` cannot be used on the type `Counter`"
 package main;
 
 class Counter {
@@ -131,7 +131,7 @@ class Counter {
 void Main(string[] args) {
     Counter?.Hit();
 }
-```
+~~~
 
 ```nz fragment
 string? s = null;
@@ -237,10 +237,10 @@ if (a != null) {
 
 A `defer` cannot directly contain another `defer`; write `defer { defer X; }`:
 
-```nz fragment error="cannot be the direct body of `defer`"
+~~~nz fragment error="cannot be the direct body of `defer`"
 int x = 0;
 defer defer x = 1;
-```
+~~~
 
 **A condition that writes the checked variable**, for example `s != null && (s = null) == null`, proves nothing.
 
