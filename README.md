@@ -2,13 +2,13 @@
   <img src="assets/nz-logo-filled.svg" alt="NZ" width="650">
 </p>
 
-# NZ
+# NZ Programming Language
 
 **NZ** (North Zen) is a systems programming language that is memory safe and has **no garbage collector by default**. Its syntax deliberately follows C#, so it reads naturally to anyone who knows C#, while its memory model is built on **ownership** and **borrowing**: a strong architecture with a syntax that is easy to read.
 
 NZ is designed for many kinds of programs: kernels (`no_runtime`), web/app servers, and games. NZ programs compile to C and run through `clang`. Before Milestone 0.1 the compiler is written in Rust and translates NZ to C; this describes the current implementation.
 
-> NZ is still in development and is not stable. Anything in this documentation can change.
+> NZ is a personal study in systems programming: I build a language to understand what lies beneath the ones I use. It is not stable and not meant for production, and anything in this documentation can change.
 
 This repository holds the language documentation only; the compiler source is not public yet. Supported platform for now: Linux x86_64.
 
