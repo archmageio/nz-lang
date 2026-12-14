@@ -58,4 +58,4 @@ ARC is never the default: it is used only where it is written, so a hot path nev
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE). Programs you compile with NZ are yours, under any license you choose. The name "NZ" and its logos are not covered by that license.
+Apache License 2.0, see [LICENSE](LICENSE). Programs you compile with NZ are yours, under any license you choose. The name "NZ" and its logos are not covered by that license; see [TRADEMARKS.md](TRADEMARKS.md). See also [NOTICE](NOTICE).
