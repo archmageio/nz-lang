@@ -1,7 +1,7 @@
 NZ
 Copyright 2026 Dhimas Arista
 
-This product includes software developed by Dhimas Arista (https://github.com/archmage-io/nz-lang).
+This product includes software developed by Dhimas Arista (https://github.com/archmageio/nz-lang).
 
 tools/gen-unicode/UnicodeData-subset.txt and the generated runtime/nz_unicode.h contain data
 from the Unicode Character Database (UnicodeData.txt, Unicode 15.0.0), Copyright (C) Unicode, Inc.,
