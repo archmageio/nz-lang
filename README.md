@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/nz-logo-filled.svg" alt="NZ" width="650">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/nz-logo-dark.png">
+    <img src="assets/nz-logo-light.png" alt="NZ" width="400">
+  </picture>
 </p>
 
 <h1 align="center">NZ Programming Language</h1>
