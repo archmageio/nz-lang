@@ -7,9 +7,9 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 ## Tier 1: Ownership (the language core)
 
 - **Move by default** for types that own a resource. A `class` is a heap object with a single owner.
-- `in` borrows for reading, `ref` borrows for changing. There is no `&` symbol.
+- `in` borrows for reading, `ref` borrows for changing. Today there is no `&` symbol: `in` and `ref` are the only borrow forms. The [design charter](Design-Charter.md) adds borrow types `&T` and `&mut T` for returned borrows (planned, not implemented yet).
 - The core rule: one owner, and either many read borrowers **or** one writing borrower, never both.
-- Lifetimes are inferred. Explicit annotations are needed only in rare cases and use a readable word, not `'a`.
+- Lifetimes are inferred. Explicit annotations are needed only in rare cases and use a readable word, not `'a`: the planned form declares a lifetime with `life` and attaches it with `on` (see the [design charter](Design-Charter.md)). Neither the annotations nor returned borrows exist yet.
 - Deterministic cleanup through `defer` and `using`.
 - Explicit allocators, and *arena per request* as the main pattern for backends.
 

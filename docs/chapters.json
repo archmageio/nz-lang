@@ -1100,6 +1100,10 @@
       "file": "+/Compiler.md"
     },
     {
+      "title": "Design Charter",
+      "file": "+/Design-Charter.md"
+    },
+    {
       "title": "Error Handling",
       "file": "+/Error-Handling.md"
     },

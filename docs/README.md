@@ -157,6 +157,7 @@ Deep dives that the chapters link to:
 
 - [Compiler API](+/Compiler-API.md)
 - [Compiler](+/Compiler.md)
+- [Design Charter](+/Design-Charter.md)
 - [Error Handling](+/Error-Handling.md)
 - [Memory Model](+/Memory-Model.md)
 - [Null Safety](+/Null-Safety.md)

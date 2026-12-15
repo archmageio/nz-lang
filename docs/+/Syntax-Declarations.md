@@ -1865,10 +1865,10 @@ void Main(string[] args) {
 NZ does not support these constructs:
 
 - `namespace` and `using` directives: `package` and `import` replace them (1.8).
-- Finalizers `~C()`: `IDisposable` runs at every drop (17.7).
+- Finalizers `~C()`: `IDisposable` runs at every drop (17.7). A finalizer is planned as a safety net next to `IDisposable`, run at the deterministic drop (see the [design charter](Design-Charter.md)); it is refused today.
 - Query expressions (`from x in xs select x`): loops and methods cover the use.
 - Anonymous types (`new { X = 1 }`): tuples cover the use.
-- Boxing values into `object`: there is no common root type, and `object` is not available.
+- Boxing values into `object`: there is no common root type, and `object` is not available. The [design charter](Design-Charter.md) makes `object` the root type (planned).
 
 The compiler refuses `namespace`, finalizers and anonymous types:
 

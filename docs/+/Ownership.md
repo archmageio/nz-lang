@@ -360,7 +360,7 @@ void Main(string[] args) {
 
 An optional value-type `in` parameter (`in int? n`) is still passed as a copy, and an `in string` holds a copy of its own (see [Strings](#strings)).
 
-Because borrows live for one call and cannot be kept, a borrow can never outlive its owner, and no lifetime annotations exist.
+Because borrows live for one call and cannot be kept, a borrow can never outlive its owner, and no lifetime annotations exist today. NZ will get lifetimes (returned borrows `&T`, named lifetimes with `life` and `on`, never `'a`); this is decided in the [design charter](Design-Charter.md) and not implemented yet.
 
 ## One writer or many readers
 
