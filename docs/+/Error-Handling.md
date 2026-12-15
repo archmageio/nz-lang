@@ -15,7 +15,7 @@ Section 8 is not checked by any test, because the feature is not available.
 NZ has two kinds of errors.
 
 1. **Program errors** stop the program at once. They are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. The program writes one line to standard error, `nz: <message>`, and exits with code 1. There is nothing to catch: NZ has no `catch` or `throw` yet. `try` with `finally` works (section 6).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. The standard library has `Try` members (`File.TryReadAllText`) that return a `Result` instead of stopping.
+2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. The standard library has `Try` members (`File.TryReadAllText`) that return a `Result` instead of stopping. Planned (see the [design charter](Design-Charter.md)): exceptions with `try`/`catch` become the main way to report an error, and `Try` members change to the C# form `bool TryReadAllText(path, out text)`; `Result` stays as an optional library type.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 
@@ -938,7 +938,7 @@ A runtime error inside the `try` block is still a stop: the program ends at once
 | No-throw form of a failing call | errors are values: `File.TryReadAllText` returns `Result<string, IOError>`, with `?` to pass the error on |
 | `File.ReadAllText` of a missing file | stops the program (section 2) |
 | `?` operator | `x?` leaves the function with the error |
-| `int.TryParse(s)` | `int? n = int.TryParse(s);` returns an optional; there is no `out` |
+| `int.TryParse(s)` | `int? n = int.TryParse(s);` returns an optional; there is no `out` yet (planned: `int.TryParse(s, out int n)` returning `bool`, as in C#) |
 | Checking a promise | `Assert` is built in and always on; `Abort` stops the program with a message |
 | `Main` with another return type | `Main` is `void` or `int`; a `Result` cannot be returned |
 
