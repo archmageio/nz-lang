@@ -845,8 +845,8 @@
       "sections": [
         {
           "number": "15.1",
-          "title": "No garbage collector by default",
-          "anchor": "151-no-garbage-collector-by-default",
+          "title": "Memory by ownership",
+          "anchor": "151-memory-by-ownership",
           "status": "Available",
           "depth": 2
         },
@@ -915,8 +915,8 @@
         },
         {
           "number": "15.10",
-          "title": "Memory without a garbage collector",
-          "anchor": "1510-memory-without-a-garbage-collector",
+          "title": "How NZ frees memory",
+          "anchor": "1510-how-nz-frees-memory",
           "status": "Available",
           "depth": 2
         }

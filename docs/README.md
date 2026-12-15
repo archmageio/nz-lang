@@ -2,7 +2,7 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-![](../assets/nz-logo-filled.svg)
+![](https://pub-42330cf3fbf341e59d14230c0d5d68b4.r2.dev/nz/logo/nz-logo-filled.svg)
 
 > This document is **alive**: every `nz` code block is checked by the real compiler during the test suite, and the sections marked `GEN` are rewritten from the compiler's own code with `nzc docs`. The details are in [Compiler](+/Compiler.md).
 
@@ -119,7 +119,7 @@
 - [13. Regular expressions](13-regular-expressions.md#13-regular-expressions)
 - [14. Preprocessor directives](14-preprocessor-directives.md#14-preprocessor-directives)
 - [15. Memory management](15-memory-management.md#15-memory-management)
-  - [15.1 No garbage collector by default](15-memory-management.md#151-no-garbage-collector-by-default)
+  - [15.1 Memory by ownership](15-memory-management.md#151-memory-by-ownership)
   - [15.2 How memory is managed: stack, heap, deterministic drop, drop order](15-memory-management.md#152-how-memory-is-managed-stack-heap-deterministic-drop-drop-order)
   - [15.3 Ownership and moves](15-memory-management.md#153-ownership-and-moves)
   - [15.4 Borrowing (`in`, `ref`, loans, aliases)](15-memory-management.md#154-borrowing-in-ref-loans-aliases)
@@ -129,7 +129,7 @@
   - [15.7 Memory problems and how NZ prevents them](15-memory-management.md#157-memory-problems-and-how-nz-prevents-them)
   - [15.8 Detecting leaks: sanitizer and trace modes](15-memory-management.md#158-detecting-leaks-sanitizer-and-trace-modes)
   - [15.9 Memory layout and limits](15-memory-management.md#159-memory-layout-and-limits)
-  - [15.10 Memory without a garbage collector](15-memory-management.md#1510-memory-without-a-garbage-collector)
+  - [15.10 How NZ frees memory](15-memory-management.md#1510-how-nz-frees-memory)
 - [16. Performance engineering](16-performance-engineering.md#16-performance-engineering)
 - [17. Monitoring and diagnostics](17-monitoring-and-diagnostics.md#17-monitoring-and-diagnostics)
 - [18. Build system and project architecture](18-build-system-and-project-architecture.md#18-build-system-and-project-architecture)

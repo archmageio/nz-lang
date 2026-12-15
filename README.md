@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/nz-logo-dark.png">
-    <img src="assets/nz-logo-light.png" alt="NZ" width="400">
+    <source media="(prefers-color-scheme: dark)" srcset="https://pub-42330cf3fbf341e59d14230c0d5d68b4.r2.dev/nz/logo/nz-logo-dark.png">
+    <img src="https://pub-42330cf3fbf341e59d14230c0d5d68b4.r2.dev/nz/logo/nz-logo-light.png" alt="NZ" width="400">
   </picture>
 </p>
 
 <h1 align="center">NZ Programming Language</h1>
 
-**NZ** (North Zen) is a systems programming language that is memory safe with **no garbage collector by default**. Its syntax follows C#, so it reads naturally to anyone who knows C#. The compiler is written in **Zig**: it translates NZ to C, and the C is built with `zig cc`.
+**NZ** (North Zen) is a systems programming language that is memory safe through **ownership** and **borrowing**, checked at compile time. Its syntax follows C#, so it reads naturally to anyone who knows C#. The compiler is written in **Zig**: it translates NZ to C, and the C is built with `zig cc`.
 
 > NZ is a personal study in systems programming: I build a language to understand what lies beneath the ones I use. It is not stable and not meant for production, and anything in this documentation can change.
 
@@ -44,8 +44,8 @@ ARC is never the default: it is used only where it is written, so a hot path nev
 ## Why NZ
 
 - **Readable.** `class`, `struct`, `interface`, generics, properties, `var`, exceptions: C# as you know it.
-- **Safe without a GC.** Memory errors are caught by the compiler, not found in production.
-- **Predictable.** No GC pauses, and cleanup happens at a point you can read from the code.
+- **Safe by ownership.** Memory errors are caught by the compiler, not found in production.
+- **Predictable.** Every value has one owner, and cleanup happens at a point you can read from the code.
 - **Small toolchain.** One compiler and `zig cc`, from kernels (`no_runtime`) to servers.
 
 ## Documentation
