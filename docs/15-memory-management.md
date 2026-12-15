@@ -4,13 +4,13 @@
 
 The guides [Ownership](+/Ownership.md) and [Memory Model](+/Memory-Model.md) are the full reference for this chapter.
 
-## 15.1 No garbage collector by default
+## 15.1 Memory by ownership
 
 NZ uses two memory tiers layered on top of one shared core, not global modes:
 
 | Tier | Form | Used for |
 |---|---|---|
-| 1. No GC | ownership and borrowing | kernels, game loops, hot paths |
+| 1. Ownership | ownership and borrowing | kernels, game loops, hot paths |
 | 2. ARC | `Arc<T>`, `Shared<T>`, `WeakReference<T>` | shared structures, graphs |
 
 The explanation and the design reasons are in [Memory Model](+/Memory-Model.md).
@@ -202,13 +202,13 @@ Outline:
 - Stack size
 - Limits
 
-## 15.10 Memory without a garbage collector
+## 15.10 How NZ frees memory
 
 This section is not written yet.
 
 Outline:
 
-- What a garbage collector does
-- What NZ does instead
+- When an owned value is freed
+- How this differs from C#
 
 Previous: [14. Preprocessor directives](14-preprocessor-directives.md#14-preprocessor-directives) · [Contents](README.md) · Next: [16. Performance engineering](16-performance-engineering.md#16-performance-engineering)

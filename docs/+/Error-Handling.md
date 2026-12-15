@@ -722,7 +722,7 @@ void Main(string[] args) {
 
 ## 6. How errors interact with ownership
 
-NZ frees memory without a garbage collector: a value is dropped when its owner leaves scope. Errors keep this rule in the two cases:
+NZ frees memory by ownership: a value is dropped when its owner leaves scope. Errors keep this rule in the two cases:
 
 - **A `?` that finds an error leaves the function exactly as `return` would.** Every local variable that owns something and every `defer` of every open scope is dropped or run, innermost scope first, and so is what the half-built statement holds. Nothing leaks. The details are in [Ownership: `?` leaves the function like `return`](Ownership.md#-leaves-the-function-like-return).
 - **A `finally` block runs on every way out of its `try` block**: the end of the block, `return`, `break`, `continue` and `?`. See "`try` and `finally`" below.

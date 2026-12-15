@@ -240,7 +240,7 @@ void Main(string[] args) {
 }
 ```
 
-An object has one owner and is moved, not shared by reference; there is no garbage collector.
+An object has one owner and is moved, not shared by reference.
 
 ### 3.2 `struct`
 
@@ -1454,7 +1454,7 @@ void Main(string[] args) { }
 
 ## 17. Ownership and memory (NZ only)
 
-NZ has no garbage collector. [Ownership](Ownership.md) and [Memory Model](Memory-Model.md) describe them in full.
+Memory follows ownership. [Ownership](Ownership.md) and [Memory Model](Memory-Model.md) describe it in full.
 
 ### 17.1 One owner, moves
 

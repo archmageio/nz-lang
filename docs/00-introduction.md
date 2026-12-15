@@ -2,7 +2,7 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-**NZ** is a *systems* programming language that is memory safe and has **no garbage collector by default**. Its syntax deliberately follows C#, so it reads naturally to anyone who knows C#, while its memory model is built on **ownership** and **borrowing**: a strong architecture with a syntax that is easy to read.
+**NZ** is a *systems* programming language that is memory safe through **ownership** and **borrowing**, checked at compile time. Its syntax deliberately follows C#, so it reads naturally to anyone who knows C#: a strong architecture with a syntax that is easy to read.
 
 NZ is designed for many kinds of programs: kernels (`no_runtime`), web/app servers, and games.
 
@@ -103,7 +103,7 @@ The exit code of `nzc` is 0 on success, 1 when the program has errors (or when `
 - **File extension**: `.nz`.
 - **Statically typed**: all types are checked at compile time.
 - **Type inference**: `var` infers the type from the initial value.
-- **No GC by default**: memory is managed through ownership and borrowing; `Arc<T>` is the explicit choice for shared data (see [Memory Model](+/Memory-Model.md)).
+- **Ownership**: memory is managed through ownership and borrowing and freed at known points; `Arc<T>` is the explicit choice for shared data (see [Memory Model](+/Memory-Model.md)).
 - **Null safety**: `null` is only allowed for optional types `T?`, and a `T?` must be checked before it is used.
 - **Familiar syntax**, with three rules of its own:
   1. `package a.b;` at the top of every file and `import a.b.C;` replace `namespace`. A folder is a package, and `import` brings in one name, an alias, a group or a whole package (see [20.1](20-module-system-and-visibility.md#201-packages)).
