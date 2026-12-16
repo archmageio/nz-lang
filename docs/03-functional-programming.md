@@ -279,9 +279,9 @@ import std.collections.List;
 
 void Main(string[] args) {
     List<string> names = ["apple", "fig", "banana"];
-    string? short = names.Find(n => n.Length < 4);
-    string? long = names.Find(n => n.Length > 9);
-    Console.WriteLine($"{short ?? "none"} {long ?? "none"}");
+    string? brief = names.Find(n => n.Length < 4);
+    string? lengthy = names.Find(n => n.Length > 9);
+    Console.WriteLine($"{brief ?? "none"} {lengthy ?? "none"}");
 }
 ```
 
