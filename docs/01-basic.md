@@ -212,10 +212,10 @@ string s = $"""x""";
 
 **String interpolation** uses `$"..."` with expressions inside `{ }`:
 
-```nz fragment output="Hello, NZ v1\n"
+```nz fragment output="Hello, NZ: 3 new messages\n"
 string name = "NZ";
-int version = 1;
-Console.WriteLine($"Hello, {name} v{version}");
+int count = 3;
+Console.WriteLine($"Hello, {name}: {count} new messages");
 ```
 
 Write `{{` and `}}` for a literal brace. Inside a hole, strings, raw strings, characters and nested interpolated strings are read whole, so a `:`, `{` or `}` inside them never ends the hole:
