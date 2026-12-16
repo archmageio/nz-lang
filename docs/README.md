@@ -159,6 +159,7 @@ Deep dives that the chapters link to:
 - [Compiler](+/Compiler.md)
 - [Design Charter](+/Design-Charter.md)
 - [Error Handling](+/Error-Handling.md)
+- [NZ for people who know C#](+/From-CSharp.md)
 - [Memory Model](+/Memory-Model.md)
 - [Null Safety](+/Null-Safety.md)
 - [Ownership and Borrowing](+/Ownership.md)
