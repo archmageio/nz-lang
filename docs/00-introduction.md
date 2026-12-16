@@ -8,7 +8,7 @@ NZ is designed for many kinds of programs: kernels (`no_runtime`), web/app serve
 
 **Syntax reference.** This guide is a tour. For a construct-by-construct reference (its syntax and a short example), see [Syntax Reference](+/Syntax-Reference.md).
 
-NZ programs **compile to C and run** through `clang` (`nzc run`), after passing the lexer, parser and semantic analysis. Before Milestone 0.1 the compiler is written in Rust and translates NZ to C; this describes the current implementation. **Ownership and borrow checking are active**: owned objects are freed deterministically, and strings are freed with their last holder (see [Ownership](+/Ownership.md) and [Compiler](+/Compiler.md)).
+NZ programs **compile to C and run** through `clang` (`nzc run`), after passing the lexer, parser and semantic analysis. The compiler translates NZ to C; this describes the current implementation. **Ownership and borrow checking are active**: owned objects are freed deterministically, and strings are freed with their last holder (see [Ownership](+/Ownership.md) and [Compiler](+/Compiler.md)).
 
 ## 0.1 Installation and Hello World
 
