@@ -11,6 +11,7 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 - The core rule: one owner, and either many read borrowers **or** one writing borrower, never both.
 - Lifetimes are inferred. Explicit annotations are needed only in rare cases and use a readable word, not `'a`: the planned form declares a lifetime with `life` and attaches it with `on` (see the [design charter](Design-Charter.md)). Neither the annotations nor returned borrows exist yet.
 - Deterministic cleanup through `defer` and `using`.
+- Objects that point at each other live in one `Table<T>`, which owns them, and refer to each other by `Id<T>`, a copyable id that throws when its element was removed (see [15.11 Tables and ids](../15-memory-management.md#1511-tables-and-ids-tablet-idt)).
 - Explicit allocators, and *arena per request* as the main pattern for backends.
 
 ## Tier 2: ARC
