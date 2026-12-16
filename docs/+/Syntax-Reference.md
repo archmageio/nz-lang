@@ -723,7 +723,7 @@ void Main(string[] args) {
 
 ## 4.4 `ref`, `in` and `out` arguments
 
-A `ref` parameter lends the argument for writing and an `in` parameter lends it for reading, for the time of the call. The caller writes the argument **without** a keyword.
+A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. As in C#, **the caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`.
 
 ```nz output="2 3\n"
 package main;
@@ -740,12 +740,14 @@ int Next(in int x) {
 
 void Main(string[] args) {
     int n = 1;
-    Bump(n);
-    Console.WriteLine($"{n} {Next(n)}");
+    Bump(ref n);
+    Console.WriteLine($"{n} {Next(in n)}");
 }
 ```
 
-```nz error="expected an expression, found Ref"
+A call without the marker is an error that says what to write:
+
+~~~nz error="argument 1 of `Bump` is a `ref` parameter, so the call must say so; write `Bump(ref n)`"
 package main;
 
 void Bump(ref int x) {
@@ -754,11 +756,59 @@ void Bump(ref int x) {
 
 void Main(string[] args) {
     int n = 1;
-    Bump(ref n);
+    Bump(n);
+}
+~~~
+
+A marker the parameter does not have is refused the same way (`argument 1 of `Take` is passed by value, so `ref` does not belong here; write `Take(a)``), and so is the wrong one.
+
+An `out` argument may declare its variable at the call: `out int n`, `out var n`, or `out _` to discard the value. The variable is in scope for the rest of the enclosing block (so `if (!TryParse(s, out int n)) return;` leaves `n` usable below), but not for the other arguments of the same call: the callee assigns it when the call returns, so `F(out C c, c.N)` is an error (use of unassigned local, as in C#), and so is capturing it in a lambda argument. An existing variable may be read by the other arguments (`F(out x, x.N)` reads the old value), and a string or a copied value may be passed by value and as `out` in either order (`F(s, out s)`, `F(out s, s)`): the arguments are read first, the `out` target is assigned after the call. An owned object (a class instance) is moved when passed by value, so it is accepted only first, `F(c, out c)`; `F(out c, c)` is an overlapping borrow.
+
+```nz output="3\n"
+package main;
+
+import std.io.Console;
+
+bool TryParse(string s, out int value) {
+    if (s.Length == 0) {
+        value = 0;
+        return false;
+    }
+    value = s.Length;
+    return true;
+}
+
+void Main(string[] args) {
+    if (TryParse("abc", out int n)) {
+        Console.WriteLine(n);
+    }
+    TryParse("x", out _);
 }
 ```
 
-- `ref` is not written at the call site; NZ refuses it. A `ref` argument cannot share storage with another argument of the same call.
+The callee must assign every `out` parameter on every path that returns (a path that throws needs nothing), and may not read it before it is assigned:
+
+~~~nz error="out parameter `v` is not assigned on every path: assign it before the function returns"
+package main;
+
+void Fill(out int v, bool c) {
+    if (c) {
+        v = 1;
+    }
+}
+
+void Main(string[] args) {
+    Fill(out int x, true);
+}
+~~~
+
+- A `ref` or `out` argument cannot share storage with another argument that the call lends (`ref`, `in` or `out`), nor with one that the call moves after it, and cannot be a list element or a property (copy it into a variable first).
+- An `out` parameter cannot be used inside a lambda or local function of its own function; use a local variable there and assign the parameter after it.
+- `out int n` / `out var n` must stand where the call certainly runs: not in the right operand of `&&`, `||`, `??`, nor in a `?:` or `switch` arm. Declare the variable first and write `out n` there.
+- Not supported yet, with a message that says to declare the variable first: an `out` declaration in a loop condition, in a `for` step, in a `case` guard of a `switch` statement and in a field initializer.
+- An `out` parameter that a `defer` statement reads must be assigned before the `defer` (the deferred code also runs when the function throws).
+- Operators, indexers, `[Export]` functions, lambda parameters and extension receivers cannot be `out`.
+- `in` is written at the call for your own functions; library members take no marker for `in` (`a.CompareTo(b)`; `a.CompareTo(in b)` is accepted too). `ref` and `out` are written everywhere.
 
 ## 4.5 Named and default arguments
 

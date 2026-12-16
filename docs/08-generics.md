@@ -108,7 +108,7 @@ T Max<T>(T a, T b) where T : IComparable<T> {
 void Main(string[] args) {
     var s = Make<Square>();
     var r = new Rect { W = 2, H = 3 };
-    Console.WriteLine($"{Total(s, s)} {Total(r, r)}");
+    Console.WriteLine($"{Total(in s, in s)} {Total(in r, in r)}");
     Console.WriteLine($"{Max(3, 7)} {Max("pear", "apple")} {'a'.CompareTo('b')}");
 }
 ```

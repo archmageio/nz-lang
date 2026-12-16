@@ -19,6 +19,8 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `r.Dispose();` | refused (**not supported yet**): `Dispose` runs when the value is dropped | leave the scope, or `using var r = ...` ([12](#12-dispose-runs-by-itself)) |
 | `static int N;` in `Box<T>` | a static member of a generic type is **not supported yet** | put it in a non-generic class ([13](#13-statics-in-generic-types)) |
 | top-level statements | not supported: every program has `void Main(string[] args)` | write `Main` ([14](#14-no-top-level-statements)) |
+| `Show(a)` for an `in` parameter (C# lets the call leave out `in`) | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
+| `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
 
 ## 1. Assignment moves an owned value
 
@@ -42,7 +44,7 @@ Use `b` from then on, or lend the object (next entry). Numbers, `bool`, `char` a
 
 ## 2. Lend with `in` instead of sharing a reference
 
-A parameter marked `in` borrows the object for the call and gives it back; the caller keeps using it. Without `in` the call takes the object, as an assignment does.
+A parameter marked `in` borrows the object for the call and gives it back; the caller keeps using it. Without `in` the call takes the object, as an assignment does. The call writes `in` too (entry 15).
 
 ```nz output="1\n1\n"
 package main;
@@ -55,8 +57,8 @@ void Show(in Box b) { Console.WriteLine(b.V); }
 
 void Main(string[] args) {
     Box a = new Box();
-    Show(a);
-    Show(a);
+    Show(in a);
+    Show(in a);
 }
 ```
 
@@ -315,3 +317,68 @@ package main;
 
 Console.WriteLine("x");
 ```
+
+## 15. `ref`, `in` and `out` are written at the call
+
+C# requires `ref` and `out` at the call and lets a call leave out `in`. NZ requires all three for a parameter the program declares, so a reader of the call sees what the callee may do with the variable. A call without the marker is an error that names the fix:
+
+~~~nz error="argument 1 of `Show` is an `in` parameter, so the call must say so; write `Show(in a)`"
+package main;
+
+import std.io.Console;
+
+class Box { public int V = 1; }
+
+void Show(in Box b) { Console.WriteLine(b.V); }
+
+void Main(string[] args) {
+    Box a = new Box();
+    Show(a);
+}
+~~~
+
+A marker the parameter does not have is refused the same way. Members of the standard library take no `in` marker (`a.CompareTo(b)`), and the receiver of an extension method and the operands of an operator never take one.
+
+## 16. `out` parameters
+
+`out` works as in C#: the callee must assign the parameter on every path that returns, and the call may declare the variable:
+
+```nz output="3\n0\n"
+package main;
+
+import std.io.Console;
+
+bool TryLength(string s, out int value) {
+    if (s.Length == 0) {
+        value = 0;
+        return false;
+    }
+    value = s.Length;
+    return true;
+}
+
+void Main(string[] args) {
+    if (TryLength("abc", out int n)) {
+        Console.WriteLine(n);
+    }
+    TryLength("", out var m);
+    Console.WriteLine(m);
+}
+```
+
+A variable declared with `out int n` is in scope for the rest of the block, so it must hold a value wherever it can be read. Where the call may not run, C# accepts the declaration and refuses a later read; NZ refuses the declaration:
+
+~~~nz error="`out int n` is declared where the call may not run"
+package main;
+
+bool TryLength(string s, out int value) {
+    value = s.Length;
+    return true;
+}
+
+void Main(string[] args) {
+    bool ok = args.Length > 0 && TryLength(args[0], out int n);
+}
+~~~
+
+Declare the variable first (`int n = 0;`) and write `out n`.

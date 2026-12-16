@@ -339,9 +339,9 @@ string Describe(in Pet p) {
 
 void Main(string[] args) {
     Pet p = new Cat();
-    Console.WriteLine(Describe(p));
+    Console.WriteLine(Describe(in p));
     p = new Dog();
-    Console.WriteLine(Describe(p));
+    Console.WriteLine(Describe(in p));
 }
 ```
 
@@ -886,9 +886,9 @@ void Main(string[] args) {
 
 Passing an object moves it; the caller no longer holds it.
 
-### 6.2 `in` and `ref` parameters
+### 6.2 `in`, `ref` and `out` parameters
 
-`in` lends a value for reading during the call; `ref` lends it to be changed. The caller keeps ownership. **No keyword is written at the call**: `Bump(c)`, not `Bump(ref c)`.
+`in` lends a value for reading during the call; `ref` lends it to be changed; `out` returns a value through the argument. The caller keeps ownership. **The same word is written at the call**, as in C#: `Bump(ref c)`, `Show(in c)`, `TryParse(s, out n)`. A call without it is an error that names the fix (`Bump(ref c)`). See [Syntax Reference](Syntax-Reference.md) 4.4 for `out` declarations at the call (`out int n`, `out var n`, `out _`) and the rules for the callee.
 
 ```nz output="0\n1\n"
 package main;
@@ -909,13 +909,13 @@ void Bump(ref Counter c) {
 
 void Main(string[] args) {
     var c = new Counter();
-    Show(c);
-    Bump(c);
-    Show(c);
+    Show(in c);
+    Bump(ref c);
+    Show(in c);
 }
 ```
 
-NZ does not accept a keyword at the call. `in` is NZ's borrow of an owned value (see [Ownership](Ownership.md)).
+`in` is NZ's borrow of an owned value (see [Ownership](Ownership.md)).
 
 ### 6.4 `params`
 

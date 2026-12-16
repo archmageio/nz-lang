@@ -102,7 +102,7 @@ void Main(string[] args) {
     var b = new Log("b");
     b = new Log("c");
     var logs = new List<Log>();
-    Keep(logs, new Log("d"));
+    Keep(ref logs, new Log("d"));
     {
         using var e = new Log("e");
         defer Console.WriteLine("deferred");

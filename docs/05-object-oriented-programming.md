@@ -80,9 +80,9 @@ void Bump(ref Counter c) {
 
 void Main(string[] args) {
     var c = new Counter();
-    Show(c);
-    Bump(c);
-    Show(c);
+    Show(in c);
+    Bump(ref c);
+    Show(in c);
 }
 ```
 
@@ -913,7 +913,7 @@ class Outer {
 }
 
 void Main(string[] args) {
-    Console.WriteLine($"{new Outer.Peek().Read(new Outer())}");
+    Console.WriteLine($"{new Outer.Peek().Read(in new Outer())}");
 }
 ```
 

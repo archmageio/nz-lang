@@ -104,7 +104,7 @@ void Swap(ref int a, ref int b) {
 void Main(string[] args) {
     int x = 1;
     int y = 2;
-    Swap(x, y);
+    Swap(ref x, ref y);
     Console.WriteLine($"x = {x}, y = {y}");
 }
 ```
@@ -388,14 +388,14 @@ void Main(string[] args) {
     int x = 1;
     int y = 2;
     void swapThem(ref int p, ref int q) {
-        Swap(p, q);
+        Swap(ref p, ref q);
     }
-    swapThem(x, y);
+    swapThem(ref x, ref y);
     Console.WriteLine($"{x} {y}");
     void addTo(ref int total, int amount) {
         total = total + amount;
     }
-    addTo(x, 5);
+    addTo(ref x, 5);
     Console.WriteLine($"{x}");
 }
 ```

@@ -291,7 +291,7 @@ string Show(Result<int, string> r) => r switch {
 };
 
 void Main(string[] args) {
-    Console.WriteLine($"{Where(P(0, 0))} {Where(P(0, 4))} {Where(P(3, 1))} {Where(P(9, 9))}");
+    Console.WriteLine($"{Where(in P(0, 0))} {Where(in P(0, 4))} {Where(in P(3, 1))} {Where(in P(9, 9))}");
     for (int i = 1; i <= 15; i++) {
         Console.Write($"{Fizz(i)} ");
     }
@@ -354,7 +354,7 @@ union Pet(Cat, Dog);
 int Legs(in Pet p) => p switch { Cat => 4 };
 
 void Main(string[] args) {
-    Console.WriteLine($"{Legs(new Cat())}");
+    Console.WriteLine($"{Legs(in new Cat())}");
 }
 ~~~
 

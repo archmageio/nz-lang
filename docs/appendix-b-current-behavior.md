@@ -59,7 +59,7 @@ void Main(string[] args) {
     List<int> ys = new List<int>();
     ys.Add(3);
     int y = ys[0];
-    Swap(xs[0], y);
+    Swap(ref xs[0], ref y);
     ys[0] = y;
     Console.WriteLine($"{xs[0]} {xs[1]} {ys[0]}");
 }
@@ -77,7 +77,7 @@ void Bump(ref int x) {
 void Main(string[] args) {
     List<int> ys = new List<int>();
     ys.Add(3);
-    Bump(ys[0]);
+    Bump(ref ys[0]);
 }
 ```
 
