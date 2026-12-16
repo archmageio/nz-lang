@@ -238,6 +238,36 @@ import std.collections.Array;
 | `ForEach` (static) | `void ForEach(T[], Action<T>)` | Calls `action` with each element in order; the action is lent the element and cannot change the array. |
 | `ConvertAll` (static) | `TOutput[] ConvertAll(T[], Converter<T, TOutput>)` | A new array of what `converter` gives for each element, in order. |
 
+#### `Table<T>`
+
+A table that owns its values and gives an `Id<T>` for each; `table[id]` is the element. An id whose element was removed throws `InvalidOperationException`.
+
+```nz-api
+import std.collections.Table;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new Table<T>()` | An empty table. |
+| `Add` | `Id<T> Add(T)` | Adds the value and gives its id; the table owns the value from then on. A slot freed by `Remove` is used again with a new generation. |
+| `Remove` | `T Remove(Id<T>)` | Removes the element and gives it to the caller; its id and every copy of it become stale. A stale id throws `InvalidOperationException`. |
+| `Contains` | `bool Contains(Id<T>)` | Whether the id refers to a live element of this table. |
+| `Count` | `int Count { get; }` | The number of elements. |
+| `Ids` | `List<Id<T>> Ids { get; }` | The ids of the elements in slot order, as a new list (a snapshot: a loop over it may add and remove elements). |
+| indexer | `this[Id<T>] -> T` | Reads or writes the element of the id; an id whose element was removed throws `InvalidOperationException`. |
+
+#### `Id<T>`
+
+The id of a value of a `Table<T>`: a slot and a generation. Plain data: it copies, compares with `==` and prints as `Id(slot, generation)`.
+
+```nz-api
+import std.collections.Id;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `ToString` | `string ToString()` | The id as `Id(slot, generation)`. |
+
 ### Package `std.diag`
 
 #### `Diag`

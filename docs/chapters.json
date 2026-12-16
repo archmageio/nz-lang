@@ -919,6 +919,13 @@
           "anchor": "1510-how-nz-frees-memory",
           "status": "Available",
           "depth": 2
+        },
+        {
+          "number": "15.11",
+          "title": "Tables and ids (`Table<T>`, `Id<T>`)",
+          "anchor": "1511-tables-and-ids-tablet-idt",
+          "status": "Available",
+          "depth": 2
         }
       ]
     },

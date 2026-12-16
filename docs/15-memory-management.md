@@ -211,4 +211,141 @@ Outline:
 - When an owned value is freed
 - How this differs from C#
 
+## 15.11 Tables and ids (`Table<T>`, `Id<T>`)
+
+Objects that point at each other (the nodes of a graph, the entities of a game, rows that refer to other rows) cannot own each other, since each object has one owner. Put them all in one `Table<T>`, which owns every value, and let them refer to each other by `Id<T>`. This is the pattern of an entity component system. Both types are in `std.collections`.
+
+- **The table owns its values.** `Id<T> Add(T value)` moves the value in and gives its id. The table drops every value it still holds when it is dropped, each exactly once.
+- **An id is plain data.** `Id<T>` is a slot number and a generation. It copies like an `int`, compares with `==` and `!=`, prints as `Id(slot, generation)`, and can be stored in fields, lists and other objects. It owns nothing, so a cycle of ids is no leak. `default(Id<T>)` is `Id(0, 0)`, which never refers to an element.
+- **`table[id]` is the element in place**: it is read, written (`table[id] = v` drops the old value) and lent as a list element is. `T Remove(Id<T> id)` moves the value out to the caller. `bool Contains(Id<T> id)` and `int Count` look without changing anything.
+- **A stale id throws.** After `Remove`, the slot is used again by a later `Add` with the next generation, so the old id no longer matches it. `table[id]`, an assignment through it and `Remove` with an id that refers to no live element throw `InvalidOperationException`; `Contains` gives `false`.
+- **`foreach`** over a table visits the values in slot order. As for every collection, the table cannot change during the loop. `table.Ids` is a new list of the ids of the values, so a loop over it may add and remove elements.
+- An `Id<A>` is not an `Id<B>`: using an id on a table of another element type is a type error. An id of one table used on another table of the same element type is not detected; it may name an element there.
+
+A graph whose nodes point at each other, a cycle included:
+
+```nz output="a: b c\nb: c\nc: a\nafter removing b\na: (removed) c\nc: a\n"
+package main;
+import std.io.Console;
+import std.collections.List;
+import std.collections.Table;
+import std.collections.Id;
+
+public class Node {
+    public string Name;
+    public List<Id<Node>> Edges = new List<Id<Node>>();
+    public Node(string name) { Name = name; }
+}
+
+void Print(in Table<Node> graph) {
+    foreach (Id<Node> id in graph.Ids) {
+        string line = graph[id].Name + ":";
+        foreach (Id<Node> to in graph[id].Edges) {
+            line += graph.Contains(to) ? " " + graph[to].Name : " (removed)";
+        }
+        Console.WriteLine(line);
+    }
+}
+
+void Main(string[] args) {
+    var graph = new Table<Node>();
+    Id<Node> a = graph.Add(new Node("a"));
+    Id<Node> b = graph.Add(new Node("b"));
+    Id<Node> c = graph.Add(new Node("c"));
+    graph[a].Edges.Add(b);
+    graph[a].Edges.Add(c);
+    graph[b].Edges.Add(c);
+    graph[c].Edges.Add(a);
+    Print(in graph);
+    graph.Remove(b);
+    Console.WriteLine("after removing b");
+    Print(in graph);
+}
+```
+
+A removed slot is used again, and the old id is stale:
+
+```nz output="Id(0, 1) Id(0, 2) False\nId(0, 1) does not refer to a live element of the table.\n"
+package main;
+import std.io.Console;
+import std.collections.Table;
+import std.collections.Id;
+
+void Main(string[] args) {
+    var names = new Table<string>();
+    Id<string> first = names.Add("first");
+    names.Remove(first);
+    Id<string> second = names.Add("second");
+    Console.WriteLine($"{first} {second} {names.Contains(first)}");
+    try {
+        Console.WriteLine(names[first]);
+    } catch (InvalidOperationException e) {
+        Console.WriteLine(e.Message);
+    }
+}
+```
+
+Without a `catch`, the program stops with `nz: InvalidOperationException: Id(0, 1) does not refer to a live element of the table.`
+
+`Add` moves its value, as every call that keeps a value does:
+
+~~~nz error="use of moved value `n`"
+package main;
+import std.io.Console;
+import std.collections.Table;
+
+public class Node {
+    public string Name = "n";
+}
+
+void Main(string[] args) {
+    var nodes = new Table<Node>();
+    var n = new Node();
+    nodes.Add(n);
+    Console.WriteLine(n.Name);
+}
+~~~
+
+An element read into a variable is an alias of the element, as for a list, and it ends when the table changes:
+
+```nz error="read the element again after changing the collection"
+package main;
+import std.io.Console;
+import std.collections.Table;
+
+public class Node {
+    public string Name = "n";
+}
+
+void Main(string[] args) {
+    var nodes = new Table<Node>();
+    var id = nodes.Add(new Node());
+    var node = nodes[id];
+    nodes.Remove(id);
+    Console.WriteLine(node.Name);
+}
+```
+
+An id of one element type does not fit a table of another:
+
+~~~nz error="index must be `Id<B>`, found `Id<A>`"
+package main;
+import std.collections.Table;
+import std.collections.Id;
+
+public class A { }
+public class B { }
+
+void Main(string[] args) {
+    var tableA = new Table<A>();
+    var tableB = new Table<B>();
+    Id<A> a = tableA.Add(new A());
+    B b = tableB[a];
+}
+~~~
+
+**Names.** `Table` and `Id` are imported like the other collections (`import std.collections.Table;`). A program may declare its own `Id` (a class, a struct or a generic function): without an import of `std.collections.Id`, the name is the program's, and the ids that `Add` gives keep the library type. Imported with `std.collections.*`, the library names rank below the program's own, so the program's `Id` still wins. Importing `std.collections.Id` by name beside a declaration of `Id` in the same package is an error at the import.
+
+Not supported yet: `?[` on a table (check it for `null` and index it), an `Id<T>` as a `Dictionary` key or a `HashSet` element, and a `Table<T>` of strings inside an `Arc<T>`.
+
 Previous: [14. Preprocessor directives](14-preprocessor-directives.md#14-preprocessor-directives) · [Contents](README.md) · Next: [16. Performance engineering](16-performance-engineering.md#16-performance-engineering)
