@@ -21,6 +21,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | top-level statements | not supported: every program has `void Main(string[] args)` | write `Main` ([14](#14-no-top-level-statements)) |
 | `Show(a)` for an `in` parameter (C# lets the call leave out `in`) | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
 | `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
+| `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | every C# keyword is reserved and is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
 
 ## 1. Assignment moves an owned value
 
@@ -382,3 +383,33 @@ void Main(string[] args) {
 ~~~
 
 Declare the variable first (`int n = 0;`) and write `out n`.
+
+## 17. A keyword is never a name
+
+C# lets `@` turn a keyword into a name (`int @class = 1;`), and some C# keywords that NZ does not use yet, such as `out` outside a call, would read as names. In NZ every C# keyword is reserved: none of them names a variable, parameter, field, method, type, package or label, with or without `@`. The built-in type names that are C# keywords (`int`, `string`, `bool`, ...) are reserved the same way. Contextual keywords such as `value`, `get`, `when` and `record` stay names, as in C#.
+
+~~~nz error="`out` is a C# keyword and cannot be used as a name; NZ has no `@` identifiers"
+package main;
+
+void Main(string[] args) {
+    int out = 1;
+}
+~~~
+
+~~~nz error="`class` is a C# keyword and cannot be used as a name; NZ has no `@` identifiers"
+package main;
+
+void Main(string[] args) {
+    int @class = 1;
+}
+~~~
+
+Choose another name:
+
+```nz
+package main;
+
+void Main(string[] args) {
+    int result = 1;
+}
+```

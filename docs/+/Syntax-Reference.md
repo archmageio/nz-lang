@@ -70,7 +70,13 @@ Some of them are reserved and not available as features yet (`async`, `await`, `
 int checked = 1;
 ~~~
 
-Contextual words are keywords only in one position and ordinary names elsewhere: `as`, `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`, `record`.
+Every C# keyword is reserved, so a C# keyword is never a name. The C# keywords that are not in the table above (`as`, `decimal`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names that are C# keywords (`bool`, `byte`, `char`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so C#'s `@class` is refused too.
+
+~~~nz fragment error="`out` is a C# keyword and cannot be used as a name; NZ has no `@` identifiers"
+int out = 1;
+~~~
+
+Contextual words are keywords only in one position and ordinary names elsewhere, as in C#: `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`, `record`.
 
 ```nz fragment output="12\n"
 int when = 3;
@@ -79,7 +85,7 @@ int value = 5;
 Console.WriteLine($"{when + record + value}");
 ```
 
-- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `decimal`, `dynamic`, `goto` and `typeof` are not NZ keywords today.
+- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `decimal`, `goto` and `typeof` are reserved C# keywords that NZ does not use yet; `dynamic` is contextual in C# and stays a name.
 
 ## 1.5 Integer literals
 
@@ -1863,7 +1869,7 @@ void Main(string[] args) {
 
 **`typeof`**
 
-~~~nz fragment error="unknown name `typeof`"
+~~~nz fragment error="`typeof` is a C# keyword and cannot be used as a name"
 var t = typeof(int);
 ~~~
 
