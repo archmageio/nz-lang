@@ -1882,7 +1882,7 @@ void Main(string[] args) { }
 
 **Finalizers**
 
-```nz error="expected identifier, found Tilde"
+```nz error="NZ has no finalizers; put cleanup in `Dispose`, which runs when the owner drops the value"
 package main;
 
 class C {
