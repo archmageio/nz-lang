@@ -32,7 +32,7 @@ void Main(string[] args) {
     Point b = new Point();
     b.X = 3;
     b.Y = 4;
-    Console.WriteLine($"squared distance = {Distance2(a, b)}");
+    Console.WriteLine($"squared distance = {Distance2(in a, in b)}");
 }
 ```
 

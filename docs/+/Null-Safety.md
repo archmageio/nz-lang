@@ -197,7 +197,7 @@ void Clear(ref string? p) {
 void Main(string[] args) {
     string? s = null;
     if (s != null) {
-        Clear(s);
+        Clear(ref s);
         int n = s.Length;
     }
 }

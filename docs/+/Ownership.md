@@ -118,7 +118,7 @@ class Parser {
     public void Run() {
         var t = Tokens[Pos];
         Advance();
-        Error(t, "bad");
+        Error(in t, "bad");
         Console.WriteLine($"{t.Kind} {Tokens[Pos].Kind}");
     }
 }
@@ -278,7 +278,7 @@ void Copy(Span<int> to, in Span<int> from) { }
 
 void Main(string[] args) {
     int[] a = [1, 2, 3];
-    Copy(a, a);
+    Copy(a, in a);
 }
 ```
 
@@ -329,9 +329,9 @@ void Bump(ref Counter c) {
 
 void Main(string[] args) {
     var c = new Counter();
-    Show(c);
-    Bump(c);
-    Show(c);
+    Show(in c);
+    Bump(ref c);
+    Show(in c);
 }
 ```
 
@@ -354,7 +354,7 @@ void Show(in int n, Shared<Box> other) {
 
 void Main(string[] args) {
     var b = new Shared<Box>(new Box());
-    Show(b.N, b);
+    Show(in b.N, b);
 }
 ```
 
@@ -379,7 +379,7 @@ void Two(ref Box a, in Box b) {
 
 void Main(string[] args) {
     Box x = new Box();
-    Two(x, x);
+    Two(ref x, in x);
 }
 ```
 
@@ -466,7 +466,7 @@ void Main(string[] args) {
     int f(ref Counter d) {
         return d.Count + c.Count;
     }
-    int r = f(c);
+    int r = f(ref c);
 }
 ```
 
@@ -486,7 +486,7 @@ void Main(string[] args) {
     int f(in Counter d) {
         return d.Count + c.Count;
     }
-    int r = f(c);
+    int r = f(in c);
     Console.WriteLine($"{r}");
 }
 ```
@@ -621,7 +621,7 @@ void Clear(in List<int> l) {
 
 void Main(string[] args) {
     List<int> l = [1, 2];
-    Clear(l);
+    Clear(in l);
 }
 ```
 
@@ -924,7 +924,7 @@ void Show(in string s, Shared<Box> other) {
 
 void Main(string[] args) {
     var b = new Shared<Box>(new Box());
-    Show(b.Label, b);
+    Show(in b.Label, b);
 }
 ```
 
@@ -950,12 +950,12 @@ void Swap<T>(ref T a, ref T b) {
 void Main(string[] args) {
     int x = 1;
     int y = 2;
-    Swap(x, y);
+    Swap(ref x, ref y);
     Box p = new Box();
     p.N = 10;
     Box q = new Box();
     q.N = 20;
-    Swap(p, q);
+    Swap(ref p, ref q);
     Console.WriteLine($"{x} {y} {p.N} {q.N}");
 }
 ```
@@ -974,7 +974,7 @@ T First<T>(ref List<T> xs) {
 void Main(string[] args) {
     List<int> l = new List<int>();
     l.Add(1);
-    int n = First(l);
+    int n = First(ref l);
 }
 ```
 
@@ -1108,8 +1108,8 @@ void Bump(in Shared<Counter> c) {
 void Main(string[] args) {
     var a = new Shared<Counter>(new Counter());
     var b = a;
-    Bump(a);
-    Bump(b);
+    Bump(in a);
+    Bump(in b);
     Console.WriteLine($"{a.N} {Shared.StrongCount(a)}");
     var w = new WeakReference<Counter>(a);
     b = new Shared<Counter>(new Counter());
@@ -1342,7 +1342,7 @@ void Put(this ref List<int> xs, in List<int> ys) { }
 
 void Main(string[] args) {
     List<int> l = new List<int>();
-    l.Put(l);
+    l.Put(in l);
 }
 ```
 

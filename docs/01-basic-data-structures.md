@@ -486,7 +486,7 @@ int Sum(in Span<int> s) {
 }
 
 int Inner(in Span<int> s) {
-    return Sum(s[1..^1]);
+    return Sum(in s[1..^1]);
 }
 
 void Clear(Span<int> s) {
@@ -501,7 +501,7 @@ void ClearMiddle(Span<int> s) {
 
 void Main(string[] args) {
     int[] a = [1, 2, 3, 4];
-    Console.WriteLine($"{Sum(a)} {Inner(a)} {Sum([3, 4])}");
+    Console.WriteLine($"{Sum(in a)} {Inner(in a)} {Sum(in [3, 4])}");
     ClearMiddle(a);
     Console.WriteLine($"{a[0]} {a[1]} {a[2]} {a[3]}");
 }
@@ -534,14 +534,14 @@ string Describe(in Pet p) {
 
 void Main(string[] args) {
     Pet p = new Cat();
-    Console.WriteLine(Describe(p));
+    Console.WriteLine(Describe(in p));
     p = new Bird();
-    Console.WriteLine(Describe(p));
+    Console.WriteLine(Describe(in p));
     if (p is Bird b) {
         Console.WriteLine($"{b.Wings}");
     }
     Pet q = (Pet)new Dog();
-    Console.WriteLine($"{q is Dog} {Describe(q)}");
+    Console.WriteLine($"{q is Dog} {Describe(in q)}");
 }
 ```
 
