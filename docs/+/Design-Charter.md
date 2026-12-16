@@ -13,7 +13,7 @@ This page lists decisions that are made but **not implemented yet**. Everything 
 | Strings | UTF-16 semantics, as in C# | UTF-8 bytes |
 | Finalizer | `~T()` next to `IDisposable`, run at the deterministic drop | Refused |
 | Root type | `object` is the root, `==` on a class follows C# | No root type |
-| Copying | `ICloneable` plus `derive` | Not available |
+| Copying | A struct whose fields are all plain data copies by itself; any other value moves; `derive(Clone)` and `ICloneable<T>` give an explicit `Clone()` | `derive(Clone)` and `ICloneable<T>` work ([Ownership](Ownership.md#copies-and-clone)); a struct whose owned members are only strings, handles or function values is still copied |
 | `Box<T>` | Added, for recursive structs and a struct on the heap | Not available |
 | Statics | Constants only; mutable statics through `unsafe` | As described |
 
