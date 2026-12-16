@@ -53,7 +53,7 @@ void Main(string[] args) {
 
 - **A union moves as a whole.** A union whose cases are all `Copy` is `Copy`, one with a string case (and no owned one) is counted like a struct of strings, and any other is owned; dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case, so a case cannot be moved out of a union.
 - **Generics are checked once**, with `T` as an owned type. A generic function that takes an element out of `List<T>` is refused even if only `int` uses it.
-- Forms the checker cannot prove safe are refused with `not supported yet:` and a way to rewrite them.
+- Forms the checker cannot prove safe are refused with `not supported yet:` and a way to rewrite them. The words are a marker: they mean a gap in the compiler, not a rule of the language, and `nzc check --format json` reports such a diagnostic with `"kind": "not_supported_yet"` (see [Compiler](+/Compiler.md#diagnostics-for-tools)).
 
 ## 15.4 Borrowing (`in`, `ref`, loans, aliases)
 

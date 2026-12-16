@@ -311,6 +311,33 @@ Code generation still refuses function values in a C part (`--emit-c-part`) and 
 
 The code that describes the machine that *runs* the program stays host-dependent on purpose: the exit-code text of `nzc test`, the path comparison in `nzc`, and the URI style of the language server. `sizeof(nint)` and `sizeof(nuint)` are refused ("its size depends on the target"); no check or constant folding in `sema` or `codegen` uses the width of the host pointer.
 
+## Diagnostics for tools
+
+`nzc check`, `build`, `run` and `test` take `--format human|json`; `human` is the default and prints the excerpts as always. The exit codes do not depend on the format.
+
+**`--format json`** prints one JSON object per diagnostic, one per line (JSON Lines), in the order the compiler found them. On `check` the objects go to stdout and nothing else is printed (no summary line, no `ok`: an empty stdout with exit status 0 is a program without diagnostics); on `build`, `run` and `test` they go to stderr, because stdout belongs to the program or the test report. A failure that is no diagnostic of the program (a file that cannot be read, the code generator's refusal, a failed C compile) is an object too, with `file` `null`. Wrong command-line arguments still print plain text and exit with status 2.
+
+```json
+{"severity":"error","code":"NZ1056","kind":"rule","message":"cannot assign `string` to `int`","file":"a.nz","line":3,"column":13,"end_line":3,"end_column":16,"related":[]}
+```
+
+| Field | Value |
+|---|---|
+| `severity` | `"error"` or `"warning"` (a warning still fails the command with `-Werror`) |
+| `code` | `"NZ1234"`, or `null` for a message without a code |
+| `kind` | `"rule"` or `"not_supported_yet"` |
+| `message` | the message, without the code |
+| `file` | the path as `nzc` shows it, or `null` |
+| `line`, `column` | where the span starts, both 1-based; `null` without a file |
+| `end_line`, `end_column` | where it ends, exclusive (the position after the last character) |
+| `related` | a list of `{file, line, column, end_line, end_column, label}`: where a value moved, what keeps it borrowed |
+
+A column counts Unicode characters from the start of the line, as the text report and an editor do; a byte order mark takes no column and a tab is one column. There is no `fix` field: no message carries a suggestion in a structured form, and one is never guessed from the words of a message. The compiler writes this object in one place, which the compiler API also gives (`Diagnostic.to_json`, API 0.1.9), so the language server and other tools produce the same object.
+
+**The marker for a gap.** A refusal that says the compiler does not build something yet is told apart from a rule of the language by its words: a message that contains `not supported yet` (checker: `not supported yet: ...` or `... is not supported yet`) or `not yet supported` (code generator: `codegen: ... is not yet supported`) has `"kind": "not_supported_yet"`; every other diagnostic is a `"rule"`. A rule is fixed by changing the program; a gap may be closed by a later version, and its message says what to write instead where there is a way. The words are the contract: a new refusal of this kind must contain one of the two phrases, and one function of the compiler reads them. The code generator reports a refusal as a message without a place: `NZ9001` is `codegen: ... is not yet supported`, `NZ9002` any other code generator message (a compiler bug); neither has a span, because code generation does not keep the source place of what it refuses.
+
+**`nzc explain NZ1234`** prints a code's row of the table (severity, title, message pattern with `...` for the parts that vary, and whether it is a rule or a gap) and, for a code that has one, the meaning, a minimal wrong program and the fix. The explanations are written only where they are real: the test suite checks that each wrong program gets exactly that code and each fix has no error, so a text cannot drift from the compiler. A code without one says so and prints the row. A retired or unknown code exits with status 1 and a message; `NZ1003`, `nz1003` and `1003` are the same code.
+
 ## Always up-to-date documentation
 
 The documents in the `docs/` folder are not written once and then left alone. Two mechanisms keep them correct.

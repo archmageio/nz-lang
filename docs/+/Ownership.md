@@ -1389,4 +1389,4 @@ A static cannot be a `fixed` root yet, because a static starts with a constant a
 
 ## Not supported yet
 
-A few forms that would need more of the checker are refused with a message that begins `not supported yet:` and says how to rewrite them, for example calling a method through `?.` on a struct that owns something and is not stored in a variable. They are errors, never silent wrong code.
+A few forms that would need more of the checker are refused with a message that begins `not supported yet:` and says how to rewrite them, for example calling a method through `?.` on a struct that owns something and is not stored in a variable. They are errors, never silent wrong code. The words `not supported yet` mark a gap in the compiler, as against a rule of the language; the JSON output of `nzc` says so in its `kind` field ([Compiler](Compiler.md#diagnostics-for-tools)).
