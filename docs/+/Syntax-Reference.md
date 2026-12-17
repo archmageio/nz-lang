@@ -1361,7 +1361,7 @@ Console.WriteLine($"{n}");
 - A variable declared between a forward `goto` and its label has no value at the label until a plain assignment.
 - A jump forward over a `defer` statement of the label's block is an error; a jump back over one is not supported yet.
 - `goto case` needs a section with that constant label and no `when` guard; `goto default` needs a `default` section.
-- A label name is used once in a block and the blocks inside it; a label nothing names is a warning.
+- A label name is used once in a block and the blocks inside it; a label before a statement that is not a loop, and that no `goto` names, is a warning.
 
 ## 5.11 `return`
 

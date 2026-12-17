@@ -471,7 +471,7 @@ outer: for (int i = 0; i < 3; i++) {
 Console.WriteLine("done");
 ```
 
-Labels have their own names (a label may share a variable's name). `break label;` and `continue label;` name a loop; any statement can carry a label for `goto` (next section). A label nothing names is a warning, ``label `outer` is never used; remove it``.
+Labels have their own names (a label may share a variable's name), and an unused loop label is fine. `break label;` and `continue label;` name a loop; any statement can carry a label for `goto` (next section), and such a label that no `goto` names is a warning, ``label `done` is never used; remove it``.
 
 #### `goto`
 
