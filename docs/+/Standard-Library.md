@@ -142,7 +142,7 @@ import std.io.Console;
 import std.collections.List;
 
 void Main(string[] args) {
-    var names = new List<string>();
+    mut var names = new List<string>();
     names.Add("b");
     names.Add("c");
     names.Add("a");

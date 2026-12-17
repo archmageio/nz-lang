@@ -26,7 +26,7 @@ import std.io.Console;
 import std.collections.List;
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Add(1);
     foreach (int v in l) {
         if (l.Count < 4) {
@@ -53,12 +53,12 @@ void Swap(ref int a, ref int b) {
 }
 
 void Main(string[] args) {
-    int[] xs = new int[2];
+    mut int[] xs = new int[2];
     xs[0] = 1;
     xs[1] = 2;
-    List<int> ys = new List<int>();
+    mut List<int> ys = new List<int>();
     ys.Add(3);
-    int y = ys[0];
+    mut int y = ys[0];
     Swap(ref xs[0], ref y);
     ys[0] = y;
     Console.WriteLine($"{xs[0]} {xs[1]} {ys[0]}");
@@ -91,11 +91,11 @@ import std.collections.List;
 
 struct P {
     int X;
-    void Bump() { X = X + 1; }
+    mut void Bump() { X = X + 1; }
 }
 
 void Main(string[] args) {
-    List<P> ps = new List<P>();
+    mut List<P> ps = new List<P>();
     ps.Add(new P());
     ps[0].X = 5;
     ps[0].Bump();
@@ -114,11 +114,11 @@ import std.collections.List;
 struct Q {
     int X;
     List<int> Log = new List<int>();
-    void Bump() { X = X + 1; }
+    mut void Bump() { X = X + 1; }
 }
 
 void Main(string[] args) {
-    List<Q> qs = new List<Q>();
+    mut List<Q> qs = new List<Q>();
     qs.Add(new Q());
     qs[0].X = 5;
     qs[0].Bump();

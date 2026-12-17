@@ -126,7 +126,7 @@ class Cat : IAnimal {
 }
 
 void Main(string[] args) {
-    var zoo = new List<IAnimal>();
+    mut var zoo = new List<IAnimal>();
     zoo.Add(new Dog());
     zoo.Add(new Cat());
     foreach (var a in zoo) {
@@ -154,7 +154,7 @@ interface ICounter {
 class Counter : ICounter {
     int n;
     int Peek() { return n; }
-    void Bump() { n++; }
+    mut void Bump() { n++; }
 }
 
 void Show(in ICounter c) {
@@ -273,7 +273,7 @@ import std.io.Console;
 enum Perm : byte { None = 0, Read = 1, Write = 2, Exec = 4 }
 
 void Main(string[] args) {
-    Perm p = Perm.Read | Perm.Write;
+    mut Perm p = Perm.Read | Perm.Write;
     p |= Perm.Exec;
     p &= ~Perm.Write;
     p ^= Perm.Read;
@@ -282,7 +282,7 @@ void Main(string[] args) {
     Perm s = Perm.Exec - 1;
     byte diff = Perm.Exec - Perm.Read;
     var d2 = Perm.Exec - Perm.Read;
-    Perm t = Perm.None;
+    mut Perm t = Perm.None;
     t++;
     t++;
     Console.WriteLine($"{p} {q} {r} {s} {diff} {d2} {t} {Perm.Read < Perm.Write} {Perm.Read == Perm.Read} {Perm.Exec >= Perm.Write} {~Perm.None} {(Perm.Read | Perm.Write) == (Perm)3}");
@@ -370,7 +370,7 @@ void Main(string[] args) {
     Console.WriteLine($"{r.Lo} {r.Hi} {r.Item2}");
     (long, double) wide = (1, 2);
     (int, int) same = (3, 4);
-    (int x, int y) named = same;
+    mut (int x, int y) named = same;
     named.x = 10;
     Console.WriteLine($"{wide.Item1} {wide.Item2} {named.y} {named.Item1}");
 }
@@ -478,7 +478,7 @@ package main;
 import std.io.Console;
 
 int Sum(in Span<int> s) {
-    int t = 0;
+    mut int t = 0;
     foreach (int x in s) {
         t += x;
     }
@@ -533,7 +533,7 @@ string Describe(in Pet p) {
 }
 
 void Main(string[] args) {
-    Pet p = new Cat();
+    mut Pet p = new Cat();
     Console.WriteLine(Describe(in p));
     p = new Bird();
     Console.WriteLine(Describe(in p));

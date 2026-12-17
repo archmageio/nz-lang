@@ -5,7 +5,7 @@ Part of chapter [1. Basic](01-basic.md#1-basic).
 ## 1.5 Operators
 
 ```nz fragment
-int a = 7;
+mut int a = 7;
 int b = 2;
 var sum = a + b;
 bool greater = a > b && b != 0;
@@ -30,7 +30,7 @@ Console.WriteLine($"{+x} {+ +x} {1 - +2}");
 
 ```nz fragment output="4 -2147483648 255\n"
 int big = 2147483647;
-byte b = 0;
+mut byte b = 0;
 unchecked { b--; }
 Console.WriteLine($"{unchecked((byte)260)} {unchecked(big + 1)} {b}");
 ```
@@ -38,7 +38,7 @@ Console.WriteLine($"{unchecked((byte)260)} {unchecked(big + 1)} {b}");
 On a small type, a compound assignment or `++`/`--` computes in the promoted type and checks the narrowing back, in the target (a variable, a field or an array element):
 
 ```nz fragment output="20 20 22\n8\n"
-byte b = 1;
+mut byte b = 1;
 b += 1;
 b++;
 --b;
@@ -46,7 +46,7 @@ b |= 8;
 b <<= 2;
 b >>= 1;
 Console.WriteLine($"{b} {b++} {++b}");
-byte[] bs = new byte[2];
+mut byte[] bs = new byte[2];
 bs[1] += 7;
 bs[1]++;
 Console.WriteLine($"{bs[1]}");
@@ -62,16 +62,16 @@ A `char` is not an integer, so `c += 1` is an error: write `c += (char)1` or `c+
 **`??=`.** `x ??= v` sets `x` to `v` only when `x` is `null`. The target is a variable, a field or an element of type `T?`. The value is evaluated only when the target is `null`, and after the target (and its index) has been evaluated. The value must convert to `T` (the result has type `T`; an integer constant that fits counts, so `byte? b; b ??= 0;` works) or to `T?` (the result has type `T?`, so `x ??= null` is legal and changes nothing).
 
 ```nz fragment output="10 1\n5 8 7\n"
-int? a = null;
-int calls = 0;
+mut int? a = null;
+mut int calls = 0;
 a ??= (calls += 1) + 9;
 a ??= (calls += 1) + 9;
 Console.WriteLine($"{a} {calls}");
 
-int? b = null;
+mut int? b = null;
 b ??= 5;
 int c = b;
-int? d = null;
+mut int? d = null;
 int e = (d ??= 7) + 1;
 Console.WriteLine($"{c} {e} {d}");
 ```
@@ -79,11 +79,11 @@ Console.WriteLine($"{c} {e} {d}");
 With a small integer type the constant rule of 1.1.1 applies to the value: `byte? b = null; b ??= 0;` works, and `b ??= 300` is an error.
 
 ```nz fragment output="0 5 65535\nTrue 1 7 False\n"
-byte? o = null;
+mut byte? o = null;
 o ??= 0;
-byte? p = 5;
+mut byte? p = 5;
 p ??= 9;
-ushort? w = null;
+mut ushort? w = null;
 w ??= 65535;
 Console.WriteLine($"{o} {p} {w}");
 byte? a = 1;
@@ -169,7 +169,7 @@ Console.WriteLine($"{sizeof(byte)} {sizeof(short)} {sizeof(int)} {sizeof(long)} 
 ## 1.6 Control flow
 
 ```nz fragment output="big\ni = 0\ni = 1\ni = 2\n1\n"
-int n = 3;
+mut int n = 3;
 
 if (n > 2) {
     Console.WriteLine("big");
@@ -185,7 +185,7 @@ for (int i = 0; i < 3; i++) {
     Console.WriteLine($"i = {i}");
 }
 
-var items = new List<int>();
+mut var items = new List<int>();
 items.Add(1);
 foreach (var x in items) {
     Console.WriteLine($"{x}");
@@ -268,7 +268,7 @@ class Point { public int X = 0; public int Y = 0; }
 
 record struct Pair(int A, int B);
 
-Point P(int x, int y) { Point p = new Point(); p.X = x; p.Y = y; return p; }
+Point P(int x, int y) { mut Point p = new Point(); p.X = x; p.Y = y; return p; }
 
 string Where(in Point p) => p switch {
     { X: 0, Y: 0 } => "origin",
@@ -332,7 +332,7 @@ string Size(int k) {
 }
 
 void Main(string[] args) {
-    Dog old = new Dog();
+    mut Dog old = new Dog();
     old.Age = 7;
     Console.WriteLine($"{Kind(old)} {Kind(new Dog())} {Kind(new Cat())}");
     Console.WriteLine($"{Size(5)} {Size(2)} {Size(0)}");
@@ -439,7 +439,7 @@ break;
 `do { ... } while (condition);` runs its body once before the first test.
 
 ```nz fragment output="1\n"
-int n = 0;
+mut int n = 0;
 do {
     n++;
 } while (n < 1);
@@ -451,7 +451,7 @@ Console.WriteLine($"{n}");
 A loop (`while`, `do`, `for`, `foreach`) can carry a label, and `break label;` or `continue label;` then leaves or continues that loop from inside nested loops. Every `defer` and drop of the scopes left runs once.
 
 ```nz fragment output="1\n0 0\n0 1\n1 0\ndone\n"
-int n = 0;
+mut int n = 0;
 do {
     n++;
 } while (n < 1);
@@ -478,7 +478,7 @@ Labels have their own names (a label may share a variable's name), and an unused
 `goto label;` jumps to a label of the same function. The label belongs to its block: it is written directly in a block, before a statement or before the closing `}`, and a `goto` reaches it from that block or from a block inside it. A jump backward repeats code, so a loop can be built with `goto`:
 
 ```nz fragment output="0 1 2 \n"
-int i = 0;
+mut int i = 0;
 again:
 Console.Write($"{i} ");
 i++;

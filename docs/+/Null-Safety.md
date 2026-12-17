@@ -82,7 +82,7 @@ public class Node { public int V; public Node? Next; public Node(int v) { V = v;
 Node? Find(int k) { if (k > 0) { return new Node(k); } return null; }
 
 int Total(int count) {
-    int total = 0;
+    mut int total = 0;
     for (int i = 0; i < count; i++) {
         var n = Find(i);
         if (n == null) { continue; }
@@ -227,7 +227,7 @@ if (a != null) {
 ```
 
 ```nz fragment output="1\n"
-int? a = args.Length + 1;
+mut int? a = args.Length + 1;
 if (a != null) {
     defer { a = null; }
     int b = a;
@@ -249,7 +249,7 @@ defer defer x = 1;
 `x ??= v` assigns `x` only when `x` is `null`, and `v` is evaluated only then. As a single statement directly inside a block, `??=` on a local variable makes that variable certainly not null until the block ends.
 
 ```nz fragment output="5\n"
-int? a = null;
+mut int? a = null;
 a ??= 5;
 int b = a;
 Console.WriteLine($"{b}");
@@ -286,7 +286,7 @@ The value of `??=` itself has type `T` when `v` has type `T`, so `int d = (c ??=
 Operators on `T?` where `T` is a number, `char`, `bool` or an enum are **lifted**. An arithmetic, bitwise, shift or unary operator gives `null` when an operand is `null`, and otherwise the plain operator's result as an optional (`int? + int` is an `int?`). The operation on the values runs only when every operand has a value, with the same promotion and checked arithmetic. `<`, `>`, `<=` and `>=` give a `bool`: `false` when an operand is `null`. On `bool?`, `&` and `|` follow a three-valued table (`false & null` is `false`, `true | null` is `true`); `&&` and `||` take only `bool`. Compound assignment and `++`/`--` are lifted too. The result stays optional, so it must be checked before it is used as a `T`:
 
 ```nz fragment output="11 [] False\n"
-int? a = 10;
+mut int? a = 10;
 int? b = null;
 a++;
 bool small = b < 5;
@@ -302,7 +302,7 @@ A `string?` is not lifted, but `+` with a string operand is concatenation: a `nu
 
 ```nz fragment output="[x] [x] [ab]\n"
 string? s = null;
-string? t = null;
+mut string? t = null;
 t += "x";
 string? u = "a";
 Console.WriteLine($"[{s + "x"}] [{t}] [{u + "b" + s}]");

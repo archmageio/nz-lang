@@ -112,7 +112,7 @@ import std.io.Console;
 import std.collections.List as Seq;
 
 void Main(string[] args) {
-    Seq<int> numbers = new Seq<int>();
+    mut Seq<int> numbers = new Seq<int>();
     numbers.Add(1);
     numbers.Add(2);
     numbers.Add(3);

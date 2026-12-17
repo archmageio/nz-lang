@@ -81,7 +81,7 @@ class Box { public int V; }
 
 class Holder {
     Box? held;
-    public void Set(in Box b) { this.held = b; }
+    public mut void Set(in Box b) { this.held = b; }
 }
 
 void Main(string[] args) { }
@@ -236,11 +236,11 @@ import std.io.Console;
 import std.collections.List;
 
 void Main(string[] args) {
-    var l = new List<int>();
+    mut var l = new List<int>();
     l.Add(1);
     l.Add(2);
     l.Add(3);
-    var big = new List<int>();
+    mut var big = new List<int>();
     foreach (int x in l) {
         if (x > 1) { big.Add(x); }
     }
@@ -449,9 +449,9 @@ import std.io.Console;
 struct Point { public int X; public int Y; }
 
 void Main(string[] args) {
-    Point a = new Point();
+    mut Point a = new Point();
     a.X = 1;
-    Point b = a;
+    mut Point b = a;
     b.X = 2;
     Console.WriteLine($"{a.X} {b.X}");
 }
@@ -494,7 +494,7 @@ public class Person {
 }
 
 void Main(string[] args) {
-    var people = new Table<Person>();
+    mut var people = new Table<Person>();
     Id<Person> ann = people.Add(new Person("Ann"));
     Id<Person> bob = people.Add(new Person("Bob"));
     people[ann].Friend = bob;

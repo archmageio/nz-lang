@@ -74,9 +74,9 @@ import std.collections.{List, Dictionary};
 import std.text.*;
 
 void Main(string[] args) {
-    var l = new List<int>();
+    mut var l = new List<int>();
     l.Add(1);
-    var sb = new StringBuilder();
+    mut var sb = new StringBuilder();
     sb.Append("x");
     Out.WriteLine($"{l.Count} {sb.ToString()}");
 }
@@ -228,14 +228,14 @@ import std.io.Console;
 class Counter {
     int count;
 
-    public int Next() {
+    public mut int Next() {
         count += 1;
         return count;
     }
 }
 
 void Main(string[] args) {
-    var c = new Counter();
+    mut var c = new Counter();
     Console.WriteLine($"{c.Next()}");
 }
 ```
@@ -265,7 +265,7 @@ public struct V {
 
 void Main(string[] args) {
     var a = new V(2, 3);
-    var b = a;
+    mut var b = a;
     b.X = 0;
     Console.WriteLine($"{a.Sum()} {a.X}");
 }
@@ -338,7 +338,7 @@ string Describe(in Pet p) {
 }
 
 void Main(string[] args) {
-    Pet p = new Cat();
+    mut Pet p = new Cat();
     Console.WriteLine(Describe(in p));
     p = new Dog();
     Console.WriteLine(Describe(in p));
@@ -381,7 +381,7 @@ type Ids = List<Id>;
 type Pair<T> = (T, T);
 
 void Main(string[] args) {
-    Ids xs = new List<int>();
+    mut Ids xs = new List<int>();
     xs.Add(7);
     Pair<int> p = (1, 2);
     Console.WriteLine($"{xs[0]} {p.Item1 + p.Item2}");
@@ -547,7 +547,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    static int count;
+    static mut int count;
     const int Step = 2;
 
     public static unsafe void Hit() {
@@ -641,13 +641,13 @@ public class Account {
         Owner = owner;
     }
 
-    public void Visit() {
+    public mut void Visit() {
         Visits++;
     }
 }
 
 void Main(string[] args) {
-    var a = new Account("Ann") { Id = 1 };
+    mut var a = new Account("Ann") { Id = 1 };
     a.Visit();
     Console.WriteLine($"{a.Owner} {a.Visits} {a.Id}");
 }
@@ -676,7 +676,7 @@ class Thermometer {
 }
 
 void Main(string[] args) {
-    var t = new Thermometer();
+    mut var t = new Thermometer();
     double f = t.Fahrenheit;
     t.Celsius += 1;
     Console.WriteLine($"{f} {t.Celsius}");
@@ -734,7 +734,7 @@ class Grid {
 }
 
 void Main(string[] args) {
-    var g = new Grid();
+    mut var g = new Grid();
     g[1] = 5;
     g[1] += 3;
     g[1] *= 2;
@@ -762,7 +762,7 @@ struct Vec {
     public static bool operator !=(Vec a, Vec b) => a.X != b.X;
 
     public static Vec Make(int x) {
-        var v = new Vec();
+        mut var v = new Vec();
         v.X = x;
         return v;
     }
@@ -908,7 +908,7 @@ void Bump(ref Counter c) {
 }
 
 void Main(string[] args) {
-    var c = new Counter();
+    mut var c = new Counter();
     Show(in c);
     Bump(ref c);
     Show(in c);
@@ -927,13 +927,13 @@ package main;
 import std.io.Console;
 
 int Sum(params int[] xs) {
-    int s = 0;
+    mut int s = 0;
     foreach (var x in xs) { s += x; }
     return s;
 }
 
 int SumSpan(params Span<int> xs) {
-    int s = 0;
+    mut int s = 0;
     foreach (var x in xs) { s += x; }
     return s;
 }
@@ -979,7 +979,7 @@ class Counter {
 int Double(this int x) => x * 2;
 
 int Total(this in List<int> xs) {
-    int s = 0;
+    mut int s = 0;
     foreach (var x in xs) { s += x; }
     return s;
 }
@@ -989,10 +989,10 @@ void Bump(this ref Counter c) {
 }
 
 void Main(string[] args) {
-    var l = new List<int>();
+    mut var l = new List<int>();
     l.Add(3);
     l.Add(4);
-    var c = new Counter();
+    mut var c = new Counter();
     c.Bump();
     c.Bump();
     Console.WriteLine($"{5.Double()} {l.Total()} {c.N}");

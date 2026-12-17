@@ -44,11 +44,11 @@ derive(Clone) class Token {
 }
 
 void Main(string[] args) {
-    var a = new Token();
+    mut var a = new Token();
     a.Text = "hi";
     a.Spans.Add("x");
     a.Spans.Add("y");
-    var b = a.Clone();
+    mut var b = a.Clone();
     b.Text = "there";
     b.Spans.Add("z");
     a.Spans[0] = "changed";
@@ -113,7 +113,7 @@ class Token {
 }
 
 void Main(string[] args) {
-    List<Token> tokens = new List<Token>();
+    mut List<Token> tokens = new List<Token>();
     tokens.Add(new Token { Kind = 1, Text = "a" });
     tokens.Add(new Token { Kind = 2, Text = "b" });
     var t = tokens[1];
@@ -135,7 +135,7 @@ class Token {
 }
 
 void Main(string[] args) {
-    List<Token> tokens = new List<Token>();
+    mut List<Token> tokens = new List<Token>();
     tokens.Add(new Token());
     var t = tokens[0];
     tokens.Add(new Token());
@@ -160,10 +160,10 @@ class Parser {
     public int Pos;
     public List<string> Errors = new List<string>();
 
-    public void Advance() { Pos++; }
-    public void Error(in Token t, string message) { Errors.Add($"at {t.Kind}: {message}"); }
+    public mut void Advance() { Pos++; }
+    public mut void Error(in Token t, string message) { Errors.Add($"at {t.Kind}: {message}"); }
 
-    public void Run() {
+    public mut void Run() {
         var t = Tokens[Pos];
         Advance();
         Error(in t, "bad");
@@ -172,7 +172,7 @@ class Parser {
 }
 
 void Main(string[] args) {
-    var p = new Parser();
+    mut var p = new Parser();
     p.Tokens.Add(new Token { Kind = 1 });
     p.Tokens.Add(new Token { Kind = 2 });
     p.Run();
@@ -289,7 +289,7 @@ A `switch` binding only borrows the payload of a `Result` (guide section [6.2](.
 A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case. Replacing that member, or the value that holds it, ends the variable; changing a field inside the borrowed object does not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`{ A: var a } q`, then `q.A = ...`) ends `a` like a write through the tested variable.
 
 ```nz fragment error="can no longer be used"
-var t = (1, new List<int>());
+mut var t = (1, new List<int>());
 if (t is (_, var a)) {
     t.Item2 = new List<int>();
     Console.WriteLine($"{a.Count}");
@@ -376,7 +376,7 @@ void Bump(ref Counter c) {
 }
 
 void Main(string[] args) {
-    var c = new Counter();
+    mut var c = new Counter();
     Show(in c);
     Bump(ref c);
     Show(in c);
@@ -426,7 +426,7 @@ void Two(ref Box a, in Box b) {
 }
 
 void Main(string[] args) {
-    Box x = new Box();
+    mut Box x = new Box();
     Two(ref x, in x);
 }
 ```
@@ -443,7 +443,7 @@ package main;
 import std.collections.List;
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Add(1);
     foreach (int v in l) {
         l.Add(v);
@@ -510,7 +510,7 @@ class Counter {
 }
 
 void Main(string[] args) {
-    Counter c = new Counter();
+    mut Counter c = new Counter();
     int f(ref Counter d) {
         return d.Count + c.Count;
     }
@@ -591,9 +591,9 @@ int Twice(Func<int> next) {
 }
 
 void Main(string[] args) {
-    int calls = 0;
+    mut int calls = 0;
     int r = Twice(() => { calls += 1; return calls; });
-    List<int> seen = [];
+    mut List<int> seen = [];
     Action note = () => seen.Add(calls);
     note();
     note();
@@ -609,13 +609,13 @@ package main;
 class Total {
     public int Sum = 0;
 
-    public void Run(Func<int> f) {
+    public mut void Run(Func<int> f) {
         Sum = Sum + f();
     }
 }
 
 void Main(string[] args) {
-    Total t = new Total();
+    mut Total t = new Total();
     t.Run(() => t.Sum);
 }
 ~~~
@@ -643,7 +643,7 @@ A variable that holds a lambda cannot outlive a variable the lambda captures; th
 package main;
 
 void Main(string[] args) {
-    Func<int> f = () => 0;
+    mut Func<int> f = () => 0;
     {
         int k = 1;
         f = () => k;
@@ -684,7 +684,7 @@ import std.collections.List;
 import std.io.Console;
 
 List<Func<int>> MakeAll() {
-    List<Func<int>> all = [];
+    mut List<Func<int>> all = [];
     for (int i = 0; i < 3; i++) {
         int copy = i;
         all.Add(() => copy);
@@ -714,15 +714,15 @@ class Box {
 }
 
 Func<int> Keep(int n) {
-    Box b = new Box();
+    mut Box b = new Box();
     b.N = n;
     return () => b.N * 2;
 }
 
 void Main(string[] args) {
     long before = Diag.LiveObjects();
-    Func<int> f = Keep(21);
-    Func<int> g = f;
+    mut Func<int> f = Keep(21);
+    mut Func<int> g = f;
     Console.WriteLine($"{f()} {g()} {Diag.LiveObjects() - before}");
     f = () => 0;
     Console.WriteLine($"{Diag.LiveObjects() - before}");
@@ -741,7 +741,7 @@ package main;
 import std.collections.List;
 
 void Main(string[] args) {
-    List<Func<int>> all = [];
+    mut List<Func<int>> all = [];
     for (int i = 0; i < 3; i++) {
         all.Add(() => i);
     }
@@ -758,8 +758,8 @@ package main;
 import std.collections.List;
 
 void Main(string[] args) {
-    int total = 0;
-    List<Func<int>> all = [];
+    mut int total = 0;
+    mut List<Func<int>> all = [];
     all.Add(() => { total = total + 1; return total; });
 }
 ```
@@ -771,7 +771,7 @@ package main;
 
 import std.collections.List;
 
-void Remember(ref int n, List<Func<int>> all) {
+void Remember(ref int n, mut List<Func<int>> all) {
     all.Add(() => n);
 }
 
@@ -811,11 +811,11 @@ long Live(long start) {
 
 void Main(string[] args) {
     long start = Diag.LiveObjects();
-    Box keep = new Box();
+    mut Box keep = new Box();
     {
         Box a = new Box();
         defer Console.WriteLine($"in the defer: {Live(start)}");
-        Box b = new Box();
+        mut Box b = new Box();
         b.N = 1;
         Console.WriteLine($"before the block ends: {Live(start)}");
     }
@@ -860,7 +860,7 @@ class Node {
 }
 
 void Main(string[] args) {
-    var n = new Node();
+    mut var n = new Node();
     n.Next = new Node();
     Console.WriteLine("built");
     // Freed in this order: n, n.First, n.Next, n.Next.First, n.Next.Last, n.Last.
@@ -996,12 +996,12 @@ void Swap<T>(ref T a, ref T b) {
 }
 
 void Main(string[] args) {
-    int x = 1;
-    int y = 2;
+    mut int x = 1;
+    mut int y = 2;
     Swap(ref x, ref y);
-    Box p = new Box();
+    mut Box p = new Box();
     p.N = 10;
-    Box q = new Box();
+    mut Box q = new Box();
     q.N = 20;
     Swap(ref p, ref q);
     Console.WriteLine($"{x} {y} {p.N} {q.N}");
@@ -1020,7 +1020,7 @@ T First<T>(ref List<T> xs) {
 }
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Add(1);
     int n = First(ref l);
 }
@@ -1070,7 +1070,7 @@ class Counter {
 
 class Loud : Counter {
     override int Peek() { return N; }
-    override void Bump() { N++; }
+    override mut void Bump() { N++; }
 }
 
 void Show(in Counter a) {
@@ -1154,8 +1154,8 @@ void Bump(in Shared<Counter> c) {
 }
 
 void Main(string[] args) {
-    var a = new Shared<Counter>(new Counter());
-    var b = a;
+    mut var a = new Shared<Counter>(new Counter());
+    mut var b = a;
     Bump(in a);
     Bump(in b);
     Console.WriteLine($"{a.N} {Shared.StrongCount(a)}");
@@ -1185,13 +1185,13 @@ import std.collections.List;
 import std.memory.Shared;
 
 void Main(string[] args) {
-    var l = new List<int>();
+    mut var l = new List<int>();
     l.Add(1);
     l.Add(2);
     l.Add(3);
     var a = new Shared<List<int>>(l);
     var b = a;
-    int sum = 0;
+    mut int sum = 0;
     foreach (var x in a) {
         sum += x;
     }
@@ -1213,7 +1213,7 @@ class Group {
 }
 
 void Main(string[] args) {
-    var l = new List<Group>();
+    mut var l = new List<Group>();
     l.Add(new Group());
     l.Add(new Group());
     var groups = new Shared<List<Group>>(l);
@@ -1238,7 +1238,7 @@ class Item {
 }
 
 void Main(string[] args) {
-    var l = new List<Item>();
+    mut var l = new List<Item>();
     l.Add(new Item());
     var items = new Arc<List<Item>>(l);
     foreach (var it in items) {
@@ -1265,7 +1265,7 @@ class Config {
 }
 
 void Main(string[] args) {
-    Config c = new Config();
+    mut Config c = new Config();
     c.Name = "api";
     c.Port = 8080;
     var cfg = new Arc<Config>(c);
@@ -1389,7 +1389,7 @@ import std.collections.List;
 void Put(this ref List<int> xs, in List<int> ys) { }
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Put(in l);
 }
 ```
@@ -1411,7 +1411,7 @@ class Bag {
 }
 
 void Main(string[] args) {
-    var b = new Bag();
+    mut var b = new Bag();
     var i = new Item();
     b.Held = i;
     var j = i;

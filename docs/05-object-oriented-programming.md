@@ -24,14 +24,14 @@ class Counter {
     int count;
     string label = "counter";
 
-    int Next() {
+    mut int Next() {
         count += 1;
         return count;
     }
 }
 
 void Main(string[] args) {
-    var c = new Counter();
+    mut var c = new Counter();
     int n = c.Next();
     Console.WriteLine($"{n}");
 }
@@ -79,7 +79,7 @@ void Bump(ref Counter c) {
 }
 
 void Main(string[] args) {
-    var c = new Counter();
+    mut var c = new Counter();
     Show(in c);
     Bump(ref c);
     Show(in c);
@@ -144,13 +144,13 @@ public class Account {
         Owner = owner;
     }
 
-    public void Visit() {
+    public mut void Visit() {
         Visits++;
     }
 }
 
 void Main(string[] args) {
-    var a = new Account("Ann") { Id = 1 };
+    mut var a = new Account("Ann") { Id = 1 };
     a.Visit();
     Console.WriteLine($"{a.Owner} {a.Visits} {a.Id}");
 }
@@ -179,7 +179,7 @@ class Thermometer {
 }
 
 void Main(string[] args) {
-    var t = new Thermometer();
+    mut var t = new Thermometer();
     t.Celsius = 20;
     t.Celsius = -300;
     double f = t.Fahrenheit;
@@ -229,7 +229,7 @@ class Names {
 }
 
 void Main(string[] args) {
-    var g = new Grid();
+    mut var g = new Grid();
     g[1] = 5;
     g[1] += 2;
     g[1]++;
@@ -258,14 +258,14 @@ struct Vec {
     public static bool operator !=(Vec a, Vec b) => a.X != b.X;
 
     public static Vec Make(int x) {
-        var v = new Vec();
+        mut var v = new Vec();
         v.X = x;
         return v;
     }
 }
 
 void Main(string[] args) {
-    var a = Vec.Make(2);
+    mut var a = Vec.Make(2);
     var b = Vec.Make(3);
     var c = a + b * 2;
     a += b;
@@ -443,7 +443,7 @@ class Puppy(string name) : Dog(name) {
 }
 
 void Main(string[] args) {
-    var zoo = new List<Animal>();
+    mut var zoo = new List<Animal>();
     zoo.Add(new Dog("rex"));
     zoo.Add(new Puppy("bit"));
     foreach (var a in zoo) {
@@ -532,7 +532,7 @@ int Double(this int x) {
 }
 
 string Exclaim(this string s, int times = 1) {
-    string r = s;
+    mut string r = s;
     for (int i = 0; i < times; i++) {
         r = r + "!";
     }
@@ -540,7 +540,7 @@ string Exclaim(this string s, int times = 1) {
 }
 
 int Total(this in List<int> xs) {
-    int t = 0;
+    mut int t = 0;
     foreach (var x in xs) {
         t += x;
     }
@@ -552,10 +552,10 @@ void Bump(this ref int x) {
 }
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Add(2);
     l.Add(3);
-    int n = 1;
+    mut int n = 1;
     n.Bump();
     n.Bump();
     Console.WriteLine($"{5.Double().Double()} {"hi".Exclaim(times: 2)} {l.Total()} {l.Count} {n}");
@@ -608,7 +608,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    static int count;
+    static mut int count;
     const int Step = 2;
 
     public static unsafe void Hit() {
@@ -684,7 +684,7 @@ package main;
 
 import std.io.Console;
 
-static int counter;
+static mut int counter;
 static readonly string Greeting = "hi";
 
 unsafe void Bump() {
@@ -758,11 +758,11 @@ class Node {
     int V;
 }
 
-static Node? head;
+static mut Node? head;
 
 void Main(string[] args) {
     unsafe {
-        Node n = new Node();
+        mut Node n = new Node();
         n.V = 1;
         head = n;
         head = new Node();
@@ -805,7 +805,7 @@ class Node {
     int V;
 }
 
-static Node? head;
+static mut Node? head;
 
 int Next() {
     return 2;
@@ -830,7 +830,7 @@ class Node {
     int V;
 }
 
-static Node? head;
+static mut Node? head;
 
 int Next() {
     return 2;
@@ -933,7 +933,7 @@ public class Box<T> {
 }
 
 void Main(string[] args) {
-    var b = new Box<int>();
+    mut var b = new Box<int>();
     b.C.Value = 12;
     Console.WriteLine($"{b.C.Value}");
 }
@@ -958,7 +958,7 @@ class O<T> {
 type Alias = O<int>;
 
 void Main(string[] args) {
-    var i = new Alias.I();
+    mut var i = new Alias.I();
     i.A = 5;
     Console.WriteLine($"{new O<string>().Get()} {i.A}");
 }

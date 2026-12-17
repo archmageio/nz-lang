@@ -102,8 +102,8 @@ void Swap(ref int a, ref int b) {
 }
 
 void Main(string[] args) {
-    int x = 1;
-    int y = 2;
+    mut int x = 1;
+    mut int y = 2;
     Swap(ref x, ref y);
     Console.WriteLine($"x = {x}, y = {y}");
 }
@@ -189,7 +189,7 @@ package main;
 import std.io.Console;
 
 int Sum(params Span<int> xs) {
-    int t = 0;
+    mut int t = 0;
     foreach (int x in xs) {
         t += x;
     }
@@ -257,8 +257,8 @@ import std.collections.List;
 import std.collections.Array;
 
 void Main(string[] args) {
-    List<int> xs = [3, 1, 2, 4];
-    int total = 0;
+    mut List<int> xs = [3, 1, 2, 4];
+    mut int total = 0;
     xs.ForEach(x => total += x * x);
     int evens = xs.RemoveAll(x => x % 2 == 0);
     xs.Sort((a, b) => b - a);
@@ -385,8 +385,8 @@ void Swap(ref int a, ref int b) {
 }
 
 void Main(string[] args) {
-    int x = 1;
-    int y = 2;
+    mut int x = 1;
+    mut int y = 2;
     void swapThem(ref int p, ref int q) {
         Swap(ref p, ref q);
     }
@@ -403,7 +403,7 @@ void Main(string[] args) {
   Assigning a variable **outside** the local function is fine; each call reads the value the variable has at that call:
 
 ```nz fragment output="5\n"
-int x = 1;
+mut int x = 1;
 int f() { return x; }
 x = 5;
 Console.WriteLine($"{f()}");

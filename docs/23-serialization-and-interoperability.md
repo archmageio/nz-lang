@@ -27,8 +27,8 @@ struct Natural {
 }
 
 void Main(string[] args) {
-    int packed = 0;
-    int natural = 0;
+    mut int packed = 0;
+    mut int natural = 0;
     unsafe {
         packed = sizeof(Packed);
         natural = sizeof(Natural);
@@ -75,8 +75,8 @@ extern int abs(int value);
 extern double SquareRoot(double x);
 
 void Main(string[] args) {
-    int a = 0;
-    double r = 0;
+    mut int a = 0;
+    mut double r = 0;
     unsafe {
         a = abs(-5);
         r = SquareRoot(16.0);

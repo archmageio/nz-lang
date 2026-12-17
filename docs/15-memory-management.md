@@ -239,7 +239,7 @@ public class Node {
 
 void Print(in Table<Node> graph) {
     foreach (Id<Node> id in graph.Ids) {
-        string line = graph[id].Name + ":";
+        mut string line = graph[id].Name + ":";
         foreach (Id<Node> to in graph[id].Edges) {
             line += graph.Contains(to) ? " " + graph[to].Name : " (removed)";
         }
@@ -248,7 +248,7 @@ void Print(in Table<Node> graph) {
 }
 
 void Main(string[] args) {
-    var graph = new Table<Node>();
+    mut var graph = new Table<Node>();
     Id<Node> a = graph.Add(new Node("a"));
     Id<Node> b = graph.Add(new Node("b"));
     Id<Node> c = graph.Add(new Node("c"));
@@ -272,7 +272,7 @@ import std.collections.Table;
 import std.collections.Id;
 
 void Main(string[] args) {
-    var names = new Table<string>();
+    mut var names = new Table<string>();
     Id<string> first = names.Add("first");
     names.Remove(first);
     Id<string> second = names.Add("second");
@@ -299,7 +299,7 @@ public class Node {
 }
 
 void Main(string[] args) {
-    var nodes = new Table<Node>();
+    mut var nodes = new Table<Node>();
     var n = new Node();
     nodes.Add(n);
     Console.WriteLine(n.Name);
@@ -318,7 +318,7 @@ public class Node {
 }
 
 void Main(string[] args) {
-    var nodes = new Table<Node>();
+    mut var nodes = new Table<Node>();
     var id = nodes.Add(new Node());
     var node = nodes[id];
     nodes.Remove(id);
