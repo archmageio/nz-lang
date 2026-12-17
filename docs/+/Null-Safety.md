@@ -308,6 +308,38 @@ string? u = "a";
 Console.WriteLine($"[{s + "x"}] [{t}] [{u + "b" + s}]");
 ```
 
+## The checked unwrap `x!`
+
+`x!` is the value of `x`, an optional of a reference type: a `string?`, a class or interface, an array, a collection, a `Shared<T>` or `Arc<T>` handle, or a function value. Its type is `T`. The check runs where the `!` is written: when `x` is null, `x!` throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, and nothing after it in the expression runs. A `catch` can take the exception; uncaught, it stops the program with `nz: NullReferenceException: Object reference not set to an instance of an object.` and exit status 1.
+
+- In a chain, each `!` checks the value on its left: `a!.Next!.V` throws at the first null.
+- `x!` works where a check cannot narrow: on a field, on a `ref` parameter, on an element, on a call result.
+- `x!` is the place `x`: `x!.M()` and `F(in x!)` borrow `x`, and `var y = x!;` or a by-value argument `F(x!)` moves the value out of `x`, so a later use of `x` is a use of a moved value. On a call result, `F()!.M()` uses the temporary, which is dropped at the end of the statement, and `var y = F()!;` takes it over.
+- On a local declared `T?` that a test narrowed, `!` checks nothing more.
+- On an optional value type (`int?`, a struct, an enum, a tuple), `!` is an error: `.Value` (which throws `InvalidOperationException`) and `??` are the ways to read it.
+- On a value that is not optional, `!` does nothing, and the compiler warns: `` `s` is not optional, so `!` does nothing ``.
+- `x! = v` is an error: assign `x` itself.
+
+```nz fragment output="7\nObject reference not set to an instance of an object.\n"
+List<string?> names = ["Ada", null];
+Console.WriteLine(names[0]!.Length + 4);
+try {
+    Console.WriteLine(names[1]!.Length);
+} catch (NullReferenceException e) {
+    Console.WriteLine(e.Message);
+}
+```
+
+```nz fragment error="`!` is not available on `int?`; use `.Value` or `??`"
+int? n = 3;
+int m = n!;
+```
+
+```nz fragment warning="`s` is not optional, so `!` does nothing" output="2\n"
+string s = "hi";
+Console.WriteLine(s!.Length);
+```
+
 ## `Value` and `HasValue`
 
 An optional of a value type is a `Nullable<T>`: `int?`, `long?`, `double?`, `bool?`, `char?`, an enum, a struct or a tuple. `HasValue` tells whether it holds a value and `Value` is the value. Both are read-only, and `Value` is a copy of the value, not a variable: a write to a part of it (`p.Value.X = 5`, `p.Value.X++`, `p.Value.X += 2`, passing `p.Value.X` by `ref`) is an error; a method that changes its receiver, called on `p.Value`, changes that copy and leaves `p` as it was. A struct that owns a class object or a collection is read in place (a class or a list is a reference, so changing the object it refers to changes the optional's own object too); a method that may change such a struct is refused on `Value` for now, since it is not copied. The optional's members hide a struct's own fields of the same names: on `V? v`, where `struct V` has fields `Value` and `HasValue`, `v.Value` is the whole `V` and `v.HasValue` tells whether `v` is null; read the fields as `v.Value.Value` and `v.Value.HasValue`. `Value` of a `null` optional stops the program with `InvalidOperationException: Nullable object must have a value.` A null test or `HasValue` in a condition narrows the variable as `!= null` does, and `Value` is still allowed on it. A `string?` or an optional object is no `Nullable<T>`, so it has neither member; check it with `!= null`.
@@ -327,7 +359,7 @@ Console.WriteLine(none.Value);   // stops the program
 
 ## Current limits
 
-- **Fields are never narrowed**, only local variables and parameters. Copy to a local variable first.
+- **Fields are never narrowed**, only local variables and parameters. Copy to a local variable first, or read the field with `!`.
 - **`ref` parameters are never narrowed either**, because they can alias a field or another `ref` argument that is written in the middle of the block. Use `?.`, `??`, or copy to a local variable first.
 
 ```nz error="possibly null"

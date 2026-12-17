@@ -57,6 +57,7 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 | An array or list index outside the collection | `nz: index out of range` | `xs[3]` on an array of 3, `l[1]` on a list of 1 | 1 |
 | A negative array length | `nz: negative array length` | `new int[n]` with `n` = -1 | 1 |
 | `Value` of an optional that holds `null` | `nz: InvalidOperationException: Nullable object must have a value.` | `n.Value` on an `int?` that is `null` | 1 |
+| `x!` of an optional that holds `null` | `nz: NullReferenceException: Object reference not set to an instance of an object.` | `s!.Length` on a `string?` that is `null` | 1 |
 | A `switch` expression where no arm matches | `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.` | `x switch { 1 => "a", 2 => "b" }` with `x` = 3 | 1 |
 | A shared object changed while a part of it is lent | `nz: shared object changed while it is lent` | adding to a list through one `Shared` handle while a `foreach` walks it through another | 1 |
 | Not enough memory (dagger) | `nz: out of memory` | `new long[2000000000]` on a machine that refuses 16 GB | 1 |
@@ -148,6 +149,11 @@ Optionals, `switch` and shared objects:
 ```nz fragment stderr="nz: InvalidOperationException: Nullable object must have a value."
 int? n = args.Length > 5 ? 1 : null;
 Console.WriteLine($"{n.Value}");
+```
+
+```nz fragment stderr="nz: NullReferenceException: Object reference not set to an instance of an object."
+string? s = args.Length > 5 ? "x" : null;
+Console.WriteLine($"{s!.Length}");
 ```
 
 The compiler warns about the `switch` that does not cover every value, and the program stops when it runs:
@@ -919,6 +925,7 @@ A runtime error inside the `try` block is still a stop: the program ends at once
 | A failed `int.Parse` | stops the program with `FormatException` and the message shown in section 2 |
 | Missing dictionary key | stops the program with `KeyNotFoundException` and the message shown in section 2 |
 | `Nullable<T>.Value` of `null` | stops the program with `InvalidOperationException: Nullable object must have a value.` |
+| `x!` of `null` | throws `NullReferenceException: Object reference not set to an instance of an object.` |
 | Division of reals by zero | `Infinity` or `NaN` |
 | `switch` expression with no matching arm | stops the program with `SwitchExpressionException` |
 | `unchecked(...)` | wraps around |

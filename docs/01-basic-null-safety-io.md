@@ -34,6 +34,26 @@ string? name = null;
 int n = name.Length;
 ```
 
+`x!` reads an optional of a reference type (a `string?`, a class, an interface, an array, a collection) as its value, checked where the `!` is written: a null value throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, which a `catch` can take. `x!` stands for the value of `x` itself, so `x!.M()` borrows `x`, and `var y = x!;` moves the value out of `x`, as `var y = x;` would.
+
+```nz fragment output="3\nObject reference not set to an instance of an object.\n"
+string? name = "Ada";
+Console.WriteLine(name!.Length);
+string? none = null;
+try {
+    Console.WriteLine(none!.Length);
+} catch (NullReferenceException e) {
+    Console.WriteLine(e.Message);
+}
+```
+
+An optional value type (`int?`, a struct, an enum) has `.Value` and `??` for this, so `!` on it is an error. On a value that is not optional, `!` does nothing, and the compiler warns about it.
+
+```nz fragment error="`!` is not available on `int?`; use `.Value` or `??`"
+int? count = 3;
+int n = count!;
+```
+
 Operators on an optional number, `char`, `bool` or enum are **lifted**. An arithmetic, bitwise, shift or unary operator gives `null` when an operand is `null`, otherwise the plain operator's result as an optional (`int? + int` is an `int?`, `byte? + byte` an `int?`); the operation runs only when every operand has a value, with the plain operator's promotion and checked arithmetic. `<`, `>`, `<=` and `>=` give a `bool`: `false` when an operand is `null` (so `a <= b` is `false` when both are `null`, while `a == b` is `true`). On `bool?`, `&` and `|` follow a three-valued table: `false & null` is `false`, `true | null` is `true`, and the other combinations with `null` give `null`; `&&` and `||` take only `bool`. Compound assignment and `++`/`--` lift too (`a += 1` leaves a `null` `a` as it is). A `string?` is not lifted, but `+` with a string operand is concatenation: a null operand counts as `""`, so `s + "x"` on a null `s` is `"x"` (a `string`, never null), and `s += "x"` on a null `string?` stores `"x"`. An object is not lifted: check it first.
 
 ```nz fragment output="6 [] True False [] False\n"
@@ -112,9 +132,30 @@ void Main(string[] args) {
 }
 ```
 
-`Dispose` runs by itself at the drop, so a program does not call it:
+A program may also end a value early with `x.Dispose()`. The call ends the variable as a move does: `Dispose` runs, the object is freed, and the end of the scope drops nothing more, so `Dispose` still runs once. Using the variable afterwards, or calling `Dispose` on it again, is a use of a moved value; giving it a new value makes it usable again.
 
-~~~nz error="calling `Dispose` is not supported yet: it runs by itself when the value is dropped"
+```nz output="start\nclose a\nafter a\nend of Main\nclose b\n"
+package main;
+
+import std.io.Console;
+
+class Log : IDisposable {
+    string Name = "";
+    Log(string name) { Name = name; }
+    void Dispose() { Console.WriteLine($"close {Name}"); }
+}
+
+void Main(string[] args) {
+    var a = new Log("a");
+    var b = new Log("b");
+    Console.WriteLine("start");
+    a.Dispose();
+    Console.WriteLine("after a");
+    Console.WriteLine("end of Main");
+}
+```
+
+~~~nz error="use of moved value `l`"
 package main;
 
 class Log : IDisposable {
@@ -124,6 +165,25 @@ class Log : IDisposable {
 void Main(string[] args) {
     var l = new Log();
     l.Dispose();
+    l.Dispose();
+}
+~~~
+
+Only the owner of a value can end it: a local variable or a parameter passed by value. On an optional, `x?.Dispose()` ends `x` whether or not it was null. `Dispose` on an `in` or `ref` parameter, a field, an element, `this`, or the object of a `Shared<T>` or `Arc<T>` is an error, since that value belongs to someone else and is disposed when its owner drops it:
+
+~~~nz error="cannot call `Dispose` on the `in` parameter `l`"
+package main;
+
+class Log : IDisposable {
+    void Dispose() { }
+}
+
+void Close(in Log l) {
+    l.Dispose();
+}
+
+void Main(string[] args) {
+    Close(in new Log());
 }
 ~~~
 

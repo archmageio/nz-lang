@@ -258,7 +258,7 @@ string s = null;
 .  ,  ;  ( )  [ ]  { }
 ```
 
-`?` is also the postfix error-propagation operator (4.37). `=>` is used by `switch` expression arms and expression bodies.
+`?` is also the postfix error-propagation operator (4.37), and `!` after an expression is the checked unwrap (4.14). `=>` is used by `switch` expression arms and expression bodies.
 
 - `->` (member access through a pointer) is not supported; `?` after an expression can be NZ's propagation operator.
 
@@ -285,7 +285,7 @@ From lowest to highest, generated from the compiler's parser:
 | | `switch` (expression) | left |
 | | `..` (range) | none |
 | | `!` `+` `-` `~` `^` `++` `--` `(T)x` (prefix) | right |
-| highest | `.` `?.` `()` `[]` `++` `--` `?` (postfix) | left |
+| highest | `.` `?.` `()` `[]` `++` `--` `!` `?` (postfix) | left |
 <!-- /GEN -->
 
 `is` binds at the level of the relational operators. The operand of a `switch` expression is a range expression, so a prefix operator or a cast binds tighter than `switch`, and a binary operator binds looser. Operands are evaluated from left to right.
@@ -996,6 +996,21 @@ Console.WriteLine($"{b} {d}");
 ```
 
 - The left side of `??=` must be optional.
+
+## 4.14 Checked unwrap `x!`
+
+`x!` is the value of an optional of a reference type (`string?`, a class, an interface, an array, a collection, a handle, a function value), of type `T`. When `x` is null it throws `NullReferenceException` (`Object reference not set to an instance of an object.`) at the `!`. `x!` is the place `x`: a method call on it borrows `x`, and moving it moves the value out of `x`.
+
+```nz fragment output="3 3\n"
+string? s = "abc";
+List<string?> l = [s];
+Console.WriteLine($"{s!.Length} {l[0]!.Length}");
+```
+
+- `!` on an optional value type (`int?`, a struct, an enum) is an error; use `.Value` or `??`.
+- `!` on a value that is not optional is a warning and does nothing.
+- `x! = v` is an error.
+- A parenthesized name before `!` is read as a cast, as `(T)x` is: write `a!`, not `(a)!`.
 
 ## 4.15 Arithmetic operators
 
@@ -1794,6 +1809,7 @@ void Main(string[] args) {
 | Collection expressions, spread | 4.11 |
 | `?.`, `?[]` | 4.12 |
 | `??`, `??=` | 4.13 |
+| Checked unwrap `x!` | 4.14 |
 | Arithmetic operators | 4.15 |
 | Shift and bitwise operators | 4.16 |
 | Comparison and equality | 4.17 |
@@ -1845,7 +1861,6 @@ These constructs are not available in NZ:
 
 - `object` and `dynamic`
 - `ref` locals
-- Null-forgiving `x!`
 - `as`
 - `with` expressions
 - `typeof`
@@ -1871,13 +1886,6 @@ object o = 1;
 ```nz fragment error="expected an expression, found Ref"
 int x = 5;
 ref int r = ref x;
-```
-
-**Null-forgiving `x!`**
-
-```nz fragment error="expected Semi, found Bang"
-int? a = 5;
-int b = a!;
 ```
 
 **`as`**
