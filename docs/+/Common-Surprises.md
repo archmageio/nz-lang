@@ -28,6 +28,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
 | `delegate`, `event`, `object`, `typeof`, top-level statements | planned | see [22](#22-planned-features) |
+| `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 
 ## 1. Assignment moves an owned value
 
@@ -567,3 +568,32 @@ These features are planned. Their keywords are reserved today, so using one as a
 - top-level statements and scripts.
 
 `goto` was on this list and is in the language now: `goto label;`, `goto case` and `goto default` are described in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). The word `goto` still cannot be a name.
+
+## 23. A verbatim string is not interpolated
+
+A verbatim string `@"..."` keeps its text as written: a backslash is a plain character, `""` stands for one `"`, and `{` and `}` are plain characters. It has no holes, so `$@"..."` and `@$"..."` are errors:
+
+~~~nz error="verbatim strings cannot be interpolated"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    string dir = "logs";
+    Console.WriteLine($@"C:\{dir}\today.txt");
+}
+~~~
+
+Write an interpolated string, with `\\` for each backslash, or put the verbatim part inside a hole:
+
+```nz output="C:\\logs\\today.txt\nC:\\logs\\today.txt\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    string dir = "logs";
+    Console.WriteLine($"C:\\{dir}\\today.txt");
+    Console.WriteLine($"{@"C:\"}{dir}{@"\today.txt"}");
+}
+```

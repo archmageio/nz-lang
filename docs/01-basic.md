@@ -247,6 +247,17 @@ string d = "\u{D800}";
 
 A `string` is an immutable sequence of UTF-8 bytes (`Length` is the number of bytes). Two limits apply: a string the language operators make (`+`, `+=`, an interpolation) can be up to 2,147,483,647 bytes, and a longer one stops the program with `nz: string too long`; a string a library member makes (`Substring`, `Replace`, `PadLeft`, `string.Join`, `StringBuilder.ToString` and the rest) can be up to 1,073,741,791 bytes, and a longer one throws `OutOfMemoryException`. A string is copied freely: assigning it, passing it, storing it in a field, a list or a tuple never moves it, and two copies compare equal by their bytes. A computed string is freed when its last holder goes; a literal is never freed (see [Ownership: Strings](+/Ownership.md#strings)).
 
+A string literal has one of four forms:
+
+- `"..."` is a plain string. Escapes work (`\n`, `\"`, `\\`), and `{` and `}` are plain characters.
+- `"""..."""` is a raw string: no escapes, and an indentation rule over several lines.
+- `@"..."` is a verbatim string: no escapes, line breaks kept as written, and `""` for a quote.
+- `$"..."` is an interpolated string: `{expr}` holes, with `{{` and `}}` for braces.
+
+```nz fragment output="a\tb {x}\n"
+Console.WriteLine("a\tb {x}");
+```
+
 **Raw strings.** A string that starts with `"""` is raw: it ends at the next `"""`, has no escapes, and may hold quotes and backslashes (so it cannot contain `"""` or end with a `"`). Written on one line, its content is kept exactly. Written over several lines, the line break right after the opening `"""` is dropped; when the closing `"""` stands alone on its line, that last line break and the spaces and tabs before the `"""` are dropped too, and the same indentation is removed from the start of every line (a blank line becomes empty; a line indented less than the closing line is an error). Line breaks `\r\n` count as `\n`, so a file gives the same string whether it was saved with LF or CRLF. If the closing `"""` follows the last character of the text, nothing is removed.
 
 ```nz fragment output="C:\\temp\\new\nfirst\n  second\n11 14\n[a\"b]\n"
@@ -291,6 +302,42 @@ An interpolated raw string (`$"""..."""`) is not supported yet.
 string s = $"""x""";
 ```
 
+**Verbatim strings.** A string that starts with `@"` is verbatim: a backslash is a plain character, so no escape is processed, and `""` stands for one `"`. It ends at the first `"` that is not doubled. It may span lines, and every line break and every space is kept as written: no indentation is removed, and a file saved with CRLF line breaks gives `\r\n` in the string. `{` and `}` are plain characters. Paths and regular expressions read as they are written:
+
+```nz fragment output="C:\\temp\\new\n^\\d{3}-\\d{4}$\nsay \"hi\" \\n\nfirst\n  second\n{not a hole} 11\n"
+string path = @"C:\temp\new";
+Console.WriteLine(path);
+Console.WriteLine(@"^\d{3}-\d{4}$");
+Console.WriteLine(@"say ""hi"" \n");
+Console.WriteLine(@"first
+  second");
+Console.WriteLine($"{@"{not a hole}"} {path.Length}");
+```
+
+Since `""` is a quote, a verbatim string that ends with a quote needs three: `@"say ""hi"""`. With two, the string is not closed, and it runs to the end of the file:
+
+```nz fragment error="unterminated verbatim string literal"
+string s = @"say ""hi"";
+```
+
+A verbatim string cannot be interpolated: `$@"..."` and `@$"..."` are errors. Write an interpolated string with `\\` for each backslash, or put a verbatim string inside a hole:
+
+~~~nz fragment error="verbatim strings cannot be interpolated; use `$\"...\"` instead"
+string name = "report";
+string s = $@"C:\data\{name}.txt";
+~~~
+
+```nz fragment error="verbatim strings cannot be interpolated"
+string name = "report";
+string s = @$"C:\data\{name}.txt";
+```
+
+```nz fragment output="C:\\data\\report.txt\nC:\\data\\report.txt\n"
+string name = "report";
+Console.WriteLine($"C:\\data\\{name}.txt");
+Console.WriteLine($"{@"C:\data\"}{name}.txt");
+```
+
 **String interpolation** uses `$"..."` with expressions inside `{ }`:
 
 ```nz fragment output="Hello, NZ: 3 new messages\n"
@@ -299,7 +346,7 @@ int count = 3;
 Console.WriteLine($"Hello, {name}: {count} new messages");
 ```
 
-Write `{{` and `}}` for a literal brace. Inside a hole, strings, raw strings, characters and nested interpolated strings are read whole, so a `:`, `{` or `}` inside them never ends the hole:
+Write `{{` and `}}` for a literal brace. Inside a hole, strings, raw strings, verbatim strings, characters and nested interpolated strings are read whole, so a `:`, `{` or `}` inside them never ends the hole:
 
 ```nz fragment output="big [a:b] [:] [x}y] []\n{n} = 5\n"
 int n = 5;
