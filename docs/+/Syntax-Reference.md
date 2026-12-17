@@ -161,6 +161,23 @@ Console.WriteLine(s);
 
 - A string is UTF-8 (see 2.6).
 
+## 1.9 Verbatim string literals
+
+`@"text"` is a `string` with no escapes: a backslash is a plain character, `""` stands for one `"`, and `{` and `}` are plain characters. It may span lines, and its line breaks and spaces are kept as written.
+
+```nz fragment output="C:\\temp\\new \"q\"\na\n  b\n"
+string path = @"C:\temp\new ""q""";
+Console.WriteLine(path);
+Console.WriteLine(@"a
+  b");
+```
+
+- A verbatim string cannot be interpolated: `$@"..."` and `@$"..."` are errors. A verbatim string may stand inside a hole of `$"..."`.
+
+```nz fragment error="verbatim strings cannot be interpolated"
+string s = $@"C:\{args.Length}";
+```
+
 ## 1.10 Raw string literals
 
 A raw string starts with `"""` and ends at the next `"""`. It has no escapes. Over several lines, the line of the closing `"""` gives the indentation that is removed from every line.
@@ -211,6 +228,7 @@ void Main(string[] args) {
 ```
 
 - The type is `byte*`, and it needs `unsafe`.
+- A raw string (`"""..."""u8`) and a verbatim string (`@"..."u8`) take the suffix too.
 
 ## 1.13 Boolean and null literals
 
@@ -1717,6 +1735,7 @@ void Main(string[] args) {
 | Real literals | 1.6 |
 | Character literals | 1.7 |
 | String literals | 1.8 |
+| Verbatim string literals | 1.9 |
 | Raw string literals | 1.10 |
 | Interpolated strings | 1.11 |
 | UTF-8 literals `u8` | 1.12 |
@@ -1804,7 +1823,6 @@ void Main(string[] args) {
 
 These constructs are not available in NZ:
 
-- Verbatim strings
 - `object` and `dynamic`
 - `ref` locals
 - Null-forgiving `x!`
@@ -1821,12 +1839,6 @@ These constructs are not available in NZ:
 - List patterns
 
 The compiler refuses them:
-
-**Verbatim strings**
-
-```nz fragment error="unexpected character"
-string s = @"C:\temp";
-```
 
 **`object` and `dynamic`**
 
