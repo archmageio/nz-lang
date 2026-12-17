@@ -1,8 +1,8 @@
 # Compiler API
 
-The NZ compiler is a library as well as the `nzc` command. Its public interface, `nz_compiler::api` (the library package `nz-compiler` in `compiler/`; the `nzc` command is its own package in `nzc/`), is what the language server and other tools build on. This page is the contract. The compilers the project keeps give the same shape, so a client written against one can move to another.
+The NZ compiler is a library as well as the `nzc` command. Its public interface, the API module of `nzc` (`src/api/`, built from the same source as the `nzc` command), is what the language server and other tools build on. This page is the contract.
 
-Version: `0.1.7` (`nz_compiler::api::VERSION`). Every change is listed in `compiler/API-CHANGES.md`. While the version is `0.x`, a breaking change bumps the minor version.
+Version: `0.1.10` (`VERSION` of the API module). 0.1.8 added `thrown_exceptions` to the semantic model; 0.1.9 added `Diagnostic.kind()` and `Diagnostic.to_json(compilation)`; 0.1.10 reports the errors of several phases in one run, with no signature changed. While the version is `0.x`, a breaking change bumps the minor version.
 
 ## Positions
 
@@ -21,7 +21,7 @@ Names are snake_case. Methods marked "(path)" take a file path. A relative path 
 | `Workspace` | The mutable host: unsaved texts over the disk, and the last compilation of each program | `new(root)`, `set_text(path, text)`, `remove_text(path)`, `disk_changed()`, `compilation(entry, mode)`, `forget(entry, mode)` |
 | `CheckMode` | What a check is for | `Program` (needs `Main`), `Tests` (the `[Test]` functions), `Library` (a package on its own) |
 | `Compilation` | An immutable snapshot of one program: the entry package and what it imports | `diagnostics()`, `files()`, `text(path)`, `line_index(path)`, `mode()`, `syntax_tree(path)`, `semantic_model(path)`, `references(symbol)`, `emit(options)` |
-| `Diagnostic` | One problem | `code()`, `severity()`, `is_error()`, `message()`, `location()`, `related()`, `render(compilation)` |
+| `Diagnostic` | One problem | `code()`, `severity()`, `is_error()`, `message()`, `location()`, `related()`, `kind()` (`rule` or `not_supported_yet`), `to_json(compilation)` (the object of `nzc check --format json`), `render(compilation)` |
 | `DiagnosticCode` | `NZ` and four digits | `number()`, text form `NZ1003` |
 | `Severity` |  | `Error`, `Warning` |
 | `SyntaxTree` | The syntax of one file | `text()`, `tokens()`, `line_index()`, `has_errors()`, `items()`, `declarations()`, `node_at(offset)` |
@@ -35,7 +35,7 @@ Names are snake_case. Methods marked "(path)" take a file path. A relative path 
 | `Symbol` | One declaration; two symbols are equal when they come from the same declaration | `kind()`, `name()`, `container()`, `declaration()`, `signature()` |
 | `SymbolKind` |  | `Type`, `Function`, `Method`, `Field`, `Property`, `Parameter`, `Local`, `LocalFunction`, `EnumVariant`, `Constant`, `Static` |
 | `TypeDisplay` | A type as hover shows it (`List<string>?`) | `text()` |
-| `EmitOptions`, `Backend`, `EmitResult` | Output of a checked compilation | `Backend::C11`; `EmitResult { c_source, diagnostics }` |
+| `EmitOptions`, `Backend`, `EmitResult` | Output of a checked compilation | `Backend.c11`; `EmitResult { c_source, diagnostics }` |
 | `run_on_compiler_stack(work)` | Runs work on the compiler's large stack | for clients walking deeply nested code |
 | `keywords()`, `builtin_type_names()`, `is_identifier(text)` | The words of the language | usable keywords (no reserved words), built-in type names, whether a text may be a declared name |
 
@@ -49,7 +49,7 @@ Every public enum may gain variants (a client must not assume the list is closed
   - A declaration's range starts at its first attribute. Its `///` comment stays leading trivia.
 - **Node at an offset.** `node_at` gives a declared name when the offset is in that name, or at its end. Otherwise it gives the innermost expression, statement, member or item.
 - **References.** `references` gives each written name: the member name in `a.Name`, a type name wherever a type is written (`Point p`, `Box<int>`, a parameter's type, `new Point()`), and a name an `import` line names. It does not include the declaration itself. A type parameter (`T`) is no type and has no symbol.
-- **Nested types.** A type declared inside another is a declaration of its own: its `container()` is the enclosing type's path (`app.Outer`, not the package), `declarations()` lists it right after the members of the type that holds it, `SyntaxTree::items()` lists top-level declarations only, and `SyntaxTree::declarations()` lists every declaration in source order. A written `Outer.Inner` is a reference to each of its segments, so hover, go to definition, references and rename work on `Outer` and on `Inner` separately.
+- **Nested types.** A type declared inside another is a declaration of its own: its `container()` is the enclosing type's path (`app.Outer`, not the package), `declarations()` lists it right after the members of the type that holds it, `SyntaxTree.items()` lists top-level declarations only, and `SyntaxTree.declarations()` lists every declaration in source order. A written `Outer.Inner` is a reference to each of its segments, so hover, go to definition, references and rename work on `Outer` and on `Inner` separately.
 - **Names in scope.** `symbols_in_scope` gives the locals declared before the offset (`is T name` bindings and the variables of B4c patterns, with their types, too; a `foreach` variable over a `Span<T>` has type `T`), the parameters of the functions around it, the members of the type around it, the types declared inside the types around it, the top-level declarations of its package and the names its file imports (an aliased import under the declared name).
 - **Reuse.** A workspace gives the same compilation again while no text has changed and no disk change has been reported (`disk_changed`).
 - **Emit.** `emit` gives exactly what `nzc` compiles: the program for `Program`, the test build for `Tests`. A `Library` emits nothing. A compilation with errors emits nothing.
