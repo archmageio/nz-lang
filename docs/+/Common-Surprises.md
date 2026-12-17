@@ -27,7 +27,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
-| `delegate`, `event`, `object`, `typeof`, `goto`, `decimal`, top-level statements | planned | see [22](#22-planned-features) |
+| `delegate`, `event`, `object`, `typeof`, `goto`, top-level statements | planned | see [22](#22-planned-features) |
 
 ## 1. Assignment moves an owned value
 
@@ -565,5 +565,4 @@ These features are planned. Their keywords are reserved today, so using one as a
 - `delegate` and `event`;
 - `object` and `typeof`;
 - `goto`;
-- `decimal`;
 - top-level statements and scripts.

@@ -70,7 +70,7 @@ Some of them are reserved and not available as features yet (`async`, `await`, `
 int checked = 1;
 ~~~
 
-A keyword is never a name. The reserved words that are not in the table above (`as`, `decimal`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
+A keyword is never a name. The reserved words that are not in the table above (`as`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `decimal`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
 
 ~~~nz fragment error="cannot be used as a name; NZ has no `@` identifiers"
 int out = 1;
@@ -85,7 +85,7 @@ int value = 5;
 Console.WriteLine($"{when + record + value}");
 ```
 
-- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `decimal`, `goto` and `typeof` are reserved words that NZ does not use yet; `dynamic` is not reserved and stays a name.
+- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `goto` and `typeof` are reserved words that NZ does not use yet; `dynamic` is not reserved and stays a name.
 
 ## 1.5 Integer literals
 
@@ -108,7 +108,7 @@ Console.WriteLine($"{a} {b} {c} {d} {e} {f} {g} {-2147483648}");
 int x = 1__;
 ```
 
-- There is no `M` suffix (no `decimal`).
+- The suffix `M` makes a `decimal` (section 1.6).
 
 ## 1.6 Real literals
 
@@ -126,7 +126,11 @@ Console.WriteLine($"{a} {b} {c} {f}");
 double d = 1.5d;
 ```
 
-- There are no `decimal` literals.
+- With the suffix `M` (or `m`) a real or whole literal is a `decimal`: `1.50m`, `100m`, `1.5e2m`. It keeps its trailing zeros (its scale); one with too many digits is rounded half to even, and one outside the range of `decimal` is an error.
+
+```nz fragment output="1.50 100 150\n"
+Console.WriteLine($"{1.50m} {100m} {1.5e2m}");
+```
 
 ## 1.7 Character literals
 
@@ -334,9 +338,12 @@ float f = 1.0F / 3;
 Console.WriteLine($"{d} {inf} {f} {double.IsNaN(0.0 / 0.0)}");
 ```
 
-~~~nz fragment error="unknown type `decimal`"
+`decimal` is a 128-bit decimal number with 28 to 29 significant digits (a 96-bit integer, a sign and a scale of 0 to 28). Its default is `0`. An integer converts to it implicitly; `float` and `double` convert to and from it only by a cast. Its arithmetic rounds half to even when a result has too many digits, and overflow or a zero divisor always throws. See [Decimal](../01-basic.md#decimal).
+
+```nz fragment output="0.3 2.50 0.3333333333333333333333333333\n"
 decimal m = 1;
-~~~
+Console.WriteLine($"{0.1m + 0.2m} {m * 2.50m} {m / 3}");
+```
 
 - A `double` cast to `float` that is too large stops the program instead of giving an infinity (2.15).
 
