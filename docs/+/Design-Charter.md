@@ -14,7 +14,7 @@ This page lists decisions that are made but **not implemented yet**. Everything 
 | Finalizer | `~T()` next to `IDisposable`, run at the deterministic drop | Refused |
 | Root type | `object` is the root; `==` on a class compares identity unless the class defines `operator ==` | No root type |
 | Copying | A struct whose fields are all plain data copies by itself; any other value moves; `derive(Clone)` and `ICloneable<T>` give an explicit `Clone()` | `derive(Clone)` and `ICloneable<T>` work ([Ownership](Ownership.md#copies-and-clone)); a struct whose owned members are only strings, handles or function values is still copied |
-| `Box<T>` | Added, for recursive structs and a struct on the heap | Not available |
+| `Box<T>` | Added, for recursive structs and a struct on the heap | `Box<T>` works ([15.12 Boxes](../15-memory-management.md#1512-boxes-boxt)) |
 | Statics | Constants only; mutable statics through `unsafe` | As described |
 
 Threads and `Mutex<T>` and the lifetime work are scheduled for the first release after 0.1.
