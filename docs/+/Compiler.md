@@ -44,15 +44,44 @@ Warnings are a channel separate from errors. A warning is printed as `Warning:`,
 
 The report goes to stdout; the exit code is 0 when every test passes, and 1 when one fails or there are errors. A package with no test prints `nzc: no tests found` on stderr and exits with 0. The temporary folder of the build is deleted when `nzc test` finishes, also on failure.
 
+`nzc test --leaks` is accepted and changes nothing, since the report is always read; `nzc test --sanitize` builds the tests with the sanitizers (below), and a sanitizer report fails its test.
+
 Limits: no filter by test name, no time limit per test (a test that does not stop hangs `nzc test`), no parallel test runs, and the temporary folder is left behind when `nzc` is killed.
 
 ## Version and target
 
 `nzc --version` (or `-V`) prints `nzc <version> (<commit hash> <build date>)` and exits 0. The hash and the date are the ones given when `nzc` is built, and `unknown` when none was given. While NZ is in development the version is a development version `0.0.x-dev`, marked on the main branch without a git tag; the versions and what each contains are listed in the compiler's `CHANGELOG.md`. There is no release pipeline.
 
-`nzc build` and `nzc check` take `--target <triple>`; the triples it accepts are listed with the commands in [0.2 Toolchain](../00-introduction.md#02-toolchain), and any other triple is an error. Without `--target` the build is for this machine and nothing is passed to the C compiler. This machine's own triple is built with `clang --target=<triple>`; any other triple is built with `zig cc`, which brings the system library of each target, so no sysroot is needed. `nzc` takes the `zig` named by `NZ_ZIG`, else a `zig` next to `nzc`, else the `zig` that built `nzc`, else the first `zig` on the PATH; with none it stops with a message that names these. `NZ_CC`, when set, is used for every target and still gets `--target=<triple>`.
+`nzc build` and `nzc check` take `--target <triple>`; the triples it accepts are listed with the commands in [0.2 Toolchain](../00-introduction.md#02-toolchain), and any other triple is an error. Each triple but `x86_64-pc-windows-msvc` also has a short name, which means exactly that triple:
+
+| Short name | Triple |
+|---|---|
+| `linux` | `x86_64-unknown-linux-gnu` |
+| `linux-arm` | `aarch64-unknown-linux-gnu` |
+| `linux-musl` | `x86_64-unknown-linux-musl` |
+| `linux-musl-arm` | `aarch64-unknown-linux-musl` |
+| `windows` | `x86_64-pc-windows-gnu` |
+| `macos` | `x86_64-apple-darwin` |
+| `macos-arm` | `aarch64-apple-darwin` |
+| `wasi` | `wasm32-wasi` |
+
+Without `--target` the build is for this machine and nothing is passed to the C compiler. This machine's own triple is built with `clang --target=<triple>`; any other triple is built with `zig cc`, which brings the system library of each target, so no sysroot is needed. `nzc` takes the `zig` named by `NZ_ZIG`, else a `zig` next to `nzc`, else the `zig` that built `nzc`, else the first `zig` on the PATH; with none it stops with a message that names these. `NZ_CC`, when set, is used for every target and still gets `--target=<triple>`.
+
+`wasm32-wasi` builds a WebAssembly module (`nzc build --target wasi app.nz` writes `app.wasm`) with `zig cc -target wasm32-wasi`, for a WASI (preview 1) runtime. WASI has no `dup`, so `Directory.TryDelete(dir, true)` gives `Err` with `NotSupportedException` there.
+
+`nzc build --all-targets <file|folder>` checks the program once and builds it for every target that has a short name, so every target but `x86_64-pc-windows-msvc`, which needs the Windows SDK. Each executable is named `<name>-<short name>` with the target's suffix (`app-linux`, `app-windows.exe`, `app-wasi.wasm`) and goes into the folder `-o` names, else where `build` writes (the current folder for a file, `<folder>/bin` for a package). It prints a table of the targets with their files and `built` or `failed`, then `built N of M targets`; a target that fails prints its message on stderr, starting with its short name, and the others still build. The exit status is 1 when a target failed.
 
 `nzc run` and `nzc test` start the program on this machine, so they refuse a target that does not run here; a musl target of this machine's processor family runs here, so they accept it.
+
+## `--leaks` and `--sanitize`
+
+`nzc build`, `nzc run` and `nzc test` take both.
+
+**`--leaks`** builds the allocation report into the program. At a normal exit it prints on stderr what `NZ_ALLOC_REPORT=1` makes any program print: `nz: live native blocks = N` (only when the program used native memory), `nz: live owned objects = N` and `nz: live strings = N`. The output and the exit status of `nzc run --leaks` are those of `NZ_ALLOC_REPORT=1 nzc run`: the exit status stays the program's own, and a leak does not change it. `nzc build --leaks` writes a program that reports wherever it runs, without the variable. `nzc test` always reads the report, and a test that leaves something alive fails, so `--leaks` changes nothing there. `--leaks` does not go with `--no-runtime` (the report is part of the runtime) or `--emit-c-part`.
+
+**`--sanitize`** builds with the address and undefined-behavior sanitizers, and on Linux the leak sanitizer, with debug info: a write past a `NativeMemory` block in `unsafe` code, or another undefined behavior, stops the program with a report and a non-zero exit status. It builds for this machine only, with this machine's C compiler: `--target` of another machine, or one built with `zig cc` (a musl target here), is refused with a message, and so is `--all-targets`. `--release --sanitize` builds optimised with the sanitizers. The sanitizers need their runtime in this machine's C compiler; without it the build stops with the C compiler's message. On macOS 26 with Apple clang 17 a program built with the address sanitizer has been seen to hang at start.
+
+`NZ_ALLOC_REPORT=1` keeps working as before.
 
 The calls whose form differs by system (the process id, the processor clock, the random source of `Dictionary`, `dup`) sit behind small functions of the runtime; a target that lacks one fails at run time with `NotSupportedException` when a program reaches it, not with a build error.
 
