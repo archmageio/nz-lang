@@ -422,7 +422,7 @@ void Main(string[] args) {
 }
 ```
 
-The labels take the patterns of the `switch` expression (`case Ok<int> ok:`), and the sections share one declaration space. A statement that does not cover every value is no warning: nothing runs when no label matches. `goto case`, a pattern variable in a section with more than one label, and a variable declared in one section and used in another are not supported yet.
+The labels take the patterns of the `switch` expression (`case Ok<int> ok:`), and the sections share one declaration space. A statement that does not cover every value is no warning: nothing runs when no label matches. A section can also end with `goto case` or `goto default` ([`goto`](#goto)). A pattern variable in a section with more than one label, and a variable declared in one section and used in another, are not supported yet.
 
 **Temporaries.** A value made on the spot that a `switch` or an `is` tests lives until the end of the statement that holds it, so a binding into it is valid for the whole statement; for an `if`, that is both branches.
 
@@ -471,6 +471,103 @@ outer: for (int i = 0; i < 3; i++) {
 Console.WriteLine("done");
 ```
 
-A label is allowed only before a loop. Labels have their own names (a label may share a variable's name), a label may not repeat the label of an enclosing loop, and an unused label is fine.
+Labels have their own names (a label may share a variable's name), and an unused loop label is fine. `break label;` and `continue label;` name a loop; any statement can carry a label for `goto` (next section), and such a label that no `goto` names is a warning, ``label `done` is never used; remove it``.
+
+#### `goto`
+
+`goto label;` jumps to a label of the same function. The label belongs to its block: it is written directly in a block, before a statement or before the closing `}`, and a `goto` reaches it from that block or from a block inside it. A jump backward repeats code, so a loop can be built with `goto`:
+
+```nz fragment output="0 1 2 \n"
+int i = 0;
+again:
+Console.Write($"{i} ");
+i++;
+if (i < 3) {
+    goto again;
+}
+Console.WriteLine("");
+```
+
+Leaving scopes by `goto` works as with `break` and `return`: the values the scopes own are dropped, last declared first, with their `Dispose`; the `defer` statements of the scopes run; the `finally` block of each `try` statement it leaves runs. A jump back to a label also drops the variables declared after the label, as at the end of their scope.
+
+```nz output="drop c\ndrop b\nfinally\ndeferred\nout\ndrop a\n"
+package main;
+
+import std.io.Console;
+
+class Res : IDisposable {
+    string name;
+    Res(string n) { name = n; }
+    public void Dispose() { Console.WriteLine("drop " + name); }
+}
+
+void Main(string[] args) {
+    var a = new Res("a");
+    {
+        defer Console.WriteLine("deferred");
+        try {
+            var b = new Res("b");
+            {
+                var c = new Res("c");
+                goto leave;
+            }
+        } finally {
+            Console.WriteLine("finally");
+        }
+    }
+leave:
+    Console.WriteLine("out");
+}
+```
+
+A `goto` cannot jump into a block, into a `try`, `catch` or `finally` block, or into or out of a deferred statement, and it cannot leave a `finally` block, a lambda or a local function:
+
+```nz fragment error="cannot jump into a block"
+goto inner;
+{
+inner:
+    Console.WriteLine("never");
+}
+```
+
+A label name is used once in a block and the blocks inside it. A jump forward over a declaration leaves that variable without a value at the label: it must be assigned with a plain `x = ...;` before it is read there.
+
+```nz fragment error="is not assigned here"
+goto done;
+int x = 1;
+done:
+Console.WriteLine(x);
+```
+
+A jump forward over a `defer` statement of the label's block is an error, and a jump back over one is not supported yet; a `defer` in a block of its own runs each time that block is left.
+
+**`goto case` and `goto default`** jump to a section of the innermost `switch` statement: the section with the label `case` of that constant, without a `when` guard, or the `default` section. The values of the section that is left are dropped first. A constant that no label has, or `goto default` in a `switch` without `default`, is an error.
+
+```nz output="state 0\nstate 2\nstate 1\ndone\n"
+package main;
+
+import std.io.Console;
+
+void Run(int state) {
+    switch (state) {
+        case 0:
+            Console.WriteLine("state 0");
+            goto case 2;
+        case 1:
+            Console.WriteLine("state 1");
+            goto default;
+        case 2:
+            Console.WriteLine("state 2");
+            goto case 1;
+        default:
+            Console.WriteLine("done");
+            break;
+    }
+}
+
+void Main(string[] args) {
+    Run(0);
+}
+```
 
 Previous: [1.4 Data Structures](01-basic-data-structures.md#14-data-structures) · [Contents](README.md) · Next: [1.7 Null safety](01-basic-null-safety-io.md#17-null-safety)

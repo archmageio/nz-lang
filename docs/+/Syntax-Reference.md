@@ -85,7 +85,7 @@ int value = 5;
 Console.WriteLine($"{when + record + value}");
 ```
 
-- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `goto` and `typeof` are reserved words that NZ does not use yet; `dynamic` is not reserved and stays a name.
+- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object` and `typeof` are reserved words that NZ does not use yet, and `goto` starts a statement (5.10); `dynamic` is not reserved and stays a name.
 
 ## 1.5 Integer literals
 
@@ -1369,6 +1369,25 @@ Console.WriteLine($"{total}");
 
 - Labeled `break` and `continue` are NZ's own way to leave an outer loop.
 
+## 5.10 `goto` and labels
+
+`label:` stands directly in a block, before a statement or before the closing `}`. `goto label;` jumps to a label of its own block or of an enclosing block of the same function, forward or back. `goto case constant;` and `goto default;` jump to a section of the innermost `switch` statement.
+
+```nz fragment output="3\n"
+int n = 0;
+again:
+n++;
+if (n < 3) goto again;
+Console.WriteLine($"{n}");
+```
+
+- Leaving scopes by `goto` drops their values, runs their `defer` statements and the `finally` blocks of the `try` statements left, as `break` does. A jump back also drops the variables declared after the label.
+- A `goto` cannot jump into a block, a `try`, `catch` or `finally` block, or a deferred statement, and cannot leave a `finally` block, a deferred statement, a lambda or a local function.
+- A variable declared between a forward `goto` and its label has no value at the label until a plain assignment.
+- A jump forward over a `defer` statement of the label's block is an error; a jump back over one is not supported yet.
+- `goto case` needs a section with that constant label and no `when` guard; `goto default` needs a `default` section.
+- A label name is used once in a block and the blocks inside it; a label before a statement that is not a loop, and that no `goto` names, is a warning.
+
 ## 5.11 `return`
 
 `return;` leaves a `void` function; `return e;` gives its result. Pending `defer` statements and drops run first.
@@ -1800,6 +1819,7 @@ void Main(string[] args) {
 | `for` | 5.7 |
 | `foreach` | 5.8 |
 | `break`, `continue`, labels | 5.9 |
+| `goto`, `goto case`, `goto default` | 5.10 |
 | `return` | 5.11 |
 | `using` | 5.12 |
 | `fixed` | 5.14 |
@@ -1942,12 +1962,3 @@ NZ does not support these constructs:
 
 - Query expressions (LINQ)
 - Anonymous types
-- Labeled statements and `goto`
-
-The compiler refuses them:
-
-**Labeled statements and `goto`**
-
-```nz fragment error="a label must be followed by a loop"
-done: Console.WriteLine("x");
-```

@@ -313,6 +313,13 @@
           "anchor": "labeled-loops",
           "status": "Available",
           "depth": 4
+        },
+        {
+          "number": "",
+          "title": "`goto`",
+          "anchor": "goto",
+          "status": "Available",
+          "depth": 4
         }
       ]
     },

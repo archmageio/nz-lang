@@ -27,7 +27,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
-| `delegate`, `event`, `object`, `typeof`, `goto`, top-level statements | planned | see [22](#22-planned-features) |
+| `delegate`, `event`, `object`, `typeof`, top-level statements | planned | see [22](#22-planned-features) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 
 ## 1. Assignment moves an owned value
@@ -409,7 +409,7 @@ Declare the variable first (`int n = 0;`) and write `out n`.
 
 ## 17. A keyword is never a name
 
-A keyword never names a variable, parameter, field, method, type, package or label, and NZ has no `@` form that turns a keyword into a name (`int @class = 1;`). This includes the words NZ reserves for later features, such as `typeof` and `goto`, `out` outside a call, and the built-in type names (`int`, `string`, `bool`, ...). A word reserved today cannot break a program when its feature arrives. Contextual keywords such as `value`, `get`, `when` and `record` stay names.
+A keyword never names a variable, parameter, field, method, type, package or label, and NZ has no `@` form that turns a keyword into a name (`int @class = 1;`). This includes the words NZ reserves for later features, such as `typeof` and `delegate`, `out` outside a call, and the built-in type names (`int`, `string`, `bool`, ...). A word reserved today cannot break a program when its feature arrives. Contextual keywords such as `value`, `get`, `when` and `record` stay names.
 
 ~~~nz error="cannot be used as a name; NZ has no `@` identifiers"
 package main;
@@ -565,8 +565,9 @@ These features are planned. Their keywords are reserved today, so using one as a
 
 - `delegate` and `event`;
 - `object` and `typeof`;
-- `goto`;
 - top-level statements and scripts.
+
+`goto` was on this list and is in the language now: `goto label;`, `goto case` and `goto default` are described in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). The word `goto` still cannot be a name.
 
 ## 23. A verbatim string is not interpolated
 
