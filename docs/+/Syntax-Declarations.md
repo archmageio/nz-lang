@@ -51,7 +51,7 @@ NZ files start with `package` and `import`.
 
 ### 1.2 `package`
 
-`package name;` is the first line of every file. A package is a **folder**: all `.nz` files directly inside one folder belong to one package, and a subfolder is another package. A dotted name such as `app.util` stands for the folder `app/util/`. All files of a package share one set of top-level names.
+`package name;` is the first line of every file of a package; a file without it is a script, run on its own (see [20.1](../20-module-system-and-visibility.md#scripts)). A package is a **folder**: all `.nz` files directly inside one folder belong to one package, and a subfolder is another package. A dotted name such as `app.util` stands for the folder `app/util/`. All files of a package share one set of top-level names.
 
 The folder decides the package, and `namespace` is not accepted (see 1.8).
 
@@ -114,6 +114,16 @@ int Main() {
 ```
 
 `Main` is a top-level function, not a `static` method of a class. `async Task Main` is not available (see 13).
+
+Instead of a written `Main`, one file of the entry package may begin with statements: they are the body of `Main`, with `args` and `return n;` as above (`int` when a statement returns a value, else `void`). They come before the type declarations of the file, and the functions of the file do not see their locals (see [20.1](../20-module-system-and-visibility.md#top-level-statements)).
+
+```nz output="2\n"
+import std.io.Console;
+
+int Add(int a, int b) => a + b;
+
+Console.WriteLine(Add(1, 1));
+```
 
 ### 1.6 Top-level functions
 
@@ -1672,7 +1682,6 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 
 These constructs are not available in NZ:
 
-- Top-level statements
 - `internal`
 - `file`, `protected internal`, `private protected`
 - Record equality, `ToString` and `with`
@@ -1724,16 +1733,6 @@ These constructs are not available in NZ:
 - `volatile`
 
 The compiler refuses them:
-
-**Top-level statements**
-
-```nz error="a function needs a return type"
-package main;
-
-import std.io.Console;
-
-Console.WriteLine("top");
-```
 
 **Method overloading**
 
@@ -1891,7 +1890,7 @@ The compiler refuses `namespace`, finalizers and anonymous types:
 
 **`namespace` and `using` directives**
 
-~~~nz error="expected `package name;` at the start of the file"
+~~~nz error="NZ has no `namespace`: a file names its package with `package name;` at its start"
 namespace App;
 
 void Main(string[] args) { }

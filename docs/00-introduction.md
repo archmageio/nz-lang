@@ -49,7 +49,17 @@ void Main(string[] args) {
 }
 ```
 
-Every file starts with a `package` line. In a program made of a folder, the package is named after the folder that holds the file (`package main;` for a folder called `main`); see [20.1](20-module-system-and-visibility.md#201-packages). `import` lines come next, then the declarations.
+Every file of a package starts with a `package` line. In a program made of a folder, the package is named after the folder that holds the file (`package main;` for a folder called `main`); see [20.1](20-module-system-and-visibility.md#201-packages). `import` lines come next, then the declarations.
+
+A single file can be shorter. A file without a `package` line is a **script**, and statements written at its top run as the program's `Main`:
+
+```nz output="Hello, NZ\n"
+import std.io.Console;
+
+Console.WriteLine("Hello, NZ");
+```
+
+`nzc hello.nz` runs it; the words after the file are the program's arguments, `args` (see [20.1](20-module-system-and-visibility.md#scripts)).
 
 The `examples/` folder holds more programs that run the same way, for example `../examples/fibonacci.nz` and `../examples/shapes.nz`. `../examples/stack.nz` (a stack and a queue) and `../examples/bst.nz` (a binary search tree) build linked structures and free every node they own.
 
@@ -66,6 +76,7 @@ The `examples/` folder holds more programs that run the same way, for example `.
 | `nzc run <file.nz\|folder> [--target triple] [--release] [--leaks] [--sanitize] [-L dir] [--no-runtime] [-Werror] [-- args...]` | Build the program in a temporary location (a debug build, or optimised with `--release`), run it, and exit with its exit code. Everything after `--` is passed to the program as the `string[] args` of `Main`, `nzc run tool.nz -- input.txt "two words" ""` gives three arguments, the first `args[0]` (the program's own path is not in `args`), and a word that looks like an option (`--release`) is the program's too. Options of `nzc` go before the `--`. `-L dir` (repeatable, also for `build` and `test`) adds a folder where the linker looks for the libraries `[Link]` names. |
 | `nzc test <file.nz\|folder> [--target triple] [--release] [--leaks] [--sanitize] [-L dir] [-Werror]` | Build the package's `[Test]` functions (a debug build, or optimised with `--release`) and run each in its own process; report each result and leaks. A test that returns normally but leaves owned objects, native blocks or strings alive fails, so the allocation report is always on and `--leaks` changes nothing. With `--sanitize` a sanitizer report fails its test. |
 | `nzc docs <dir>` | Refresh the `GEN` sections of the markdown files in a folder. |
+| `nzc <file.nz> [args...]` | Run a script: `nzc app.nz a b` is `nzc run app.nz -- a b`, a debug build run at once, and every word after the file is the program's, options too. A first word that ends in `.nz` and is not a command is the file. The first line of a script may be `#!/usr/bin/env nzc`, so a file marked executable runs on its own on Linux and macOS. A file without a `package` line is a script, in package `main`; its statements may stand at the top of the file, without `Main` (see `docs/+/Compiler.md`). |
 | `nzc explain <NZxxxx>` | Print what a diagnostic code means: its message, whether it is a rule or a gap ("not supported yet"), and, for the codes that have one, a minimal wrong program and the fix. Exit status 1 for a code the compiler does not have. |
 <!-- /GEN -->
 
