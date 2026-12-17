@@ -685,13 +685,20 @@ x <<= 1L;
 
 ### Variables
 
-Every non-optional variable **must be given an initial value**, so it can never hold `null`.
+Every non-optional variable **must be given an initial value**, so it can never hold `null`. A variable keeps that value unless it is declared `mut`, which lets the program assign it again or change what it holds:
 
 ```nz fragment
 mut var count = 0;
 count += 1;
 string name = "NZ";
 int? maybe;
+```
+
+Assigning a variable without `mut` is refused; the rules for parameters, fields, methods and statics are in [Ownership: Changing a value](+/Ownership.md#changing-a-value-mut):
+
+```nz fragment error="cannot assign twice to `name`, which is not `mut`"
+string name = "NZ";
+name = "nz";
 ```
 
 Without an initial value, a non-optional variable is rejected:
