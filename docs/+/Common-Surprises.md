@@ -1,31 +1,37 @@
-# NZ for people who know C#
+# Common Surprises
 
-NZ code (C# style) reads like C#, and most C# you write compiles as it is. This page lists the places where it does not, the ones an author or an agent trained on C# hits first. Each entry says what C# does, what NZ does, and what to write instead. Every block is checked by the test suite: `error` blocks fail with the message shown, and the fix blocks pass `nzc check` (or are built and run, where they have an `output`).
+NZ code uses a plain brace syntax with classes, structs, interfaces and generics, and much of it reads the way it looks. This page lists the places where a familiar-looking line does not do what a reader may expect, the ones an author or an agent hits first. Each entry gives the NZ rule, its reason, and what to write instead. Every block is checked by the test suite: `error` blocks fail with the message shown, and the fix blocks pass `nzc check` (or are built and run, where they have an `output`).
 
 A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc check --format json`) is a gap in the compiler, not a rule of the language; see [Compiler](Compiler.md#diagnostics-for-tools). Every other message is a rule: change the program. `nzc explain NZ1234` prints what a code means. This page describes what the compiler does today; decisions that will change some of these rows (a root type `object`, immutable variables with `mut`) are listed in the [Design Charter](Design-Charter.md).
 
-| C# | NZ | Write instead |
+| If you write | NZ | Write instead |
 |---|---|---|
-| `var b = a;` for a class: two references to one object | a class instance has one owner: `var b = a;` moves it and `a` cannot be used afterwards | pass it with `in` to lend it, or use `Shared<T>` ([1](#1-assignment-moves-an-owned-value), [2](#2-lend-with-in-instead-of-sharing-a-reference)) |
-| a method stores any reference it is given | an `in` parameter is only borrowed for the call and cannot be stored | take the parameter by value and move it in ([3](#3-no-stored-borrows)) |
-| a member without a modifier is private | the first letter decides: `Count` is public, `count` is private | spell the name for the access you mean ([4](#4-the-first-letter-sets-the-access)) |
-| `string s = null;` compiles (nullable reference types only warn) | a non-optional type never holds `null` | `string? s = null;` ([5](#5-null-is-for-optional-types-only)) |
-| `int x;` then use: error CS0165 only after use | a local must be given a value when it is declared | `int x = 0;` ([6](#6-a-local-must-have-a-value)) |
+| `var b = a;` for a class, expecting two names for one object | a class instance has one owner: `var b = a;` moves it and `a` cannot be used afterwards | pass it with `in` to lend it, or use `Shared<T>` ([1](#1-assignment-moves-an-owned-value), [2](#2-lend-with-in-instead-of-sharing-a-reference)) |
+| a method that stores a parameter in a field | an `in` parameter is only borrowed for the call and cannot be stored | take the parameter by value and move it in ([3](#3-no-stored-borrows)) |
+| `public` and `private` to set access | the first letter decides: `Count` is public, `count` is private | spell the name for the access you mean ([4](#4-the-first-letter-sets-the-access)) |
+| `string s = null;` | a non-optional type never holds `null` | `string? s = null;` ([5](#5-null-is-for-optional-types-only)) |
+| `int x;` with the value given later | a local must be given a value when it is declared | `int x = 0;` ([6](#6-a-local-must-have-a-value)) |
 | `a as B`, `(B)a` | no `as`; a cast between classes that is not an upcast is refused | `if (a is B b) { ... }` ([7](#7-as-and-downcasts)) |
 | `public override string ToString()` | refused: there is no base class `object` with a `ToString` to override | a method of your own name, `string Describe()` ([8](#8-override-tostring-is-refused)) |
-| LINQ: `list.Where(x => x > 1)` | no LINQ | a `foreach` loop ([9](#9-no-linq)) |
+| LINQ: `list.Where(x => x > 1)` | no LINQ in the language; it may come later as a separate library | a `foreach` loop ([9](#9-no-linq)) |
 | two variables share one object | one owner at a time; share on purpose with `Shared<T>` (one thread) or `Arc<T>` (threads) | `new Shared<Box>(box)` ([10](#10-shared-and-arc-handles)) |
 | `Func<string,int> f = int.Parse;` | a library member as a value is **not supported yet** | a lambda ([11](#11-library-members-as-values)) |
 | `r.Dispose();` | refused (**not supported yet**): `Dispose` runs when the value is dropped | leave the scope, or `using var r = ...` ([12](#12-dispose-runs-by-itself)) |
+| a finalizer `~T()` | an error: NZ has no finalizers, and `Dispose` is the one destructor | put the cleanup in `Dispose` ([12](#12-dispose-runs-by-itself)) |
 | `static int N;` in `Box<T>` | a static member of a generic type is **not supported yet** | put it in a non-generic class ([13](#13-statics-in-generic-types)) |
 | top-level statements | not supported: every program has `void Main(string[] args)` | write `Main` ([14](#14-no-top-level-statements)) |
-| `Show(a)` for an `in` parameter (C# lets the call leave out `in`) | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
+| `Show(a)` for an `in` parameter | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
 | `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
-| `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | every C# keyword is reserved and is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
+| `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | a keyword is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
+| `var b = a;` for any struct, expecting a copy | a struct of plain data copies; a struct that owns a collection or a class object, or that is `IDisposable`, moves | lend it with `in`, or copy what you need ([18](#18-plain-structs-copy-other-structs-move)) |
+| objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
+| two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
+| `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
+| `delegate`, `event`, `object`, `typeof`, `goto`, `decimal`, top-level statements | planned | see [22](#22-planned-features) |
 
 ## 1. Assignment moves an owned value
 
-C# copies the reference, so `a` and `b` name one object. In NZ a class instance has one owner, and `var b = a;` hands it over:
+A class instance has one owner, so `var b = a;` hands it over to `b`, and `a` cannot be used afterwards. Two names never hold one object by accident:
 
 ~~~nz error="use of moved value `a`"
 package main;
@@ -84,7 +90,7 @@ Take the parameter by value, so that the caller hands the object over (`public v
 
 ## 4. The first letter sets the access
 
-In C# a member without a modifier is private. In NZ a name that starts with an uppercase letter is public and one that starts with a lowercase letter is private, whatever else is written:
+A name that starts with an uppercase letter is public and one that starts with a lowercase letter is private, whatever else is written, so every use of a name shows its access:
 
 ~~~nz error="member `count` is local to `Counter`"
 package main;
@@ -174,7 +180,7 @@ void Main(string[] args) {
 
 ## 8. `override ToString()` is refused
 
-A class has no base class with a `ToString` to override, so the C# habit fails:
+A class has no base class with a `ToString` to override, so an `override` of it is refused:
 
 ~~~nz error="`P.ToString` overrides nothing"
 package main;
@@ -242,6 +248,8 @@ void Main(string[] args) {
 }
 ```
 
+LINQ may come later as a separate library, outside the language.
+
 ## 10. Shared and Arc handles
 
 When two variables must really hold one object, say so with a handle from `std.memory`: `Shared<T>` for one thread, `Arc<T>` across threads. Copying the handle shares the object; the last handle frees it.
@@ -295,6 +303,20 @@ void Main(string[] args) {
 
 The value is dropped, and `Dispose` runs, when its owner goes out of scope (see [the chapter on memory](../15-memory-management.md)).
 
+There are no finalizers. `Dispose` is the one destructor, and a `~T()` is an error:
+
+~~~nz error="NZ has no finalizers; put cleanup in `Dispose`, which runs when the owner drops the value"
+package main;
+
+class R {
+    ~R() { }
+}
+
+void Main(string[] args) { }
+~~~
+
+Managed features such as a tracing collector would come as opt-in libraries, used only by the code that asks for them.
+
 ## 13. Statics in generic types
 
 ~~~nz error="not supported yet: a static member of a generic type"
@@ -321,7 +343,7 @@ Console.WriteLine("x");
 
 ## 15. `ref`, `in` and `out` are written at the call
 
-C# requires `ref` and `out` at the call and lets a call leave out `in`. NZ requires all three for a parameter the program declares, so a reader of the call sees what the callee may do with the variable. A call without the marker is an error that names the fix:
+A call writes `ref`, `in` and `out` for a parameter the program declares, so a reader of the call sees what the callee may do with the variable. A call without the marker is an error that names the fix:
 
 ~~~nz error="argument 1 of `Show` is an `in` parameter, so the call must say so; write `Show(in a)`"
 package main;
@@ -342,7 +364,7 @@ A marker the parameter does not have is refused the same way. Members of the sta
 
 ## 16. `out` parameters
 
-`out` works as in C#: the callee must assign the parameter on every path that returns, and the call may declare the variable:
+The callee must assign an `out` parameter on every path that returns, and the call may declare the variable:
 
 ```nz output="3\n0\n"
 package main;
@@ -367,7 +389,7 @@ void Main(string[] args) {
 }
 ```
 
-A variable declared with `out int n` is in scope for the rest of the block, so it must hold a value wherever it can be read. Where the call may not run, C# accepts the declaration and refuses a later read; NZ refuses the declaration:
+A variable declared with `out int n` is in scope for the rest of the block, so it must hold a value wherever it can be read. Where the call may not run, NZ refuses the declaration itself, so the error points at its cause and not at a later read:
 
 ~~~nz error="`out int n` is declared where the call may not run"
 package main;
@@ -386,9 +408,9 @@ Declare the variable first (`int n = 0;`) and write `out n`.
 
 ## 17. A keyword is never a name
 
-C# lets `@` turn a keyword into a name (`int @class = 1;`), and some C# keywords that NZ does not use yet, such as `out` outside a call, would read as names. In NZ every C# keyword is reserved: none of them names a variable, parameter, field, method, type, package or label, with or without `@`. The built-in type names that are C# keywords (`int`, `string`, `bool`, ...) are reserved the same way. Contextual keywords such as `value`, `get`, `when` and `record` stay names, as in C#.
+A keyword never names a variable, parameter, field, method, type, package or label, and NZ has no `@` form that turns a keyword into a name (`int @class = 1;`). This includes the words NZ reserves for later features, such as `typeof` and `goto`, `out` outside a call, and the built-in type names (`int`, `string`, `bool`, ...). A word reserved today cannot break a program when its feature arrives. Contextual keywords such as `value`, `get`, `when` and `record` stay names.
 
-~~~nz error="`out` is a C# keyword and cannot be used as a name; NZ has no `@` identifiers"
+~~~nz error="cannot be used as a name; NZ has no `@` identifiers"
 package main;
 
 void Main(string[] args) {
@@ -396,7 +418,7 @@ void Main(string[] args) {
 }
 ~~~
 
-~~~nz error="`class` is a C# keyword and cannot be used as a name; NZ has no `@` identifiers"
+~~~nz error="cannot be used as a name; NZ has no `@` identifiers"
 package main;
 
 void Main(string[] args) {
@@ -413,3 +435,135 @@ void Main(string[] args) {
     int result = 1;
 }
 ```
+
+## 18. Plain structs copy, other structs move
+
+A struct whose fields are plain data (numbers, `bool`, `char`, enums and other such structs) is copied:
+
+```nz output="1 2\n"
+package main;
+
+import std.io.Console;
+
+struct Point { public int X; public int Y; }
+
+void Main(string[] args) {
+    Point a = new Point();
+    a.X = 1;
+    Point b = a;
+    b.X = 2;
+    Console.WriteLine($"{a.X} {b.X}");
+}
+```
+
+A struct that owns a collection or a class object, or that implements `IDisposable`, moves as a class value does:
+
+~~~nz error="use of moved value `a`"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+struct Bag { public List<int> Items = new List<int>(); }
+
+void Main(string[] args) {
+    Bag a = new Bag();
+    Bag b = a;
+    Console.WriteLine(a.Items.Count);
+}
+~~~
+
+A generic struct is decided for each use: `Pair<int>` copies, `Pair<List<int>>` moves. A struct that holds a `string` still copies today, because strings are reference counted and the copy shares the text; under the planned rule it moves too. `derive(Clone)`, an explicit copy for a struct that moves, is planned.
+
+## 19. Graphs with `Table<T>` and `Id<T>`
+
+Each object has one owner, so two objects cannot own each other. Put the objects in a `Table<T>` from `std.collections`, which owns them all, and let them refer to each other by `Id<T>`, a plain value that owns nothing:
+
+```nz output="Bob\nAnn\n"
+package main;
+
+import std.io.Console;
+import std.collections.Table;
+import std.collections.Id;
+
+public class Person {
+    public string Name;
+    public Id<Person> Friend;
+    public Person(string name) { Name = name; }
+}
+
+void Main(string[] args) {
+    var people = new Table<Person>();
+    Id<Person> ann = people.Add(new Person("Ann"));
+    Id<Person> bob = people.Add(new Person("Bob"));
+    people[ann].Friend = bob;
+    people[bob].Friend = ann;
+    Console.WriteLine(people[people[ann].Friend].Name);
+    Console.WriteLine(people[people[bob].Friend].Name);
+}
+```
+
+An id whose element was removed is stale, and using it throws `InvalidOperationException`. See [15.11 Tables and ids](../15-memory-management.md#1511-tables-and-ids-tablet-idt).
+
+## 20. No overloading
+
+A name is declared once in its scope, so a call always names one function, and a second `Area` with other parameters is refused:
+
+~~~nz error="duplicate declaration of `Area`"
+package main;
+
+int Area(int side) { return side * side; }
+int Area(int w, int h) { return w * h; }
+
+void Main(string[] args) { }
+~~~
+
+Inside a class the message is ``duplicate member `Area` in `Shape` ``. A default parameter or a generic method covers most uses:
+
+```nz output="9\n10\n9\nb\n"
+package main;
+
+import std.io.Console;
+
+int Area(int w, int h = 0) {
+    if (h == 0) { return w * w; }
+    return w * h;
+}
+
+T Larger<T>(T a, T b) where T : IComparable<T> {
+    return a.CompareTo(b) >= 0 ? a : b;
+}
+
+void Main(string[] args) {
+    Console.WriteLine(Area(3));
+    Console.WriteLine(Area(2, 5));
+    Console.WriteLine(Larger(4, 9));
+    Console.WriteLine(Larger("a", "b"));
+}
+```
+
+A limited form of overloading may come later.
+
+## 21. No `dynamic`
+
+NZ checks every type when it compiles, and has no `dynamic`:
+
+~~~nz error="unknown type `dynamic`"
+package main;
+
+void Main(string[] args) {
+    dynamic d = 1;
+}
+~~~
+
+Use a generic, an interface, or a union of the types a value may have.
+
+## 22. Planned features
+
+These features are planned. Their keywords are reserved today, so using one as a name is an error (entry 17).
+
+- `delegate` and `event`;
+- `object` and `typeof`;
+- `goto`;
+- `decimal`;
+- top-level statements and scripts.

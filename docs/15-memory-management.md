@@ -209,7 +209,7 @@ This section is not written yet.
 Outline:
 
 - When an owned value is freed
-- How this differs from C#
+- What runs when a value is dropped
 
 ## 15.11 Tables and ids (`Table<T>`, `Id<T>`)
 
