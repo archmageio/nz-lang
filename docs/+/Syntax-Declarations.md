@@ -1570,6 +1570,24 @@ void Main(string[] args) {
 }
 ```
 
+Calling `x.Dispose()` ends `x` early, as a move does: `x` is dropped there, with its `Dispose`, and the end of the scope drops nothing more. It is allowed on a local or a parameter passed by value; `x?.Dispose()` ends an optional `x`, null or not. On an `in` or `ref` parameter, a field, an element, `this` or the object of a `Shared<T>` or `Arc<T>` it is an error (see [Ownership](Ownership.md#idisposable-cleanup-follows-ownership)).
+
+```nz output="close\nafter\n"
+package main;
+
+import std.io.Console;
+
+class File : IDisposable {
+    public void Dispose() { Console.WriteLine("close"); }
+}
+
+void Main(string[] args) {
+    var f = new File();
+    f.Dispose();
+    Console.WriteLine("after");
+}
+```
+
 What a `Dispose` releases is never dropped inside it: a value with a `Dispose` of its own is dropped after that `Dispose` returns and its object has been dropped, in the order released (see [Ownership](Ownership.md#idisposable-cleanup-follows-ownership)). This holds for a struct with a `Dispose` as for a class object; dropped anywhere else, a value runs its `Dispose` where it is dropped.
 
 ---
@@ -1679,7 +1697,6 @@ These constructs are not available in NZ:
 - Properties, indexers, operators and generic methods in an interface
 - A default interface member taken by a struct
 - `Shared<I>` and `Arc<I>` of an interface `I`
-- Calling `Dispose()` directly
 - Static and static abstract interface members
 - Casts between classes and `as`
 - `object`
