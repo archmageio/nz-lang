@@ -140,7 +140,7 @@ The order of precedence, from lowest:
 | | `switch` (expression) | left |
 | | `..` (range) | none |
 | | `!` `+` `-` `~` `^` `++` `--` `(T)x` (prefix) | right |
-| highest | `.` `?.` `()` `[]` `++` `--` `?` (postfix) | left |
+| highest | `.` `?.` `()` `[]` `++` `--` `!` `?` (postfix) | left |
 <!-- /GEN -->
 
 `is` binds at the same level as the relational operators.

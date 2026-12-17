@@ -16,7 +16,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | LINQ: `list.Where(x => x > 1)` | no LINQ in the language; it may come later as a separate library | a `foreach` loop ([9](#9-no-linq)) |
 | two variables share one object | one owner at a time; share on purpose with `Shared<T>` (one thread) or `Arc<T>` (threads) | `new Shared<Box>(box)` ([10](#10-shared-and-arc-handles)) |
 | `Func<string,int> f = int.Parse;` | a library member as a value is **not supported yet** | a lambda ([11](#11-library-members-as-values)) |
-| `r.Dispose();` | refused (**not supported yet**): `Dispose` runs when the value is dropped | leave the scope, or `using var r = ...` ([12](#12-dispose-runs-by-itself)) |
+| `r.Dispose();`, then `r` used again | the call ends `r` as a move does; `Dispose` still runs once, and a later use of `r` is a use of a moved value | call it last, or leave the scope, or `using var r = ...` ([12](#12-dispose-runs-by-itself)) |
 | a finalizer `~T()` | an error: NZ has no finalizers, and `Dispose` is the one destructor | put the cleanup in `Dispose` ([12](#12-dispose-runs-by-itself)) |
 | `static int N;` in `Box<T>` | a static member of a generic type is **not supported yet** | put it in a non-generic class ([13](#13-statics-in-generic-types)) |
 | top-level statements | not supported: every program has `void Main(string[] args)` | write `Main` ([14](#14-no-top-level-statements)) |
@@ -28,8 +28,9 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
 | `delegate`, `event`, `object`, `typeof`, top-level statements | planned | see [22](#22-planned-features) |
-| `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([24](#24-change-needs-mut)) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
+| `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
+| `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
 
 ## 1. Assignment moves an owned value
 
@@ -290,20 +291,25 @@ Write a lambda: `Func<string, int> f = (string s) => int.Parse(s);`.
 
 ## 12. `Dispose` runs by itself
 
-~~~nz error="calling `Dispose` is not supported yet: it runs by itself when the value is dropped"
+The value is dropped, and `Dispose` runs, when its owner goes out of scope (see [the chapter on memory](../15-memory-management.md)). Calling `r.Dispose()` by hand ends `r` early, as a move does: `Dispose` runs there, once, and the end of the scope drops nothing more. So `r` cannot be used after the call:
+
+~~~nz error="use of moved value `r`"
 package main;
 
+import std.io.Console;
+
 class R : IDisposable {
-    void Dispose() { }
+    void Dispose() { Console.WriteLine("closed"); }
 }
 
 void Main(string[] args) {
     R r = new R();
     r.Dispose();
+    r.Dispose();
 }
 ~~~
 
-The value is dropped, and `Dispose` runs, when its owner goes out of scope (see [the chapter on memory](../15-memory-management.md)).
+Only the owner can end a value early: `Dispose` on a field, an element, an `in` or `ref` parameter, `this`, or the object of a `Shared<T>` or `Arc<T>` is an error.
 
 There are no finalizers. `Dispose` is the one destructor, and a `~T()` is an error:
 
@@ -616,7 +622,39 @@ void Main(string[] args) {
 }
 ```
 
-## 24. Change needs `mut`
+## 24. `x!` checks where it is written
+
+`x!` reads an optional of a reference type as its value. The check runs at the `!`: when `x` is null, `x!` throws `NullReferenceException` at once, also when the value is only passed on.
+
+```nz output="Object reference not set to an instance of an object.\n"
+package main;
+
+import std.io.Console;
+
+void Show(string s) { Console.WriteLine(s); }
+
+void Main(string[] args) {
+    string? name = null;
+    try {
+        Show(name!);
+    } catch (NullReferenceException e) {
+        Console.WriteLine(e.Message);
+    }
+}
+```
+
+On an optional value type `!` is an error; read `.Value` or use `??`:
+
+~~~nz error="`!` is not available on `int?`; use `.Value` or `??`"
+package main;
+
+void Main(string[] args) {
+    int? n = 3;
+    int m = n!;
+}
+~~~
+
+## 25. Change needs `mut`
 
 A variable is read-only unless it is declared `mut`, so assigning it again, or calling a method that changes it, is an error that says what to write:
 
