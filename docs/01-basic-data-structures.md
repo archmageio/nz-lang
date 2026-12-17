@@ -60,9 +60,9 @@ void Main(string[] args) {
 }
 ```
 
-Numbers, `bool`, `char` and enums are copied; a string or a `Shared<T>` handle gets a count of its own, as when it is passed by value. Elements that are owned (class objects, arrays, lists) cannot be spread, because each would get a second owner:
+Numbers, `bool`, `char` and enums are copied; a string or a `Shared<T>` handle gets a count of its own, as when it is passed by value. Elements that are owned (class objects, arrays, lists, and structs that hold a string or a handle) cannot be spread, because each would get a second owner; add them in a loop instead, with `.Clone()` when their type is `Clone`:
 
-```nz fragment error="its elements are owned and would get a second owner"
+```nz fragment error="its elements are owned and never copied implicitly"
 List<int[]> rows = [[1], [2]];
 List<int[]> copy = [..rows];
 ```
