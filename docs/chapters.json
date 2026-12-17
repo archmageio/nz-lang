@@ -1115,8 +1115,8 @@
       "file": "+/Error-Handling.md"
     },
     {
-      "title": "NZ for people who know C#",
-      "file": "+/From-CSharp.md"
+      "title": "Common Surprises",
+      "file": "+/Common-Surprises.md"
     },
     {
       "title": "Memory Model",

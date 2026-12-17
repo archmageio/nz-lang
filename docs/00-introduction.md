@@ -2,7 +2,7 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-**NZ** is a *systems* programming language that is memory safe through **ownership** and **borrowing**, checked at compile time. Its syntax deliberately follows C#, so it reads naturally to anyone who knows C#: a strong architecture with a syntax that is easy to read.
+**NZ** is a *systems* programming language that is memory safe through **ownership** and **borrowing**, checked at compile time. Its syntax is a plain brace syntax with classes, structs, interfaces, generics and properties: a strong architecture with a syntax that is easy to read.
 
 NZ is designed for many kinds of programs: kernels (`no_runtime`), web/app servers, and games.
 
