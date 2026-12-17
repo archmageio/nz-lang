@@ -70,13 +70,13 @@ Some of them are reserved and not available as features yet (`async`, `await`, `
 int checked = 1;
 ~~~
 
-Every C# keyword is reserved, so a C# keyword is never a name. The C# keywords that are not in the table above (`as`, `decimal`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names that are C# keywords (`bool`, `byte`, `char`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so C#'s `@class` is refused too.
+A keyword is never a name. The reserved words that are not in the table above (`as`, `decimal`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
 
-~~~nz fragment error="`out` is a C# keyword and cannot be used as a name; NZ has no `@` identifiers"
+~~~nz fragment error="cannot be used as a name; NZ has no `@` identifiers"
 int out = 1;
 ~~~
 
-Contextual words are keywords only in one position and ordinary names elsewhere, as in C#: `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`, `record`.
+Contextual words are keywords only in one position and ordinary names elsewhere: `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`, `record`.
 
 ```nz fragment output="12\n"
 int when = 3;
@@ -85,7 +85,7 @@ int value = 5;
 Console.WriteLine($"{when + record + value}");
 ```
 
-- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `decimal`, `goto` and `typeof` are reserved C# keywords that NZ does not use yet; `dynamic` is contextual in C# and stays a name.
+- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object`, `decimal`, `goto` and `typeof` are reserved words that NZ does not use yet; `dynamic` is not reserved and stays a name.
 
 ## 1.5 Integer literals
 
@@ -370,7 +370,7 @@ ushort u = c;
 
 ## 2.6 `string`
 
-A `string` is an immutable sequence of UTF-8 bytes (the design charter plans UTF-16 semantics, as in C#; not implemented yet). `Length` counts bytes, and `s[i]` is the `char` that starts at byte `i`. `foreach (char c in s)` gives the characters. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
+A `string` is an immutable sequence of UTF-8 bytes (the design charter plans UTF-16 semantics; not implemented yet). `Length` counts bytes, and `s[i]` is the `char` that starts at byte `i`. `foreach (char c in s)` gives the characters. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
 
 ```nz fragment output="6 é True -31\n97\n233\n"
 string s = "héllo";
@@ -729,7 +729,7 @@ void Main(string[] args) {
 
 ## 4.4 `ref`, `in` and `out` arguments
 
-A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. As in C#, **the caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`.
+A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. **The caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`.
 
 ```nz output="2 3\n"
 package main;
@@ -768,7 +768,7 @@ void Main(string[] args) {
 
 A marker the parameter does not have is refused the same way (`argument 1 of `Take` is passed by value, so `ref` does not belong here; write `Take(a)``), and so is the wrong one.
 
-An `out` argument may declare its variable at the call: `out int n`, `out var n`, or `out _` to discard the value. The variable is in scope for the rest of the enclosing block (so `if (!TryParse(s, out int n)) return;` leaves `n` usable below), but not for the other arguments of the same call: the callee assigns it when the call returns, so `F(out C c, c.N)` is an error (use of unassigned local, as in C#), and so is capturing it in a lambda argument. An existing variable may be read by the other arguments (`F(out x, x.N)` reads the old value), and a string or a copied value may be passed by value and as `out` in either order (`F(s, out s)`, `F(out s, s)`): the arguments are read first, the `out` target is assigned after the call. An owned object (a class instance) is moved when passed by value, so it is accepted only first, `F(c, out c)`; `F(out c, c)` is an overlapping borrow.
+An `out` argument may declare its variable at the call: `out int n`, `out var n`, or `out _` to discard the value. The variable is in scope for the rest of the enclosing block (so `if (!TryParse(s, out int n)) return;` leaves `n` usable below), but not for the other arguments of the same call: the callee assigns it when the call returns, so `F(out C c, c.N)` is an error (use of an unassigned local), and so is capturing it in a lambda argument. An existing variable may be read by the other arguments (`F(out x, x.N)` reads the old value), and a string or a copied value may be passed by value and as `out` in either order (`F(s, out s)`, `F(out s, s)`): the arguments are read first, the `out` target is assigned after the call. An owned object (a class instance) is moved when passed by value, so it is accepted only first, `F(c, out c)`; `F(out c, c)` is an overlapping borrow.
 
 ```nz output="3\n"
 package main;
@@ -1869,7 +1869,7 @@ void Main(string[] args) {
 
 **`typeof`**
 
-~~~nz fragment error="`typeof` is a C# keyword and cannot be used as a name"
+~~~nz fragment error="cannot be used as a name"
 var t = typeof(int);
 ~~~
 
