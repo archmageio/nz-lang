@@ -26,6 +26,54 @@ The message points at the use and at the move (`a moved here`). A move in only o
 
 Numbers, `bool`, `char`, enums and structs that own nothing are copied, not moved.
 
+## Copies and `Clone()`
+
+A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct whose members that hold something are only strings, handles or function values is copied today, each copy holding counts of its own (see [Strings](#strings)).
+
+Every other value moves. For an explicit copy, write `derive(Clone)` before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
+
+```nz output="hi there 2 3 changed x\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+derive(Clone) class Token {
+    public string Text = "";
+    public List<string> Spans = new List<string>();
+}
+
+void Main(string[] args) {
+    var a = new Token();
+    a.Text = "hi";
+    a.Spans.Add("x");
+    a.Spans.Add("y");
+    var b = a.Clone();
+    b.Text = "there";
+    b.Spans.Add("z");
+    a.Spans[0] = "changed";
+    Console.WriteLine($"{a.Text} {b.Text} {a.Spans.Count} {b.Spans.Count} {a.Spans[0]} {b.Spans[0]}");
+}
+```
+
+Every stored field (every case of a union) must itself be `Clone`: plain data, a string, a handle, a function value, an optional, tuple, array or `List<T>` of such values, a type that derives `Clone`, or a type that writes its own `Clone()` by implementing `ICloneable<T>` (`class Counter : ICloneable<Counter> { public Counter Clone() { ... } }`). A field of a generic type parameter is accepted, and each instance is checked where `Clone()` is called: `Box<string>.Clone()` is fine, `Box<C>.Clone()` is refused when `C` is not `Clone`. A field that is not `Clone` is refused at the `derive`:
+
+```nz error="cannot derive `Clone` for `Tree`: field `Root` of type `Node` is not `Clone`"
+package main;
+
+class Node {
+    public int Value;
+}
+
+derive(Clone) class Tree {
+    public Node Root = new Node();
+}
+
+void Main(string[] args) { }
+```
+
+There is no `derive(Copy)`: plain structs copy without it, and it is refused with a message that says so. A type that derives `Clone` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `derive(Clone)` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type that derives `Clone`.
+
 ## Moving out of a field or an element is refused
 
 An object keeps owning its fields and a list keeps owning its elements, so they cannot be moved out. The checker says so and points at the owner:
