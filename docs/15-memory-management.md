@@ -348,4 +348,154 @@ void Main(string[] args) {
 
 Not supported yet: `?[` on a table (check it for `null` and index it), an `Id<T>` as a `Dictionary` key or a `HashSet` element, and a `Table<T>` of strings inside an `Arc<T>`.
 
+## 15.12 Boxes (`Box<T>`)
+
+A `Box<T>` is one value on the heap with one owner. Use it for a struct that holds itself (a tree, a chain of nodes, an expression) and for a large struct that should move as one pointer instead of being copied. `Box` is in `std.core`, so it needs no import; a program that declares its own `Box` uses its own.
+
+- **Made with `new`.** `new Box<T>(value)` moves the value into the box. `new Box<T>(new T(...))` and `new Box<T>(new T { ... })` of a struct build the struct in the box's memory, as `new` builds a class object in its own: the struct never passes through the stack.
+- **`.Value` is the value in place.** It is read (a plain value copies), written (`b.Value = v` drops the old value first), lent with `in` or `ref`, and its members are reached through it: `b.Value.X = 5`. A value that owns something (a class, a collection, a struct holding one) does not move out of its box: lend it, or move the whole box.
+- **One owner.** A box moves as one pointer when it is assigned, passed or returned. It is dropped with its owner: its value is dropped (the value's `Dispose` runs, then its fields drop), then the box's memory is freed. `Box<T>?` holds a box or `null`.
+- **Copies.** A type that uses `derive(Clone)` and holds a box clones the box with its value, and `b.Clone()` copies a box whose value can be cloned.
+- `T` can be a struct, a class, a union or any plain type, and boxes go into lists, tables and other collections like any owned value.
+
+A tree whose nodes hold their children in boxes:
+
+```nz output="15 3\n33 3\n"
+package main;
+import std.io.Console;
+
+struct Tree {
+    public int V;
+    public Box<Tree>? Left;
+    public Box<Tree>? Right;
+}
+
+Box<Tree> Leaf(int v) {
+    return new Box<Tree>(new Tree { V = v });
+}
+
+Box<Tree> Node(int v, Box<Tree> left, Box<Tree> right) {
+    return new Box<Tree>(new Tree { V = v, Left = left, Right = right });
+}
+
+int Sum(in Tree t) {
+    int s = t.V;
+    if (t.Left is Box<Tree> l) { s += Sum(in l.Value); }
+    if (t.Right is Box<Tree> r) { s += Sum(in r.Value); }
+    return s;
+}
+
+int Depth(in Tree t) {
+    int l = t.Left is Box<Tree> a ? Depth(in a.Value) : 0;
+    int r = t.Right is Box<Tree> b ? Depth(in b.Value) : 0;
+    return 1 + (l > r ? l : r);
+}
+
+void Main(string[] args) {
+    var t = Node(1, Node(2, Leaf(4), Leaf(5)), Leaf(3));
+    Console.WriteLine($"{Sum(in t.Value)} {Depth(in t.Value)}");
+    t.Value.Right = Node(6, Leaf(7), Leaf(8));
+    Console.WriteLine($"{Sum(in t.Value)} {Depth(in t.Value)}");
+}
+```
+
+Replacing the right subtree drops the old one, and the end of `Main` drops the whole tree. A long chain drops without deep recursion, as every owned value does.
+
+A union that holds itself through a box, an expression evaluated by a `switch`:
+
+```nz output="6\n"
+package main;
+import std.io.Console;
+
+record struct Num(int V);
+record struct Add(Box<Expr> L, Box<Expr> R);
+union Expr(Num, Add);
+
+int Eval(in Expr e) {
+    return e switch {
+        Num n => n.V,
+        Add a => Eval(in a.L.Value) + Eval(in a.R.Value),
+    };
+}
+
+void Main(string[] args) {
+    Expr e = new Add(new Box<Expr>(new Num(1)), new Box<Expr>(new Add(new Box<Expr>(new Num(2)), new Box<Expr>(new Num(3)))));
+    Console.WriteLine($"{Eval(in e)}");
+}
+```
+
+`.Value` is a place, and the box drops what it holds:
+
+```nz output="1 13 15\ndispose old\nend\ndispose new\n"
+package main;
+import std.io.Console;
+
+class Noisy : IDisposable {
+    string name;
+    Noisy(string n) { name = n; }
+    public void Dispose() { Console.WriteLine("dispose " + name); }
+}
+
+struct Pt { public int X; public int Y; }
+
+void Bump(ref Pt p) { p.X += 10; }
+int Len(in Pt p) { return p.X + p.Y; }
+
+void Main(string[] args) {
+    var p = new Box<Pt>(new Pt { X = 1, Y = 2 });
+    Pt copy = p.Value;
+    p.Value.X = 3;
+    Bump(ref p.Value);
+    Console.WriteLine($"{copy.X} {p.Value.X} {Len(in p.Value)}");
+    var n = new Box<Noisy>(new Noisy("old"));
+    n.Value = new Noisy("new");
+    Console.WriteLine("end");
+}
+```
+
+A value that owns something stays in its box; lend it with `in` instead:
+
+~~~nz error="cannot move the value out of a `Box<List<int>>`: the box keeps owning it and moves only as a whole; lend the value with `in`, or move the box"
+package main;
+import std.collections.List;
+
+void Keep(List<int> l) { }
+
+void Main(string[] args) {
+    var b = new Box<List<int>>(new List<int>());
+    Keep(b.Value);
+}
+~~~
+
+A box moves as a whole, so the old variable is empty after the move:
+
+~~~nz error="use of moved value `a`"
+package main;
+import std.io.Console;
+
+struct Pt { public int X; }
+
+void Main(string[] args) {
+    var a = new Box<Pt>(new Pt { X = 1 });
+    var b = a;
+    Console.WriteLine($"{a.Value.X}");
+}
+~~~
+
+**A value that holds itself.** A struct or union that holds itself by value, directly or through an optional, a tuple or another struct, would have no end; a box breaks the cycle with a pointer. A union that holds itself is refused when the program is checked:
+
+~~~nz error="`Expr` contains itself by value through `Add`; hold the inner `Expr` in a `Box<Expr>`"
+package main;
+
+record struct Num(int V);
+record struct Add(Expr L, Expr R);
+union Expr(Num, Add);
+
+void Main(string[] args) { }
+~~~
+
+A struct that holds itself (`struct Tree { Tree? Left; }`) is refused when the program is built, with ``struct `Tree` contains itself by value; hold the inner `Tree` in a `Box<Tree>` ``.
+
+**Large structs.** A struct or union is copied whole each time it moves. When one of 1024 bytes or more is held by value in a local, a parameter taken by value or a return value, the compiler warns and suggests a `class` or a `Box<T>`; an `in` parameter lends it without a copy and draws no warning. A value of more than 1 MiB held by value is refused.
+
 Previous: [14. Preprocessor directives](14-preprocessor-directives.md#14-preprocessor-directives) · [Contents](README.md) · Next: [16. Performance engineering](16-performance-engineering.md#16-performance-engineering)

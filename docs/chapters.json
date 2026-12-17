@@ -933,6 +933,13 @@
           "anchor": "1511-tables-and-ids-tablet-idt",
           "status": "Available",
           "depth": 2
+        },
+        {
+          "number": "15.12",
+          "title": "Boxes (`Box<T>`)",
+          "anchor": "1512-boxes-boxt",
+          "status": "Available",
+          "depth": 2
         }
       ]
     },
