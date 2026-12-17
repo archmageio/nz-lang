@@ -10,6 +10,7 @@ NZ has primitive types for numbers, characters and booleans, plus `string`.
 
 - **Integer**: ten types, listed below
 - **Float**: `float`, `double`
+- **Decimal**: `decimal`, a 128-bit decimal number with 28 to 29 significant digits (see [Decimal](#decimal) below)
 
 | Type | Size | Range | C type |
 |---|---|---|---|
@@ -107,7 +108,7 @@ Console.WriteLine($"{next} {u << 1}");
 int a = 1_;
 ```
 
-**Real literals.** A real has digits, optionally a `.` followed by digits, optionally an exponent (`e` or `E`, an optional sign, digits) and optionally the suffix `F` or `f`. `1.5`, `2.5e-3` and `1e5` are `double`; with `F` they are `float`, also after whole digits (`1F` is the `float` 1). A `_` may stand between digits of each part (`1_000.5`, `1e1_0`). There is no `D` or `M` suffix and no hexadecimal real. A value too large for its type is an error; a value too small rounds to zero without one.
+**Real literals.** A real has digits, optionally a `.` followed by digits, optionally an exponent (`e` or `E`, an optional sign, digits) and optionally the suffix `F` or `f`. `1.5`, `2.5e-3` and `1e5` are `double`; with `F` they are `float`, also after whole digits (`1F` is the `float` 1). A `_` may stand between digits of each part (`1_000.5`, `1e1_0`). There is no `D` suffix and no hexadecimal real; the suffix `M` makes a `decimal` (below). A value too large for its type is an error; a value too small rounds to zero without one.
 
 ```nz fragment output="1.5 0.0025 100000 1 3\n"
 float f = 1.5F;
@@ -133,6 +134,86 @@ Console.WriteLine($"{f}");
 ~~~nz fragment error="real literal out of range for `float`"
 float f = 3.5e38F;
 ~~~
+
+#### Decimal
+
+`decimal` is a 128-bit decimal number with 28 to 29 significant digits: a 96-bit integer, a sign and a scale from 0 to 28, where the value is the integer divided by 10 to the power of the scale. Its range is about plus or minus 7.9e28 (`decimal.MinValue` and `decimal.MaxValue` are -79228162514264337593543950335 and 79228162514264337593543950335). Decimal fractions such as 0.1 are exact, so it is the type for money and for any number that must add up as written. Like the other numbers, a `decimal` is plain data: it copies, and it can be a field, an element of a list, a key of a `Dictionary` and an element of a `HashSet`.
+
+A `decimal` literal ends in `M` or `m`: `1.5m`, `100m`, `1.5e2m` (150). It may have the digits of a real literal, an exponent included. A literal with more digits than fit is rounded to the nearest, a tie to the even digit; a value outside the range is an error.
+
+The scale is kept: a literal keeps its trailing zeros, `+` and `-` give the larger scale of the two operands and `*` the sum of the scales, and the text of a `decimal` shows every digit of its scale. So `1.50m` prints `1.50`, `100m` prints `100`, and `1.5m * 2.0m` is `3.00`. Two values that differ only in the scale are equal: `1.0m == 1.00m` is `true`, and they are one key of a dictionary.
+
+```nz fragment output="True 0.3 59.97 4.7976 1.50 100 3.00 True\n"
+decimal a = 0.1m;
+decimal b = 0.2m;
+decimal total = 19.99m * 3;
+decimal tax = total * 0.08m;
+Console.WriteLine($"{a + b == 0.3m} {a + b} {total} {tax} {1.50m} {100m} {1.5m * 2.0m} {1.0m == 1.00m}");
+```
+
+A result with more digits than fit (a quotient such as `1m / 3m`, or a product whose scale passes 28) is rounded to 28 or 29 significant digits, a tie to the even digit (banker's rounding). A quotient that is exact keeps the scale of the dividend less the scale of the divisor (`1.00m / 1m` is `1.00`); one that is not exact drops its trailing zeros (`10m / 4m` is `2.5`). `%` gives the remainder with the sign of the dividend.
+
+```nz fragment output="0.3333333333333333333333333333 0.6666666666666666666666666667 2.5 1.00 -1.5\n"
+Console.WriteLine($"{1m / 3m} {2m / 3m} {10m / 4m} {1.00m / 1m} {-10.5m % 3m}");
+```
+
+**Overflow always throws.** A result outside the range throws `OverflowException`, also inside `unchecked`: `decimal` has no form that wraps. A division or remainder by zero throws `DivideByZeroException`. Both can be caught.
+
+```nz fragment output="Value was either too large or too small for a Decimal.\nAttempted to divide by zero.\n"
+decimal big = decimal.MaxValue;
+decimal zero = 0m;
+try {
+    big = big + 1;
+} catch (OverflowException e) {
+    Console.WriteLine(e.Message);
+}
+try {
+    Console.WriteLine(1m / zero);
+} catch (DivideByZeroException e) {
+    Console.WriteLine(e.Message);
+}
+```
+
+**Conversions.** Every integer type and `char` converts to `decimal` implicitly, exactly. Nothing converts implicitly between `decimal` and `float` or `double`, in either direction, and an operator does not mix them: cast one side. A cast from `double` keeps 15 significant digits (from `float`, 7), so `(decimal)0.1` is `0.1`; NaN, an infinity or a value outside the range throws `OverflowException`. A cast to `double` or `float` rounds to the nearest. A cast to an integer type truncates toward zero and throws `OverflowException` when the result does not fit, also inside `unchecked`.
+
+```nz fragment output="-10.5 7 -7 0.1 0.333333333333333 0.1\n"
+int i = -7;
+decimal d = i;
+double x = 0.1;
+Console.WriteLine($"{d * 1.5m} {(int)7.9m} {(int)(-7.9m)} {(decimal)x} {(decimal)(1.0 / 3.0)} {(double)0.1m}");
+```
+
+~~~nz fragment error="cannot apply `+` to `decimal` and `double`"
+decimal d = 1.5m;
+var x = d + 2.5;
+~~~
+
+~~~nz fragment error="cannot assign `double` to `decimal`"
+decimal d = 2.5;
+~~~
+
+**Parsing and text.** `decimal.Parse(s)` reads the invariant form: white space around, one sign before or after the digits, `,` between the digits before the point, one `.`, and no exponent. A bad text throws `FormatException` and a value out of range `OverflowException`. `decimal.TryParse(s)` gives a `decimal?` that is `null` when `s` does not parse, and `decimal.TryParse(s, out decimal d)` gives whether it parsed and sets `d` (to zero when it did not). `ToString()` and an interpolation hole write the shortest text that keeps the scale, with `.` as the point.
+
+```nz fragment output="1.50 1000.5 -5 True 39.80\n"
+decimal? none = decimal.TryParse("1e5");
+if (decimal.TryParse("19.90", out decimal price)) {
+    Console.WriteLine($"{decimal.Parse("1.50")} {decimal.Parse("1,000.5")} {decimal.Parse(" 5- ")} {none == null} {price * 2}");
+}
+```
+
+**`Math`.** `Math.Round(d)` and `Math.Round(d, decimals)` round half to even (`decimals` from 0 to 28; another value throws `ArgumentOutOfRangeException`); `Math.Floor`, `Math.Ceiling` and `Math.Truncate` give a whole number; `Math.Abs`, `Math.Min` and `Math.Max` take `decimal` too. `decimal.Zero` and `decimal.One` are 0 and 1. These values are read-only, not constants: a `decimal` cannot be a `const` and is not yet a constant of a pattern (compare with `==`).
+
+```nz output="2 4 2.34 4.80 -2 2 -1 0.25\n"
+package main;
+import std.io.Console;
+import std.Math;
+
+void Main() {
+    Console.WriteLine($"{Math.Round(2.5m)} {Math.Round(3.5m)} {Math.Round(2.345m, 2)} {Math.Round(4.7976m, 2)} {Math.Floor(-1.5m)} {Math.Ceiling(1.2m)} {Math.Truncate(-1.7m)} {Math.Abs(-0.25m)}");
+}
+```
+
+Since an integer converts to both `double` and `decimal`, `Math.Floor(i)`, `Math.Ceiling(i)`, `Math.Truncate(i)` and `Math.Round(i)` of an integer `i` are ambiguous: cast the argument to the type you mean.
 
 ### 1.1.2 Characters
 
@@ -370,16 +451,17 @@ Implicit conversions only *widen*, never narrow, and only where every value of t
 
 | From | Implicitly to |
 |---|---|
-| `sbyte` | `short` `int` `long` `nint` `float` `double` |
-| `byte` | `short` `ushort` `int` `uint` `long` `ulong` `nint` `nuint` `float` `double` |
-| `short` | `int` `long` `nint` `float` `double` |
-| `ushort` | `int` `uint` `long` `ulong` `nint` `nuint` `float` `double` |
-| `int` | `long` `nint` `float` `double` |
-| `uint` | `long` `ulong` `nuint` `float` `double` |
-| `long`, `ulong` | `float` `double` |
-| `nint` | `long` `float` `double` |
-| `nuint` | `ulong` `float` `double` |
+| `sbyte` | `short` `int` `long` `nint` `float` `double` `decimal` |
+| `byte` | `short` `ushort` `int` `uint` `long` `ulong` `nint` `nuint` `float` `double` `decimal` |
+| `short` | `int` `long` `nint` `float` `double` `decimal` |
+| `ushort` | `int` `uint` `long` `ulong` `nint` `nuint` `float` `double` `decimal` |
+| `int` | `long` `nint` `float` `double` `decimal` |
+| `uint` | `long` `ulong` `nuint` `float` `double` `decimal` |
+| `long`, `ulong` | `float` `double` `decimal` |
+| `nint` | `long` `float` `double` `decimal` |
+| `nuint` | `ulong` `float` `double` `decimal` |
 | `float` | `double` |
+| `char` | `int` `uint` `long` `ulong` `nint` `nuint` `float` `double` `decimal` |
 
 The same value may differ after a conversion to a real: a `long`, `ulong`, `nint` or `nuint` that does not fit the 24 or 53 bits of a `float` or `double` is rounded. Nothing else converts: `short` to `ushort`, `int` to `uint` and `ulong` to `long` are errors, in both directions.
 
@@ -489,6 +571,8 @@ int i = d;
 | any integer type | `char` (a Unicode scalar value) |
 | an enum | any integer type, another enum, `char`, `float`, `double` |
 | any integer type, `char`, `float`, `double` | an enum |
+| `float`, `double` | `decimal` (15 or 7 significant digits) |
+| `decimal` | any integer type (truncated toward zero), `char`, `float`, `double` |
 | any type | the same type (an identity cast) |
 
 A real turns into an integer by truncation toward zero, and NaN, an infinity or a value outside the range stops the program (or, for a constant, is a compile-time error: `(int)1e10`). A `double` above the largest `float` that is cast to `float` also stops the program. `(char)65.0` and `(double)'A'` work. A cast to `nint` or `nuint` checks a constant against the `int` or `uint` range. A cast cannot produce an optional (`(byte?)i` is an error): cast the value, then assign it. A cast between `bool`, `string` or an unrelated type is an error, except the identity cast.
@@ -647,7 +731,7 @@ void Main(string[] args) {
 
 | Type | `default` |
 |---|---|
-| `int`, `long`, `float`, `double` | `0` |
+| `int`, `long`, `float`, `double`, `decimal` | `0` |
 | `bool` | `false` |
 | `char` | the character with code 0 |
 | `T?` | `null` |
