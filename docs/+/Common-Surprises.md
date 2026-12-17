@@ -2,7 +2,7 @@
 
 NZ code uses a plain brace syntax with classes, structs, interfaces and generics, and much of it reads the way it looks. This page lists the places where a familiar-looking line does not do what a reader may expect, the ones an author or an agent hits first. Each entry gives the NZ rule, its reason, and what to write instead. Every block is checked by the test suite: `error` blocks fail with the message shown, and the fix blocks pass `nzc check` (or are built and run, where they have an `output`).
 
-A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc check --format json`) is a gap in the compiler, not a rule of the language; see [Compiler](Compiler.md#diagnostics-for-tools). Every other message is a rule: change the program. `nzc explain NZ1234` prints what a code means. This page describes what the compiler does today; decisions that will change some of these rows (a root type `object`, immutable variables with `mut`) are listed in the [Design Charter](Design-Charter.md).
+A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc check --format json`) is a gap in the compiler, not a rule of the language; see [Compiler](Compiler.md#diagnostics-for-tools). Every other message is a rule: change the program. `nzc explain NZ1234` prints what a code means. This page describes what the compiler does today; decisions that will change some of these rows (a root type `object`) are listed in the [Design Charter](Design-Charter.md).
 
 | If you write | NZ | Write instead |
 |---|---|---|
@@ -23,13 +23,14 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `Show(a)` for an `in` parameter | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
 | `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
 | `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | a keyword is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
-| `var b = a;` for any struct, expecting a copy | a struct of plain data copies; a struct that owns a collection or a class object, or that is `IDisposable`, moves | lend it with `in`, or copy what you need ([18](#18-plain-structs-copy-other-structs-move)) |
+| `var b = a;` for any struct, expecting a copy | a struct of plain data copies; a struct that holds a string, a handle, a collection or a class object, or that is `IDisposable`, moves | lend it with `in`, or copy it with `.Clone()` ([18](#18-plain-structs-copy-other-structs-move)) |
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
 | `delegate`, `event`, `object`, `typeof`, top-level statements | planned | see [22](#22-planned-features) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 | `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
+| `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
 
 ## 1. Assignment moves an owned value
 
@@ -82,7 +83,7 @@ class Box { public int V; }
 
 class Holder {
     Box? held;
-    public void Set(in Box b) { this.held = b; }
+    public mut void Set(in Box b) { this.held = b; }
 }
 
 void Main(string[] args) { }
@@ -237,11 +238,11 @@ import std.io.Console;
 import std.collections.List;
 
 void Main(string[] args) {
-    var l = new List<int>();
+    mut var l = new List<int>();
     l.Add(1);
     l.Add(2);
     l.Add(3);
-    var big = new List<int>();
+    mut var big = new List<int>();
     foreach (int x in l) {
         if (x > 1) { big.Add(x); }
     }
@@ -455,9 +456,9 @@ import std.io.Console;
 struct Point { public int X; public int Y; }
 
 void Main(string[] args) {
-    Point a = new Point();
+    mut Point a = new Point();
     a.X = 1;
-    Point b = a;
+    mut Point b = a;
     b.X = 2;
     Console.WriteLine($"{a.X} {b.X}");
 }
@@ -480,7 +481,24 @@ void Main(string[] args) {
 }
 ~~~
 
-A generic struct is decided for each use: `Pair<int>` copies, `Pair<List<int>>` moves. A struct that holds a `string` still copies today, because strings are reference counted and the copy shares the text; under the planned rule it moves too. `derive(Clone)`, an explicit copy for a struct that moves, is planned.
+A struct that holds a `string`, a `Shared<T>` or `Arc<T>` handle or a function value moves too. A generic struct is decided for each use: `Pair<int>` copies, `Pair<List<int>>` and `Pair<string>` move. For an explicit copy, write `derive(Clone)` before the type and call `.Clone()`:
+
+```nz output="b a\n"
+package main;
+
+import std.io.Console;
+
+derive(Clone) struct Tag { public string Name = ""; }
+
+void Main(string[] args) {
+    Tag a = new Tag { Name = "a" };
+    mut Tag b = a.Clone();
+    b.Name = "b";
+    Console.WriteLine($"{b.Name} {a.Name}");
+}
+```
+
+A tuple is cloneable when its elements are, and so are `Result<T, E>`, `Ok<T>` and `Err<E>` ([Ownership: Copies and `Clone()`](Ownership.md#copies-and-clone)).
 
 ## 19. Graphs with `Table<T>` and `Id<T>`
 
@@ -500,7 +518,7 @@ public class Person {
 }
 
 void Main(string[] args) {
-    var people = new Table<Person>();
+    mut var people = new Table<Person>();
     Id<Person> ann = people.Add(new Person("Ann"));
     Id<Person> bob = people.Add(new Person("Bob"));
     people[ann].Friend = bob;
@@ -635,3 +653,51 @@ void Main(string[] args) {
     int m = n!;
 }
 ~~~
+
+## 25. Change needs `mut`
+
+A variable is read-only unless it is declared `mut`, so assigning it again, or calling a method that changes it, is an error that says what to write:
+
+```nz error="cannot assign twice to `count`, which is not `mut`; declare it `mut int count`"
+package main;
+
+void Main(string[] args) {
+    int count = 0;
+    count += 1;
+}
+```
+
+```nz error="cannot borrow `items` for writing: `items` is not `mut` (`Add` changes it); declare it `mut var items`"
+package main;
+
+import std.collections.List;
+
+void Main(string[] args) {
+    var items = new List<int>();
+    items.Add(1);
+}
+```
+
+The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a method that changes its object is declared `mut void M()`, and a `get` accessor never changes its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word, and a `foreach` variable never is. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
+
+```nz output="2 1\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Tally {
+    int n;
+    public int Count => n;
+    public mut void Add() { n += 1; }
+}
+
+void Main(string[] args) {
+    mut var items = new List<int>();
+    items.Add(1);
+    items.Add(2);
+    mut var t = new Tally();
+    t.Add();
+    Console.WriteLine($"{items.Count} {t.Count}");
+}
+```

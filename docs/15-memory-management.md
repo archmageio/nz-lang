@@ -239,7 +239,7 @@ public class Node {
 
 void Print(in Table<Node> graph) {
     foreach (Id<Node> id in graph.Ids) {
-        string line = graph[id].Name + ":";
+        mut string line = graph[id].Name + ":";
         foreach (Id<Node> to in graph[id].Edges) {
             line += graph.Contains(to) ? " " + graph[to].Name : " (removed)";
         }
@@ -248,7 +248,7 @@ void Print(in Table<Node> graph) {
 }
 
 void Main(string[] args) {
-    var graph = new Table<Node>();
+    mut var graph = new Table<Node>();
     Id<Node> a = graph.Add(new Node("a"));
     Id<Node> b = graph.Add(new Node("b"));
     Id<Node> c = graph.Add(new Node("c"));
@@ -272,7 +272,7 @@ import std.collections.Table;
 import std.collections.Id;
 
 void Main(string[] args) {
-    var names = new Table<string>();
+    mut var names = new Table<string>();
     Id<string> first = names.Add("first");
     names.Remove(first);
     Id<string> second = names.Add("second");
@@ -299,7 +299,7 @@ public class Node {
 }
 
 void Main(string[] args) {
-    var nodes = new Table<Node>();
+    mut var nodes = new Table<Node>();
     var n = new Node();
     nodes.Add(n);
     Console.WriteLine(n.Name);
@@ -318,7 +318,7 @@ public class Node {
 }
 
 void Main(string[] args) {
-    var nodes = new Table<Node>();
+    mut var nodes = new Table<Node>();
     var id = nodes.Add(new Node());
     var node = nodes[id];
     nodes.Remove(id);
@@ -379,7 +379,7 @@ Box<Tree> Node(int v, Box<Tree> left, Box<Tree> right) {
 }
 
 int Sum(in Tree t) {
-    int s = t.V;
+    mut int s = t.V;
     if (t.Left is Box<Tree> l) { s += Sum(in l.Value); }
     if (t.Right is Box<Tree> r) { s += Sum(in r.Value); }
     return s;
@@ -392,7 +392,7 @@ int Depth(in Tree t) {
 }
 
 void Main(string[] args) {
-    var t = Node(1, Node(2, Leaf(4), Leaf(5)), Leaf(3));
+    mut var t = Node(1, Node(2, Leaf(4), Leaf(5)), Leaf(3));
     Console.WriteLine($"{Sum(in t.Value)} {Depth(in t.Value)}");
     t.Value.Right = Node(6, Leaf(7), Leaf(8));
     Console.WriteLine($"{Sum(in t.Value)} {Depth(in t.Value)}");
@@ -442,12 +442,12 @@ void Bump(ref Pt p) { p.X += 10; }
 int Len(in Pt p) { return p.X + p.Y; }
 
 void Main(string[] args) {
-    var p = new Box<Pt>(new Pt { X = 1, Y = 2 });
+    mut var p = new Box<Pt>(new Pt { X = 1, Y = 2 });
     Pt copy = p.Value;
     p.Value.X = 3;
     Bump(ref p.Value);
     Console.WriteLine($"{copy.X} {p.Value.X} {Len(in p.Value)}");
-    var n = new Box<Noisy>(new Noisy("old"));
+    mut var n = new Box<Noisy>(new Noisy("old"));
     n.Value = new Noisy("new");
     Console.WriteLine("end");
 }

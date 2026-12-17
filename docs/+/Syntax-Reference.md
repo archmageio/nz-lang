@@ -456,7 +456,7 @@ package main;
 import std.io.Console;
 
 int Sum(Span<int> xs) {
-    int s = 0;
+    mut int s = 0;
     foreach (int x in xs) {
         s += x;
     }
@@ -599,7 +599,7 @@ Integer arithmetic is **checked by default**: an overflow stops the program with
 ```nz fragment output="-2147483648 4 2147483646\n"
 int big = 2147483647;
 int wrapped = unchecked(big + 1);
-byte b = 0;
+mut byte b = 0;
 unchecked { b--; }
 int ok = checked(big - 1);
 Console.WriteLine($"{wrapped} {unchecked((byte)260)} {ok}");
@@ -770,7 +770,7 @@ int Next(in int x) {
 }
 
 void Main(string[] args) {
-    int n = 1;
+    mut int n = 1;
     Bump(ref n);
     Console.WriteLine($"{n} {Next(in n)}");
 }
@@ -989,7 +989,7 @@ Console.WriteLine($"{first == null} {n == null} {t?.Length}");
 ```nz fragment output="7 5\n"
 int? a = null;
 int b = a ?? 7;
-int? c = null;
+mut int? c = null;
 c ??= 5;
 int d = c;
 Console.WriteLine($"{b} {d}");
@@ -1027,7 +1027,7 @@ Console.WriteLine($"{5 / 2} {-5 / 2} {7 % 3} {"a" + "b" + 1} {10.0 / 4}");
 `<< >> >>>` shift; `& | ^ ~` work bit by bit on integers, and `& | ^` also on `bool` (both sides evaluated). `>>` keeps the sign of a signed type; `>>>` always shifts in zeros. The count is masked to the width of the type.
 
 ```nz fragment output="20 15 4294967055 48 241 15 True 1099511627776\n"
-int x = 10;
+mut int x = 10;
 x = x << 2 >> 1;
 uint u = 0xF0;
 long l = 1L << 40;
@@ -1061,7 +1061,7 @@ Console.WriteLine($"{a && b} {a || b} {!b}");
 `x++`, `x--`, `++x`, `--x` on numbers, `char` and enums.
 
 ```nz fragment output="4 2 1\n"
-int i = 1;
+mut int i = 1;
 int a = i++ + ++i;
 int b = i-- - --i;
 Console.WriteLine($"{a} {b} {i}");
@@ -1074,12 +1074,12 @@ Console.WriteLine($"{a} {b} {i}");
 `=` assigns and gives the assigned value. `+= -= *= /= %= &= |= ^= <<= >>= >>>= ??=` combine an operator with assignment; the target and its index are evaluated once. All are right-associative.
 
 ```nz fragment output="3 1 2 10 1\n"
-int x = 1;
-int y = 2;
+mut int x = 1;
+mut int y = 2;
 int z = x = y;
 x += y -= 1;
-int[] a = [9];
-int i = 0;
+mut int[] a = [9];
+mut int i = 0;
 a[i++] += 1;
 Console.WriteLine($"{x} {y} {z} {a[0]} {i}");
 ```
@@ -1258,7 +1258,7 @@ void Main(string[] args) {
 A declaration (3.1, 3.4), a local function (5.18) or an expression with an effect (an assignment, a call, `++`, `--`, `new`, `e?`) followed by `;`.
 
 ```nz fragment output="2\n"
-int x = 1;
+mut int x = 1;
 x++;
 Console.WriteLine($"{x}");
 ```
@@ -1316,7 +1316,7 @@ switch (x) {
 ## 5.5 `while`
 
 ```nz fragment output="3\n"
-int j = 0;
+mut int j = 0;
 while (j < 3) {
     j++;
 }
@@ -1327,7 +1327,7 @@ Console.WriteLine($"{j}");
 ## 5.6 `do ... while`
 
 ```nz fragment output="2\n"
-int k = 0;
+mut int k = 0;
 do {
     k++;
 } while (k < 2);
@@ -1340,7 +1340,7 @@ Console.WriteLine($"{k}");
 `for (init; condition; step)`; each part may be empty.
 
 ```nz fragment output="10\n"
-int total = 0;
+mut int total = 0;
 for (int i = 0; i < 5; i++) {
     total += i;
 }
@@ -1357,7 +1357,7 @@ Console.WriteLine($"{total}");
 
 ```nz fragment output="3\n"
 List<int> xs = [1, 2];
-int total = 0;
+mut int total = 0;
 foreach (var x in xs) {
     total += x;
 }
@@ -1371,7 +1371,7 @@ Console.WriteLine($"{total}");
 `break` leaves the innermost loop or `switch`; `continue` starts the next iteration. With a label they target an outer loop: `break outer;`, `continue outer;`.
 
 ```nz fragment output="20\n"
-int total = 0;
+mut int total = 0;
 outer: for (int a = 0; a < 3; a++) {
     for (int b = 0; b < 3; b++) {
         if (b == 1) continue outer;
@@ -1389,7 +1389,7 @@ Console.WriteLine($"{total}");
 `label:` stands directly in a block, before a statement or before the closing `}`. `goto label;` jumps to a label of its own block or of an enclosing block of the same function, forward or back. `goto case constant;` and `goto default;` jump to a section of the innermost `switch` statement.
 
 ```nz fragment output="3\n"
-int n = 0;
+mut int n = 0;
 again:
 n++;
 if (n < 3) goto again;
@@ -1488,7 +1488,7 @@ package main;
 
 import std.io.Console;
 
-static int counter = 0;
+static mut int counter = 0;
 
 void Main(string[] args) {
     unsafe {
@@ -1505,7 +1505,7 @@ void Main(string[] args) {
 `checked { ... }` and `unchecked { ... }` set the overflow behaviour of the statements inside (2.16).
 
 ```nz fragment output="255\n"
-byte b = 0;
+mut byte b = 0;
 unchecked {
     b--;
 }
@@ -1925,8 +1925,8 @@ var t = typeof(int);
 Lambdas are written `x => e`, `(int x, int y) => { ... }`, `int (int x) => e` (an explicit result type, `void` included), `static x => e`, and may be cast to a function type, `(Func<int, int>)(x => x + 1)`. A lambda that is kept (stored, returned, or passed to a function that keeps it) holds copies of what it captures and cannot change them; see [Lambdas borrow or copy what they capture](Ownership.md#lambdas-borrow-or-copy-what-they-capture):
 
 ```nz fragment error="captured by a kept lambda"
-int total = 0;
-List<Action<int>> handlers = [];
+mut int total = 0;
+mut List<Action<int>> handlers = [];
 handlers.Add(x => total += x);
 ```
 

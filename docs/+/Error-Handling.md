@@ -99,7 +99,7 @@ Console.WriteLine($"{b}");
 ~~~
 
 ~~~nz fragment stderr="nz: value does not fit in `byte`"
-byte b = 250;
+mut byte b = 250;
 b += 10;
 Console.WriteLine($"{b}");
 ~~~
@@ -133,7 +133,7 @@ Console.WriteLine($"{xs[3 + args.Length]}");
 ```
 
 ```nz fragment stderr="nz: index out of range"
-var l = new List<int>();
+mut var l = new List<int>();
 l.Add(1);
 Console.WriteLine($"{l[1 + args.Length]}");
 ```
@@ -224,7 +224,7 @@ package main;
 import std.collections.Dictionary;
 
 void Main(string[] args) {
-    var d = new Dictionary<string, int>();
+    mut var d = new Dictionary<string, int>();
     d.Add("x", 1);
     d.Add("x", 2);
 }
@@ -244,7 +244,7 @@ Console.WriteLine(s.Substring(5 + args.Length));
 ```
 
 ```nz fragment stderr="nz: ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')"
-var l = new List<int>();
+mut var l = new List<int>();
 l.RemoveAt(9);
 ```
 
@@ -388,7 +388,7 @@ Result<int, string> Parse(string s) {
 }
 
 void Main(string[] args) {
-    var inputs = new List<string>();
+    mut var inputs = new List<string>();
     inputs.Add("one");
     inputs.Add("two");
     foreach (var s in inputs) {
@@ -428,7 +428,7 @@ class ParseError {
 Result<int, ParseError> ParseDigit(string text, int position) {
     char c = text[position];
     if (c < '0' || c > '9') {
-        var e = new ParseError();
+        mut var e = new ParseError();
         e.Text = text;
         e.Position = position;
         return new Err<ParseError>(e);
@@ -437,7 +437,7 @@ Result<int, ParseError> ParseDigit(string text, int position) {
 }
 
 Result<int, ParseError> Number(string text) {
-    int number = 0;
+    mut int number = 0;
     for (int i = 0; i < text.Length; i++) {
         int digit = ParseDigit(text, i)?;
         number = number * 10 + digit;
@@ -755,7 +755,7 @@ class ParseError {
 Result<int, ParseError> ParseDigit(string text, int position) {
     char c = text[position];
     if (c < '0' || c > '9') {
-        var e = new ParseError();
+        mut var e = new ParseError();
         e.Text = text;
         e.Position = position;
         return new Err<ParseError>(e);
@@ -764,10 +764,10 @@ Result<int, ParseError> ParseDigit(string text, int position) {
 }
 
 Result<int, ParseError> SumDigits(string text) {
-    var seen = new List<Reading>();
-    int total = 0;
+    mut var seen = new List<Reading>();
+    mut int total = 0;
     for (int i = 0; i < text.Length; i++) {
-        var r = new Reading();
+        mut var r = new Reading();
         r.Value = ParseDigit(text, i)?;
         total += r.Value;
         seen.Add(r);
@@ -872,7 +872,7 @@ package main;
 import std.io.Console;
 
 int Value() {
-    int x = 1;
+    mut int x = 1;
     try {
         return x;
     } finally {
@@ -906,7 +906,7 @@ class Box { public int N; }
 void Keep(Box b) { }
 
 void Main(string[] args) {
-    var b = new Box();
+    mut var b = new Box();
     try {
         Keep(b);
         b = new Box();

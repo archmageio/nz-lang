@@ -26,9 +26,178 @@ The message points at the use and at the move (`a moved here`). A move in only o
 
 Numbers, `bool`, `char`, enums and structs that own nothing are copied, not moved.
 
+## Changing a value: `mut`
+
+A variable, a parameter and the object a method runs on can only be read, unless the program says it changes them with `mut`. The word goes before the type or `var`. A value that is never changed needs no `mut`, and most values are never changed after they are made.
+
+### Variables
+
+A variable without `mut` keeps the value it was declared with. NZ has no declaration without a value, so any later assignment, compound assignment, `++`, `--` or `out x` is a second one, and is refused:
+
+```nz error="cannot assign twice to `total`, which is not `mut`; declare it `mut int total`"
+package main;
+
+void Main(string[] args) {
+    int total = 0;
+    total += 5;
+}
+```
+
+With `mut` the variable can be assigned again. `mut var (a, b) = t;` makes every name of a deconstruction mutable, and `out mut var x` (or `out mut int x`) declares a mutable variable in an argument:
+
+```nz output="5 3 4 43\n"
+package main;
+
+import std.io.Console;
+
+void Answer(out int v) {
+    v = 42;
+}
+
+void Main(string[] args) {
+    mut int total = 0;
+    total += 5;
+    mut var (a, b) = (1, 2);
+    a += 2;
+    b *= 2;
+    Answer(out mut var n);
+    n += 1;
+    Console.WriteLine($"{total} {a} {b} {n}");
+}
+```
+
+A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and is never mutable: `mut` on it is refused, and the element is copied into a `mut` local inside the loop when the loop body needs to change a value.
+
+A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`.
+
+```nz output="11\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    int? found = 10;
+    if (found is mut int n) {
+        n += 1;
+        Console.WriteLine(n);
+    }
+}
+```
+
+### Fields and elements: a mutable path
+
+A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`.
+
+```nz error="cannot assign to `p.X`: `p` is not `mut`; declare it `mut Point p`"
+package main;
+
+struct Point { public int X; public int Y; }
+
+void Main(string[] args) {
+    Point p = new Point();
+    p.X = 1;
+}
+```
+
+```nz error="cannot borrow `names` for writing: `names` is not `mut` (`Add` changes it); declare it `mut var names`"
+package main;
+
+import std.collections.List;
+
+void Main(string[] args) {
+    var names = new List<string>();
+    names.Add("a");
+}
+```
+
+A field written through a `Shared<T>` handle, a pointer or a span is not part of the variable that holds the handle, pointer or span, so that variable needs no `mut` for it: those lend storage held elsewhere. A `mut` method or a `set` accessor called through a handle still needs a `mut` variable.
+
+### Parameters
+
+A parameter passed by value is read-only, like a variable: `void F(mut int x)` lets the function assign its own copy, and a lambda parameter takes `mut` the same way, `(mut int x) => ...`. A `ref` or `out` parameter can always be written: that is what it is for. An `in` parameter is a read-only borrow and cannot take `mut`.
+
+```nz error="cannot assign twice to `x`, which is not `mut`; declare the parameter `mut int x`"
+package main;
+
+int Twice(int x) {
+    x = x * 2;
+    return x;
+}
+
+void Main(string[] args) { }
+```
+
+### Methods that change their object
+
+A method that changes the object it runs on is written `mut`: its receiver is borrowed for writing. Without `mut` the method only reads its object. Constructors, `set` and `init` accessors and `Dispose` change their object without the word. A `mut` method can only be called on a mutable path, so the caller's variable is `mut` too:
+
+```nz error="cannot assign to `n`: `this` is not `mut`; declare `Add` as a `mut` method"
+package main;
+
+class Counter {
+    int n;
+    public void Add() { n += 1; }
+}
+
+void Main(string[] args) { }
+```
+
+```nz output="2\n"
+package main;
+
+import std.io.Console;
+
+class Counter {
+    int n;
+    public int Count => n;
+    public mut void Add() { n += 1; }
+}
+
+void Main(string[] args) {
+    mut var c = new Counter();
+    c.Add();
+    c.Add();
+    Console.WriteLine(c.Count);
+}
+```
+
+An interface member says it in its signature (`mut void Reset();`). `mut` on a static method, a top-level function, a local function, a constructor or a property is refused: none of them has an object to change.
+
+A `get` accessor only reads its object. A getter that changes it, for example to fill a cache on the first read, is refused; write it as a `mut` method instead:
+
+```nz error="cannot assign to `n`: `this` is not `mut`; a `get` accessor cannot change the object"
+package main;
+
+class Counter {
+    int n;
+    public int Count { get { n += 1; return n; } }
+}
+
+void Main(string[] args) { }
+```
+
+### Statics
+
+A static that the program assigns is declared `static mut`, at the top level or as a static field. Writing a static still needs `unsafe` (see [Statics](#statics)).
+
+### A `mut` that changes nothing
+
+`mut` on a variable or parameter that is never changed is a warning, so that `mut` always marks what does change. For `mut var (a, b)`, one name that changes is enough.
+
+```nz warning="variable `limit` is declared `mut` but never changed; remove `mut`"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int limit = 3;
+    Console.WriteLine(limit);
+}
+```
+
 ## Copies and `Clone()`
 
-A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct whose members that hold something are only strings, handles or function values is copied today, each copy holding counts of its own (see [Strings](#strings)).
+A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct or union that holds a string, a `Shared<T>` or `Arc<T>` handle or a function value moves too, as one that owns a list or an object does: a copy of it is written `.Clone()`.
 
 Every other value moves. For an explicit copy, write `derive(Clone)` before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
 
@@ -44,11 +213,11 @@ derive(Clone) class Token {
 }
 
 void Main(string[] args) {
-    var a = new Token();
+    mut var a = new Token();
     a.Text = "hi";
     a.Spans.Add("x");
     a.Spans.Add("y");
-    var b = a.Clone();
+    mut var b = a.Clone();
     b.Text = "there";
     b.Spans.Add("z");
     a.Spans[0] = "changed";
@@ -70,6 +239,26 @@ derive(Clone) class Tree {
 }
 
 void Main(string[] args) { }
+```
+
+A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each element. In the standard library, `Result<T, E>`, `Ok<T>` and `Err<E>` derive `Clone`, so they are cloneable when their type arguments are, and so does `IOError`.
+
+```nz output="b a failed\n"
+package main;
+
+import std.io.Console;
+
+derive(Clone) struct Name { public string Text = ""; }
+
+void Main(string[] args) {
+    (Name, int) a = (new Name { Text = "a" }, 1);
+    mut var b = a.Clone();
+    b.Item1.Text = "b";
+    Result<int, string> r = new Err<string>("failed");
+    Result<int, string> copy = r.Clone();
+    string shown = copy is Err<string> e ? e.Error : "ok";
+    Console.WriteLine($"{b.Item1.Text} {a.Item1.Text} {shown}");
+}
 ```
 
 There is no `derive(Copy)`: plain structs copy without it, and it is refused with a message that says so. A type that derives `Clone` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `derive(Clone)` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type that derives `Clone`.
@@ -113,7 +302,7 @@ class Token {
 }
 
 void Main(string[] args) {
-    List<Token> tokens = new List<Token>();
+    mut List<Token> tokens = new List<Token>();
     tokens.Add(new Token { Kind = 1, Text = "a" });
     tokens.Add(new Token { Kind = 2, Text = "b" });
     var t = tokens[1];
@@ -135,7 +324,7 @@ class Token {
 }
 
 void Main(string[] args) {
-    List<Token> tokens = new List<Token>();
+    mut List<Token> tokens = new List<Token>();
     tokens.Add(new Token());
     var t = tokens[0];
     tokens.Add(new Token());
@@ -160,10 +349,10 @@ class Parser {
     public int Pos;
     public List<string> Errors = new List<string>();
 
-    public void Advance() { Pos++; }
-    public void Error(in Token t, string message) { Errors.Add($"at {t.Kind}: {message}"); }
+    public mut void Advance() { Pos++; }
+    public mut void Error(in Token t, string message) { Errors.Add($"at {t.Kind}: {message}"); }
 
-    public void Run() {
+    public mut void Run() {
         var t = Tokens[Pos];
         Advance();
         Error(in t, "bad");
@@ -172,7 +361,7 @@ class Parser {
 }
 
 void Main(string[] args) {
-    var p = new Parser();
+    mut var p = new Parser();
     p.Tokens.Add(new Token { Kind = 1 });
     p.Tokens.Add(new Token { Kind = 2 });
     p.Run();
@@ -289,7 +478,7 @@ A `switch` binding only borrows the payload of a `Result` (guide section [6.2](.
 A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case. Replacing that member, or the value that holds it, ends the variable; changing a field inside the borrowed object does not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`{ A: var a } q`, then `q.A = ...`) ends `a` like a write through the tested variable.
 
 ```nz fragment error="can no longer be used"
-var t = (1, new List<int>());
+mut var t = (1, new List<int>());
 if (t is (_, var a)) {
     t.Item2 = new List<int>();
     Console.WriteLine($"{a.Count}");
@@ -376,7 +565,7 @@ void Bump(ref Counter c) {
 }
 
 void Main(string[] args) {
-    var c = new Counter();
+    mut var c = new Counter();
     Show(in c);
     Bump(ref c);
     Show(in c);
@@ -426,7 +615,7 @@ void Two(ref Box a, in Box b) {
 }
 
 void Main(string[] args) {
-    Box x = new Box();
+    mut Box x = new Box();
     Two(ref x, in x);
 }
 ```
@@ -443,7 +632,7 @@ package main;
 import std.collections.List;
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Add(1);
     foreach (int v in l) {
         l.Add(v);
@@ -510,7 +699,7 @@ class Counter {
 }
 
 void Main(string[] args) {
-    Counter c = new Counter();
+    mut Counter c = new Counter();
     int f(ref Counter d) {
         return d.Count + c.Count;
     }
@@ -591,9 +780,9 @@ int Twice(Func<int> next) {
 }
 
 void Main(string[] args) {
-    int calls = 0;
+    mut int calls = 0;
     int r = Twice(() => { calls += 1; return calls; });
-    List<int> seen = [];
+    mut List<int> seen = [];
     Action note = () => seen.Add(calls);
     note();
     note();
@@ -609,13 +798,13 @@ package main;
 class Total {
     public int Sum = 0;
 
-    public void Run(Func<int> f) {
+    public mut void Run(Func<int> f) {
         Sum = Sum + f();
     }
 }
 
 void Main(string[] args) {
-    Total t = new Total();
+    mut Total t = new Total();
     t.Run(() => t.Sum);
 }
 ~~~
@@ -643,7 +832,7 @@ A variable that holds a lambda cannot outlive a variable the lambda captures; th
 package main;
 
 void Main(string[] args) {
-    Func<int> f = () => 0;
+    mut Func<int> f = () => 0;
     {
         int k = 1;
         f = () => k;
@@ -684,7 +873,7 @@ import std.collections.List;
 import std.io.Console;
 
 List<Func<int>> MakeAll() {
-    List<Func<int>> all = [];
+    mut List<Func<int>> all = [];
     for (int i = 0; i < 3; i++) {
         int copy = i;
         all.Add(() => copy);
@@ -714,15 +903,15 @@ class Box {
 }
 
 Func<int> Keep(int n) {
-    Box b = new Box();
+    mut Box b = new Box();
     b.N = n;
     return () => b.N * 2;
 }
 
 void Main(string[] args) {
     long before = Diag.LiveObjects();
-    Func<int> f = Keep(21);
-    Func<int> g = f;
+    mut Func<int> f = Keep(21);
+    mut Func<int> g = f;
     Console.WriteLine($"{f()} {g()} {Diag.LiveObjects() - before}");
     f = () => 0;
     Console.WriteLine($"{Diag.LiveObjects() - before}");
@@ -741,7 +930,7 @@ package main;
 import std.collections.List;
 
 void Main(string[] args) {
-    List<Func<int>> all = [];
+    mut List<Func<int>> all = [];
     for (int i = 0; i < 3; i++) {
         all.Add(() => i);
     }
@@ -758,8 +947,8 @@ package main;
 import std.collections.List;
 
 void Main(string[] args) {
-    int total = 0;
-    List<Func<int>> all = [];
+    mut int total = 0;
+    mut List<Func<int>> all = [];
     all.Add(() => { total = total + 1; return total; });
 }
 ```
@@ -771,7 +960,7 @@ package main;
 
 import std.collections.List;
 
-void Remember(ref int n, List<Func<int>> all) {
+void Remember(ref int n, mut List<Func<int>> all) {
     all.Add(() => n);
 }
 
@@ -811,11 +1000,11 @@ long Live(long start) {
 
 void Main(string[] args) {
     long start = Diag.LiveObjects();
-    Box keep = new Box();
+    mut Box keep = new Box();
     {
         Box a = new Box();
         defer Console.WriteLine($"in the defer: {Live(start)}");
-        Box b = new Box();
+        mut Box b = new Box();
         b.N = 1;
         Console.WriteLine($"before the block ends: {Live(start)}");
     }
@@ -860,7 +1049,7 @@ class Node {
 }
 
 void Main(string[] args) {
-    var n = new Node();
+    mut var n = new Node();
     n.Next = new Node();
     Console.WriteLine("built");
     // Freed in this order: n, n.First, n.Next, n.Next.First, n.Next.Last, n.Last.
@@ -948,7 +1137,7 @@ void Main(string[] args) {
 
 ## Strings
 
-A `string` is an immutable value that is copied freely: assigning it, passing it by value, returning it, and storing it in a field, an element or a tuple make a copy, and every copy stays usable. A struct or tuple whose only members that hold something are strings is copied freely too. Nothing about strings is ever refused by the borrow rules.
+A `string` is an immutable value that is copied freely: assigning it, passing it by value, returning it, and storing it in a field, an element or a tuple make a copy, and every copy stays usable. A tuple whose only members that hold something are strings is copied freely too. A struct or union that holds a string moves, and its copy is written `.Clone()` ([Copies and `Clone()`](#copies-and-clone)); a string itself is never refused by the borrow rules.
 
 Underneath, a computed string (made by `+`, an interpolation or a library call) is one block: a reference count followed by the bytes. Every holder (a variable, a field, an element, a by-value parameter, a temporary of a statement) keeps one count, and the last one to go frees the block, at the same points where owned values are dropped. A string literal is static and is never counted or freed. `a + b + c` makes one string, with one allocation. `NZ_ALLOC_REPORT=1` prints the computed strings still alive at exit on a second line, `nz: live strings = M`, and `Diag.LiveStrings()` returns that count while the program runs. Strings reached from an `Arc<T>` payload are counted with atomic operations, so they may be released on any thread. (They are marked when the `Arc` is made, which is enough because an `Arc` payload cannot change; when `Mutex<T>` is added, every string stored into a place reachable from another thread will have to be marked at the store.)
 
@@ -996,12 +1185,12 @@ void Swap<T>(ref T a, ref T b) {
 }
 
 void Main(string[] args) {
-    int x = 1;
-    int y = 2;
+    mut int x = 1;
+    mut int y = 2;
     Swap(ref x, ref y);
-    Box p = new Box();
+    mut Box p = new Box();
     p.N = 10;
-    Box q = new Box();
+    mut Box q = new Box();
     q.N = 20;
     Swap(ref p, ref q);
     Console.WriteLine($"{x} {y} {p.N} {q.N}");
@@ -1020,7 +1209,7 @@ T First<T>(ref List<T> xs) {
 }
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Add(1);
     int n = First(ref l);
 }
@@ -1070,7 +1259,7 @@ class Counter {
 
 class Loud : Counter {
     override int Peek() { return N; }
-    override void Bump() { N++; }
+    override mut void Bump() { N++; }
 }
 
 void Show(in Counter a) {
@@ -1154,8 +1343,8 @@ void Bump(in Shared<Counter> c) {
 }
 
 void Main(string[] args) {
-    var a = new Shared<Counter>(new Counter());
-    var b = a;
+    mut var a = new Shared<Counter>(new Counter());
+    mut var b = a;
     Bump(in a);
     Bump(in b);
     Console.WriteLine($"{a.N} {Shared.StrongCount(a)}");
@@ -1185,13 +1374,13 @@ import std.collections.List;
 import std.memory.Shared;
 
 void Main(string[] args) {
-    var l = new List<int>();
+    mut var l = new List<int>();
     l.Add(1);
     l.Add(2);
     l.Add(3);
     var a = new Shared<List<int>>(l);
     var b = a;
-    int sum = 0;
+    mut int sum = 0;
     foreach (var x in a) {
         sum += x;
     }
@@ -1213,7 +1402,7 @@ class Group {
 }
 
 void Main(string[] args) {
-    var l = new List<Group>();
+    mut var l = new List<Group>();
     l.Add(new Group());
     l.Add(new Group());
     var groups = new Shared<List<Group>>(l);
@@ -1238,7 +1427,7 @@ class Item {
 }
 
 void Main(string[] args) {
-    var l = new List<Item>();
+    mut var l = new List<Item>();
     l.Add(new Item());
     var items = new Arc<List<Item>>(l);
     foreach (var it in items) {
@@ -1265,7 +1454,7 @@ class Config {
 }
 
 void Main(string[] args) {
-    Config c = new Config();
+    mut Config c = new Config();
     c.Name = "api";
     c.Port = 8080;
     var cfg = new Arc<Config>(c);
@@ -1389,7 +1578,7 @@ import std.collections.List;
 void Put(this ref List<int> xs, in List<int> ys) { }
 
 void Main(string[] args) {
-    List<int> l = new List<int>();
+    mut List<int> l = new List<int>();
     l.Put(in l);
 }
 ```
@@ -1411,7 +1600,7 @@ class Bag {
 }
 
 void Main(string[] args) {
-    var b = new Bag();
+    mut var b = new Bag();
     var i = new Item();
     b.Held = i;
     var j = i;

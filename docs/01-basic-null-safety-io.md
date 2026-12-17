@@ -57,7 +57,7 @@ int n = count!;
 Operators on an optional number, `char`, `bool` or enum are **lifted**. An arithmetic, bitwise, shift or unary operator gives `null` when an operand is `null`, otherwise the plain operator's result as an optional (`int? + int` is an `int?`, `byte? + byte` an `int?`); the operation runs only when every operand has a value, with the plain operator's promotion and checked arithmetic. `<`, `>`, `<=` and `>=` give a `bool`: `false` when an operand is `null` (so `a <= b` is `false` when both are `null`, while `a == b` is `true`). On `bool?`, `&` and `|` follow a three-valued table: `false & null` is `false`, `true | null` is `true`, and the other combinations with `null` give `null`; `&&` and `||` take only `bool`. Compound assignment and `++`/`--` lift too (`a += 1` leaves a `null` `a` as it is). A `string?` is not lifted, but `+` with a string operand is concatenation: a null operand counts as `""`, so `s + "x"` on a null `s` is `"x"` (a `string`, never null), and `s += "x"` on a null `string?` stores `"x"`. An object is not lifted: check it first.
 
 ```nz fragment output="6 [] True False [] False\n"
-int? a = 5;
+mut int? a = 5;
 int? none = null;
 bool? unknown = null;
 a += 1;
@@ -75,7 +75,7 @@ Console.WriteLine(r);
 `a?[i]` reads an element of an array, a `List<T>`, a `string` or a span that may be null: it is `null` when `a` is, and then the index is not evaluated; otherwise it is the element, as an optional (`int?`, `char?`, `string?`). An array reached through `?.` works the same way (`box?.Items?[0]`).
 
 ```nz fragment output="none\n2 3\n"
-List<int>? l = null;
+mut List<int>? l = null;
 int? first = l?[0];
 Console.WriteLine(first == null ? "none" : "some");
 l = [2, 3];
@@ -119,9 +119,9 @@ void Main(string[] args) {
     using (var a = new Log("a")) {
         Console.WriteLine("in the block");
     }
-    var b = new Log("b");
+    mut var b = new Log("b");
     b = new Log("c");
-    var logs = new List<Log>();
+    mut var logs = new List<Log>();
     Keep(ref logs, new Log("d"));
     {
         using var e = new Log("e");

@@ -160,7 +160,7 @@ Console.WriteLine($"{1m / 3m} {2m / 3m} {10m / 4m} {1.00m / 1m} {-10.5m % 3m}");
 **Overflow always throws.** A result outside the range throws `OverflowException`, also inside `unchecked`: `decimal` has no form that wraps. A division or remainder by zero throws `DivideByZeroException`. Both can be caught.
 
 ```nz fragment output="Value was either too large or too small for a Decimal.\nAttempted to divide by zero.\n"
-decimal big = decimal.MaxValue;
+mut decimal big = decimal.MaxValue;
 decimal zero = 0m;
 try {
     big = big + 1;
@@ -462,7 +462,7 @@ type Ids = List<Id>;
 type Pair<T> = (T, T);
 
 void Main(string[] args) {
-    Ids xs = new List<int>();
+    mut Ids xs = new List<int>();
     xs.Add(7);
     Pair<int> p = (1, 2);
     Console.WriteLine($"{xs[0]} {p.Item1 + p.Item2}");
@@ -577,7 +577,7 @@ A shift promotes only its left operand, and its count must widen to `int`: `ulon
 A `char` widens to `int`, `uint`, `long`, `ulong`, `nint`, `nuint`, `float` and `double` (not to `ushort`: a `char` reaches `\u{10FFFF}`), and an operator reads it as an `int`: `'A' + 1` is `66`, `c < 'B'` compares code points, `'A' == 65` holds, and `c++` moves to the next Unicode scalar value (it aborts past `\u{10FFFF}` or into the surrogates). A `char` is not an integer: `char c = 65;` and `c = c + 1` are errors (`c + 1` is an `int`); write `(char)65`. A compound assignment with a `char` value converts back: `c += 'b'`, `c -= (char)2`, `c |= ' '`, `c <<= 1` and the others run in `int` and store a `char`. The value must be a `char` (a shift takes an integer count), so `c += 1` is an error: write `c += (char)1` or `c++`. The result is checked like `c++`: past `\u{10FFFF}` or into the surrogates it aborts, inside `unchecked` too.
 
 ```nz fragment output="66 130 True True 65 65 B C\n"
-char c = 'A';
+mut char c = 'A';
 var i = c + 1;
 var j = c + c;
 bool lt = c < 'B';
@@ -664,15 +664,15 @@ void Main(string[] args) {
 One rule of reading casts: `(Name)(x)` is a call of `Name`, not a cast, so write a cast of a parenthesised value to a class or enum with a variable or `checked(...)`/`unchecked(...)`. A cast binds tighter than `switch`: `(int)b switch { ... }` casts `b` first (the order of precedence is in section [1.5](01-basic-operators-control-flow.md#15-operators)). A cast to a generic type (`(List<int>)x`) is not supported.
 
 ```nz fragment output="8 16 15 -4 15 5 False False 1099511627776\n"
-int a = 12; a &= 10;
-int b = 1; b <<= 4;
-int c = -16; c >>>= 28;
-int d = -16; d >>= 2;
-int e = 6; e |= 9;
-int f = 6; f ^= 3;
-bool t = true; t &= false;
-bool u = false; u |= true; u ^= true;
-long l = 1; l <<= 40;
+mut int a = 12; a &= 10;
+mut int b = 1; b <<= 4;
+mut int c = -16; c >>>= 28;
+mut int d = -16; d >>= 2;
+mut int e = 6; e |= 9;
+mut int f = 6; f ^= 3;
+mut bool t = true; t &= false;
+mut bool u = false; u |= true; u ^= true;
+mut long l = 1; l <<= 40;
 Console.WriteLine($"{a} {b} {c} {d} {e} {f} {t} {u} {l}");
 ```
 
@@ -685,13 +685,20 @@ x <<= 1L;
 
 ### Variables
 
-Every non-optional variable **must be given an initial value**, so it can never hold `null`.
+Every non-optional variable **must be given an initial value**, so it can never hold `null`. A variable keeps that value unless it is declared `mut`, which lets the program assign it again or change what it holds:
 
 ```nz fragment
-var count = 0;
+mut var count = 0;
 count += 1;
 string name = "NZ";
 int? maybe;
+```
+
+Assigning a variable without `mut` is refused; the rules for parameters, fields, methods and statics are in [Ownership: Changing a value](+/Ownership.md#changing-a-value-mut):
+
+```nz fragment error="cannot assign twice to `name`, which is not `mut`"
+string name = "NZ";
+name = "nz";
 ```
 
 Without an initial value, a non-optional variable is rejected:

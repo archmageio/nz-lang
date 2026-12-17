@@ -82,7 +82,7 @@ Result<int, string> Parse(string s) {
 }
 
 void Main(string[] args) {
-    var inputs = new List<string>();
+    mut var inputs = new List<string>();
     inputs.Add("one");
     inputs.Add("two");
     foreach (var s in inputs) {
