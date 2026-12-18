@@ -50,6 +50,28 @@ The report goes to stdout; the exit code is 0 when every test passes, and 1 when
 
 Limits: no filter by test name, no time limit per test (a test that does not stop hangs `nzc test`), no parallel test runs, and the temporary folder is left behind when `nzc` is killed.
 
+## `nzc fmt`
+
+`nzc fmt` writes NZ code in its one official format. The format has no options: all NZ code formatted with it looks the same.
+
+```text
+nzc fmt app.nz src/      rewrite each file in place, and each .nz file under a folder; print the names of the files it changed
+nzc fmt --check src/     write nothing; list the files that would change, and exit with 1 when there is one
+nzc fmt -                read standard input and write the result to standard output (for editors)
+```
+
+The format in short:
+
+- 4 spaces of indentation per level. `{` at the end of the line of what it opens; `} else {`, `} catch`, `} finally` and `} while (...);` on one line.
+- One statement per line. A block that holds one statement may stay on one line (`{ return x; }`, `{ get; set; }`, `{ }`); a block that holds two or more statements or members, or that the file wrote over several lines, is written over several lines.
+- `case` and `default` one level inside the braces of a `switch`, and the statements of a section one level deeper. A label that `goto` jumps to stands on its own line, one level to the left; the label of a loop stays on the loop's line (`outer: for (...)`).
+- One space on each side of a binary operator, an assignment, `=>` and the `?` and `:` of a conditional; none after a prefix operator (`-x`, `!ok`) or before a postfix one (`i++`, `x?`), none inside `( )` and `[ ]`, one after a comma.
+- Blank lines are kept, at most one in a row, and never right after `{` or right before `}`. Other line breaks inside a statement stay where the file had them; a continued line is indented one level more than the line its statement started on.
+- A line longer than 100 characters is broken: before each operator of a chain of one operator (`a && b && c`) or of a conditional (`c ? a : b`), or inside the brackets of a call, a parameter list, a collection or an initializer, one element per line, the closing bracket on a line of its own. A line with no such place stays long.
+- Comments stay where they are: a comment after code stays after it, with the spaces before it, so a column of comments stays a column; a comment on a line of its own stays on its own line, indented like the code that follows it. Literals are kept byte for byte, so the text of a string (verbatim, raw or interpolated) never changes, and so is a `#!` first line.
+
+`nzc fmt` changes only the space between tokens. Before it writes a file, it parses the result again; when that does not give the same tokens and the same syntax tree, it writes nothing and reports an internal error. A file that does not parse is left as it is, its error is printed, and the exit status is 1.
+
 ## Version and target
 
 `nzc --version` (or `-V`) prints `nzc <version> (<commit hash> <build date>)` and exits 0. The hash and the date are the ones given when `nzc` is built, and `unknown` when none was given. While NZ is in development the version is a development version `0.0.x-dev`, marked on the main branch without a git tag; the versions and what each contains are listed in the compiler's `CHANGELOG.md`. There is no release pipeline.
