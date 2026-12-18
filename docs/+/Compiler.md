@@ -234,7 +234,7 @@ The name may be left out, `[Import("env")]`, and is then the function's own name
 `build`, `run` and `test` compile the C in units, not as one file:
 
 - **the runtime unit**: the larger functions of the runtime and the state it keeps, compiled once for each target and set of flags and then taken from the cache. A program unit sees only their declarations, so it does not compile them again. The small functions (checked arithmetic, reference counts, the list macros) stay inline in every unit.
-- **the program's units**: with TCC one unit per source file whose functions the program holds, with clang one per package (each clang unit reads the shared declarations again, which costs more than TCC's whole compile), and a main unit for the rest (drop glue, class and interface tables, the statics, the C `main`). A program whose functions all come from one file (with TCC) or one package (with clang) is one unit. A release build has no `#line` directives to tell the files apart, so its program is one unit too. A program built with `--no-runtime` is one C file with its runtime in it, as before.
+- **the program's units**: with TCC one unit per source file whose functions the program holds, with clang one per package (each clang unit reads the shared declarations again, which costs more than TCC's whole compile), and a main unit for the rest (drop glue, class and interface tables, the statics, the C `main`). A program whose functions all come from one file (with TCC) or one package (with clang) is one unit. A release build without `-g` has no `#line` directives to tell the files apart, so its program is one unit too. A program built with `--no-runtime` is one C file with its runtime in it, as before.
 
 The units compile in parallel: `-j n` compiles `n` at once (1 to 64), else `NZ_JOBS`, else one per processor. Each object is kept in a cache under a hash of everything that decides its bytes: the unit's C text, the C compiler (its path, size, modification time and inode), every compiler argument, the target, the files of the runtime folder and the version of `nzc`. A unit that did not change is not compiled again, so a second build of an unchanged program only links, and an edit of one file compiles that file's unit (with clang, its package's unit). The first build after the cache is emptied, or with new flags, also compiles the runtime unit: about half a second with `clang -O0`, two to three seconds at `-O2`, a few tens of milliseconds with TCC. An object is written under a name of its own and then renamed into place, so a reader never sees half an object, and when two builds compile the same unit at once, the last one in place is a whole object of the same C.
 
@@ -242,7 +242,7 @@ The cache is the folder `NZ_CACHE_DIR` when set, else `$XDG_CACHE_HOME/nzc`, els
 
 **TCC for debug builds.** A debug build for this machine (`build`, `run` and `test` without `--release`, `--sanitize` or `--target`) uses TCC, the Tiny C Compiler, when one is found: `NZ_TCC`, else `tcc` on the PATH (an empty `NZ_TCC` turns it off). TCC compiles C many times faster than `clang`, so the edit-run loop is short. TCC is optional: it is not bundled, and without it a debug build uses `clang` as before (on a terminal, a one-line note says so). TCC is used on x86_64 Linux. A unit TCC cannot compile is compiled with `clang` instead, with a note (`nzc: note: TCC could not compile ...`), and the next build of that unit goes to `clang` at once. Objects that TCC made are linked by TCC.
 
-`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build. `--cc clang` or `--cc tcc` picks the compiler of one build; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. The debug information TCC writes is weaker than `clang`'s: for a session in a debugger, build with `--cc clang`. Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
+`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build. `--cc clang` or `--cc tcc` picks the compiler of one build; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. TCC 0.9.28 and later write the same kind of debug information as `clang` (DWARF), with less in it: a local variable has its name, type and place but not the line of its declaration (see "Debugging"). Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
 
 ## `--leaks` and `--sanitize`
 
@@ -280,6 +280,69 @@ A column counts Unicode characters from the start of the line, as the text repor
 **The marker for a gap.** A refusal that says the compiler does not build something yet is told apart from a rule of the language by its words: a message that contains `not supported yet` (checker: `not supported yet: ...` or `... is not supported yet`) or `not yet supported` (code generator: `codegen: ... is not yet supported`) has `"kind": "not_supported_yet"`; every other diagnostic is a `"rule"`. A rule is fixed by changing the program; a gap may be closed by a later version, and its message says what to write instead where there is a way. The words are the contract: a new refusal of this kind must contain one of the two phrases, and one function of the compiler reads them. The code generator reports a refusal as a message without a place: `NZ9001` is `codegen: ... is not yet supported`, `NZ9002` any other code generator message (a compiler bug); neither has a span, because code generation does not keep the source place of what it refuses.
 
 **`nzc explain NZ1234`** prints a code's row of the table (severity, title, message pattern with `...` for the parts that vary, and whether it is a rule or a gap) and, for a code that has one, the meaning, a minimal wrong program and the fix. The explanations are written only where they are real: the test suite checks that each wrong program gets exactly that code and each fix has no error, so a text cannot drift from the compiler. A code without one says so and prints the row. A retired or unknown code exits with status 1 and a message; `NZ1003`, `nz1003` and `1003` are the same code.
+
+## Debugging
+
+A debug build (`nzc build`, `nzc run` and `nzc test` without `--release`) carries the `.nz` file and line of every statement in its debug information, so gdb and lldb show NZ source: a breakpoint takes a `.nz` file and line, stepping goes from NZ line to NZ line, and a backtrace names the `.nz` file and line of each frame. This holds with TCC and with `clang`. Each file is named by its absolute path, so the debugger finds the source from any folder, and an object taken from the build cache names the file it was compiled from. A file of the standard library is named `<builtin>/std/...`, which a debugger cannot open: it shows the line number without the text.
+
+```nz output="7\n"
+package main;
+import std.io.Console;
+
+int Add(int a, int b) {
+    int total = a + b;
+    return total;
+}
+
+void Main(string[] args) {
+    int count = 3;
+    Console.WriteLine(Add(count, 4));
+}
+```
+
+Saved as `main.nz` and built with `nzc build main.nz`, the program is `./main`. With gdb:
+
+```sh
+gdb ./main
+(gdb) break main.nz:6
+(gdb) run
+(gdb) print n_total
+(gdb) bt
+(gdb) info locals
+(gdb) next
+```
+
+With lldb:
+
+```sh
+lldb ./main
+(lldb) breakpoint set --file main.nz --line 6
+(lldb) run
+(lldb) frame variable n_total
+(lldb) bt
+(lldb) next
+```
+
+**Names in the debugger.** The compiled program keeps the names of the program with a prefix, so they never meet a name of the runtime or of a system header:
+
+| In NZ | In the debugger |
+|---|---|
+| a local or a parameter `count` | `n_count` |
+| a field `Value` | `m_Value` |
+| `this` in a method | `self` |
+| a top-level function `Add` of package `main` | `f_2_4main3Add`: the number of parts of the path `main.Add`, then each part after its length |
+| a method `Bump` of class `Counter` of package `main` | `M15_2_4main7Counter_1_4Bump`: the length of the class's key `2_4main7Counter`, the key, then the method's key |
+| the function that makes a `Counter` and runs its field initializers | `N_2_4main7Counter` |
+
+Every other name in a frame (`tmp_1`, `b_1`, `b_exit_1` and the like) is the compiler's: `tmp_1` holds the value of an expression. In gdb, `rbreak 3Add$` sets a breakpoint on every function whose name ends with the key of `Add`.
+
+**Where a program stops on a failure.** An overflow, a division by zero or another failed check that nothing catches ends in `nz_panic`; an exception nobody catches ends in `nz_stop_object` (an exception of the program) or `nz_stop_uncaught` (one of the standard library). A breakpoint on them (`break nz_panic`; in lldb `breakpoint set --name nz_panic`) stops the program before it prints its message and exits, and `bt` there shows the `.nz` line that failed. Every one of them ends the program with `exit`, so `break exit` stops at any end of the program (an NZ Bare program ends through its own system call instead). The message itself names no `.nz` line, so it stays the same in a debug and a release build.
+
+**Release builds.** `--release` builds without debug information. `--release -g` (for `build`, `run` and `test`) optimises as `--release` and adds the debug information and the `.nz` lines. With the lines the program is compiled in one unit per package, as a debug build with `clang` is, so a function is not inlined into another package. An optimised program may skip lines, run them in another order, and keep a local in no place the debugger can read. `-g` without `--release` changes nothing, as a debug build has it already; it does not go with `--emit-c-part`, which compiles nothing. Builds with and without debug information never share an object of the build cache.
+
+**TCC.** A debug build with TCC 0.9.28 or later has the `.nz` lines, the functions and the locals, in DWARF. An older TCC writes stabs instead, which gdb reads and lldb does not. A local has no line of its declaration, and at the start of each function TCC records an empty entry with the last line it read before, which a debugger may show once on entry. For the most detail, build with `--cc clang`.
+
+**What a debug build does not show.** The values of NZ types show as their compiled form: a `string` or a `List<T>` is a structure with its length and its bytes or items, a class is a pointer, and an optional of a struct or an enum is a structure of a flag `has` and the `value`. Code the compiler adds, as the drops at the end of a block, is shown on the line of the last statement before it.
 
 ## Always up-to-date documentation
 
