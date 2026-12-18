@@ -39,7 +39,27 @@ A lambda, a function or a method named as a value, or `null` for an optional `Op
 
 A delegate value is a function value, so it follows the rules of [Lambdas borrow or copy what they capture](+/Ownership.md#lambdas-borrow-or-copy-what-they-capture): a copy shares what the function captured, a lambda that is kept holds copies of what it captures and owns the objects it captures, and an owned argument is lent to the function.
 
-Not supported yet: a generic delegate (`delegate T Op<T>(T x);`), a parameter with `in`, `ref` or `out`, a default value or `params`, and a delegate declared inside a type.
+A delegate may have type parameters. Each instance, such as `Map<int>` or `Map<string>`, is a function type of its own, and a generic function can take one:
+
+```nz output="8 hi! 10\n"
+package main;
+
+import std.io.Console;
+
+delegate T Map<T>(T x);
+
+T Apply<T>(Map<T> f, T x) => f(x);
+
+void Main(string[] args) {
+    Map<int> twice = x => x * 2;
+    Map<string> shout = s => s + "!";
+    Console.WriteLine($"{twice(4)} {shout("hi")} {Apply(twice, 5)}");
+}
+```
+
+`Map<int>` does not convert to `Map<long>`, as two delegates do not convert to each other. Each type parameter of a delegate must appear in its parameters or its result.
+
+Not supported yet: a parameter with `in`, `ref` or `out` (a function value has no parameter modes: it takes each argument by value and lends an owned one by itself), a default value or `params`, a constraint (`where`) on a type parameter of a delegate, and a delegate declared inside a type.
 
 ### Events
 
@@ -92,6 +112,8 @@ void Main(string[] args) {
 }
 ```
 
+A raise is a statement of its own, `OnSaved(version);`, or the whole body of a method, a local function or a lambda that returns nothing: `void Fire() => OnSaved(1);` and `Action fire = () => OnSaved(1);` both raise the event.
+
 A raise reads each argument once, before the first handler runs. An owned argument, such as a class object, is lent to every handler, and the caller keeps it.
 
 **Ownership.** An event is a list that its object owns, and a handler is a kept function value: it holds copies of what it captures, and owns the objects it captures. Such an object is dropped once, when its handler is removed with `-=` and no copy of the handler is left, or when the object that holds the event is dropped. Nothing is collected in the background.
@@ -125,7 +147,35 @@ void Main(string[] args) {
 
 A handler cannot change what it captures (it would change its own copy), and it cannot borrow the object that raises it. To let a handler reach shared state, capture a `Shared<T>`. A handler that throws ends the raise: the exception leaves the raising statement, and the handlers after it are not called.
 
-Not supported yet: `add` and `remove` accessors, a static event, an event in an interface, and a virtual or abstract event.
+**Static events.** A `static event` belongs to its class, not to an object: one list of handlers for the whole program, empty when the program starts and dropped when it ends. It is a mutable static, so adding a handler, removing one and raising the event happen inside `unsafe`, as every use of a mutable static does. A raise of a static event reads the handlers one at a time, so a handler that adds or removes handlers does not stop the program; the raise goes on over the list as it is then: a handler added during the raise runs in it, and a handler that removes itself makes the next one be skipped. A static event is raised through its class (`Changed(...)` or `Settings.Changed(...)`), never through an object.
+
+```nz output="changed 1\nchanged 2\n"
+package main;
+
+import std.io.Console;
+
+class Settings {
+    public static event Action<int> Changed;
+
+    public static void Set(int value) {
+        unsafe {
+            Changed(value);
+        }
+    }
+}
+
+void Main(string[] args) {
+    unsafe {
+        Settings.Changed += v => Console.WriteLine($"changed {v}");
+    }
+    Settings.Set(1);
+    Settings.Set(2);
+}
+```
+
+A static event in a generic class is not supported yet, as no static member of a generic type is.
+
+Not supported yet: `add` and `remove` accessors, an event in an interface, and a virtual or abstract event.
 
 ## 3.2 Main function
 
