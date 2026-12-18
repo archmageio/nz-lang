@@ -294,7 +294,9 @@ Besides what is listed above, a program built with `--no-runtime` has unions, th
 
 **NZ Bare** is a program for Linux with no C library at all. `nzc build --target linux-bare app.nz` builds one for x86_64 (`--target linux-bare-arm` for aarch64), and `nzc run --target linux-bare app.nz` runs it on an x86_64 Linux machine. The target implies `--no-runtime`. The result is a static executable with no dynamic section: `nzc` supplies its `_start`, which calls `Main` and ends the process with its status, the system calls, made directly with no C library, and the failure path, which writes `nz: <message>` to standard error. `[Export("nz_panic")]` replaces that failure path as above, and `NativeMemory` takes its memory from `mmap`, a mapping per block.
 
-The package `std.bare` gives the system calls to every program built with `--no-runtime` on Linux x86_64 and aarch64 (elsewhere a call stops the program):
+NZ Bare links no library at all, so `nzc check` and `nzc build` with `--target linux-bare` refuse an `import c` line and a `[Link]` function of the program; write such a function in NZ over `std.bare`.
+
+The package `std.bare` gives the system calls to every program built with `--no-runtime` for Linux on x86_64 and aarch64. For any other target (`windows`, `macos`, `wasi`, `browser`) a call of one of its functions is refused when the program is checked:
 
 | Function | What it does |
 |---|---|
