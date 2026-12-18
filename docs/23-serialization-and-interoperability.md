@@ -284,6 +284,79 @@ int Main() {
 
 `nzc run --no-runtime hello.nz` prints the line and exits with status 3.
 
+### Programs without the runtime (NZ Bare)
+
+Besides what is listed above, a program built with `--no-runtime` has unions, the interfaces of `std.core` and exceptions:
+
+- **Unions** whose cases need nothing of the runtime work, with `switch`, `is` and patterns, and so does `Result<T, E>` of such types. A union is a tag and its case, stored in place. A case that needs the runtime (a class) is refused at the union.
+- **`IDisposable`, `IComparable<T>`, `ICloneable<T>`, `IEquatable<T>` and `IFormattable`** are there. A struct implements them, and a call through a type parameter (`where T : IComparable<T>`) is a direct call. An interface value holds a class, so it stays refused. A struct with `Dispose` is dropped as with the runtime; the one difference is that a struct released while a `Dispose` runs runs its own `Dispose` at once, not after the outer one.
+- **Exceptions are structs of plain data**: a struct that owns nothing and has no `Dispose`. `throw`, `catch (T e)`, `when`, `catch { }`, `throw;` and `finally` work as with the runtime. The exception is copied into the frame of the `try` that takes it, so nothing is allocated. One that nothing catches stops the program at once with ``nz: uncaught exception `T` ``, through the failure path. A class cannot be thrown (it needs the runtime), and anything else is refused with ``cannot throw `int`: without the runtime an exception is a struct of plain data``. A run-time check (an overflow, an index, a `switch` that matches nothing) is not an exception here: it always stops the program, and `catch { }` does not take it.
+
+**NZ Bare** is a program for Linux with no C library at all. `nzc build --target linux-bare app.nz` builds one for x86_64 (`--target linux-bare-arm` for aarch64), and `nzc run --target linux-bare app.nz` runs it on an x86_64 Linux machine. The target implies `--no-runtime`. The result is a static executable with no dynamic section: `nzc` supplies its `_start`, which calls `Main` and ends the process with its status, the system calls, made directly with no C library, and the failure path, which writes `nz: <message>` to standard error. `[Export("nz_panic")]` replaces that failure path as above, and `NativeMemory` takes its memory from `mmap`, a mapping per block.
+
+The package `std.bare` gives the system calls to every program built with `--no-runtime` on Linux x86_64 and aarch64:
+
+| Function | What it does |
+|---|---|
+| `Write(int fd, byte* data, nint length)` | writes to a file descriptor (`write`); the bytes written, or a negative error number |
+| `Read(int fd, byte* data, nint length)` | reads from a file descriptor (`read`); 0 at the end |
+| `Exit(int status)` | ends the process at once (`exit_group`); nothing is dropped |
+| `Map(nint length)` | new memory, readable, writable and zeroed (`mmap`), or null |
+| `Unmap(byte* address, nint length)` | gives back what `Map` gave (`munmap`) |
+| `TextLength(byte* text)` | the bytes of `text` before its first zero byte |
+| `Print(byte* text)` | writes `text`, up to its first zero byte, to standard output |
+
+The functions with a pointer in their signature are `unsafe`. A hello world:
+
+```text
+package main;
+
+import std.bare.Print;
+
+int Main() {
+    unsafe {
+        Print("Hello from NZ Bare\n"u8);
+    }
+    return 0;
+}
+```
+
+`nzc build --target linux-bare hello.nz -o hello` writes an executable of 17 624 bytes, and one of 9 136 bytes with `--release`. Memory for a program of its own comes from `Map`. A bump allocator takes one mapping and hands out its bytes from the start:
+
+```text
+package main;
+
+import std.bare.{Map, Unmap};
+
+unsafe struct Bump {
+    public byte* Base;
+    public nint Size;
+    public nint Used;
+}
+
+unsafe byte* Alloc(ref Bump b, nint size, nint align) {
+    nint start = (b.Used + align - 1) & ~(align - 1);
+    if (b.Base == null || start + size > b.Size) {
+        return null;
+    }
+    b.Used = start + size;
+    return b.Base + start;
+}
+
+int Main() {
+    unsafe {
+        mut Bump b = new Bump { Base = Map(4096), Size = 4096 };
+        long* numbers = (long*)Alloc(ref b, sizeof(long) * 4, 8);
+        numbers[3] = 7;
+        int result = (int)numbers[3];
+        Unmap(b.Base, b.Size);
+        return result;
+    }
+}
+```
+
+It exits with status 7.
+
 ### Not supported yet
 
 Each of these is refused with a message that says so: function pointers (`delegate*`), `LayoutKind.Explicit` and `[FieldOffset]`, a variable `stackalloc` length, `volatile` fields, pointers as type arguments, array elements, tuple elements or optional values, a C function with a variable argument list (C's `...`), `[LibraryImport]` (use `[Link]`), `fixed` on a `string`, `CallingConvention` and the other `Link` fields (the calling convention is always C's), and a library given as a path.
