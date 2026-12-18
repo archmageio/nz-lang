@@ -11,7 +11,7 @@ This page lists decisions that are made but **not implemented yet**. Everything 
 | Overflow | A catchable `OverflowException` | Integer overflow stops the program |
 | Strings | UTF-16 semantics | UTF-8 bytes |
 | Finalizer | `~T()` next to `IDisposable`, run at the deterministic drop | Refused |
-| Root type | `object` is the root; `==` on a class compares identity unless the class defines `operator ==` | No root type |
+| Root type | `object` is the root; `==` on a class compares identity unless the class defines `operator ==` | `object` is the top type of class objects, with no boxing: a value type never converts to it ([24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection)) |
 | `Box<T>` | Added, for recursive structs and a struct on the heap | `Box<T>` works ([15.12 Boxes](../15-memory-management.md#1512-boxes-boxt)) |
 | Statics | Constants only; mutable statics through `unsafe` | As described |
 

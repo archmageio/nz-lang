@@ -47,13 +47,177 @@ void Main(string[] args) { }
 
 ## 24.2 Reflection
 
-This section is not written yet.
+NZ names types at run time and has a top type for class objects; there is no reflection beyond that: no list of members, no reading or calling a member by its name, and no attributes read at run time.
 
-Outline:
+### `typeof` and `Type`
 
-- `typeof` and `GetType()`
-- `Type.Name`
-- Reading attributes
+`typeof(T)` gives a `Type`, the type `T` as a value. `T` is any type a declaration can name: `int`, `string`, `List<string>`, `Point?`, `int[]`, a tuple, a declared class, struct, enum or union, `object`, or a type parameter, which names the type argument of the instance. `typeof(void)` is an error.
+
+A `Type` is plain data that copies. `Name` is the type as NZ writes it without its package (`List<string>`); `FullName` adds the package of each declared type (`std.collections.List<string>`, `main.Point`); a built-in type is its keyword in both. `ToString()`, string interpolation and `+` with a string give `FullName`. `==` and `!=` tell whether two `Type`s name the same type.
+
+```nz output="List<string>\nstd.collections.List<string>\nmain.Point\nlong\nTrue\nFalse\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+struct Point {
+    public int X;
+}
+
+string Kind<T>() => typeof(T).FullName;
+
+void Main(string[] args) {
+    Type t = typeof(List<string>);
+    Console.WriteLine(t.Name);
+    Console.WriteLine(t);
+    Console.WriteLine(typeof(Point).FullName);
+    Console.WriteLine(Kind<long>());
+    Console.WriteLine(typeof(int) == typeof(int));
+    Console.WriteLine(t == typeof(List<int>));
+}
+```
+
+`typeof(T)` is not a constant, so it is not a pattern: a `switch` tests it in a `when` guard.
+
+```nz output="an int\nother Point\n"
+package main;
+
+import std.io.Console;
+
+struct Point {
+    public int X;
+}
+
+string Describe(Type t) {
+    switch (t) {
+        case var x when x == typeof(int):
+            return "an int";
+        default:
+            return "other " + t.Name;
+    }
+}
+
+void Main(string[] args) {
+    Console.WriteLine(Describe(typeof(int)));
+    Console.WriteLine(Describe(typeof(Point)));
+}
+```
+
+`x.GetType()` gives the `Type` of a value of a class, struct, enum, union or interface (unless the type declares a member of that name). For a struct, an enum or a union it is the type known where the code is written. For a class object it is the class the object was made as: a `Dog` held as an `Animal`, an interface value or an `object` says `Dog`.
+
+### `object`
+
+`object` is the top type of class objects. A variable, parameter, field or element of type `object` owns one object of any class, as a variable of an interface type does. Converting a class value to `object` moves it; `in object` lends one; `object?` may be null. An interface value converts to `object` too.
+
+A value of any other type never converts to `object`: NZ does not box values. A number, `bool`, `char`, `string`, an enum, a struct, a union, a tuple, an array, a collection or a function value is refused; to hold one in an `object`, put it in a class, such as the library's `Box<T>`.
+
+```nz fragment error="cannot convert `int` to `object`: only class objects convert to `object`, and a value is never boxed"
+object o = 5;
+```
+
+```nz fragment output="5\n"
+object o = new Box<int>(5);
+if (o is Box<int> b) {
+    Console.WriteLine(b.Value);
+}
+```
+
+Three ways take a class out of an `object`:
+
+- `o is C` tests the object's class; a class derived from `C` matches. `o is C c` lends the object as `c` where the test holds, and `o` keeps it.
+- `(C)o` moves the object out as a `C`. When it is no `C`, the cast throws `InvalidCastException` and the object is dropped.
+- `o as C` moves the object out as a `C?`: null when it is no `C` (the object is then dropped) or when `o` is null.
+
+After `(C)o` or `o as C` the variable `o` is moved, as after any move; to keep the object where it is, test it with `is`.
+
+```nz output="dog Rex\ncat 9\nRex\ncaught\n"
+package main;
+
+import std.io.Console;
+
+class Dog {
+    public string Name;
+
+    Dog(string name) {
+        Name = name;
+    }
+}
+
+class Cat {
+    public int Lives = 9;
+}
+
+string What(in object o) {
+    if (o is Dog d) {
+        return "dog " + d.Name;
+    }
+    if (o is Cat c) {
+        return $"cat {c.Lives}";
+    }
+    return "something";
+}
+
+void Main(string[] args) {
+    object a = new Dog("Rex");
+    object b = new Cat();
+    Console.WriteLine(What(in a));
+    Console.WriteLine(What(in b));
+    Dog d = (Dog)a;
+    Console.WriteLine(d.Name);
+    try {
+        Dog wrong = (Dog)b;
+    } catch (InvalidCastException e) {
+        Console.WriteLine("caught");
+    }
+}
+```
+
+An `object` has four members:
+
+- `ToString()`: the class's own `ToString()` when it has one (written, or made by `derive(Format)`), else the class's full name. String interpolation and `+` with a string use it.
+- `Equals(in object other)`: true for the same object, and for two objects of the same class that the class's own `Equals(in C other)` finds equal (written, or made by `derive(Equals)`); otherwise false.
+- `GetHashCode()`: the class's own hash (`derive(Hash)`), else a hash of the object's identity.
+- `GetType()`: the object's class.
+
+`==` and `!=` on two `object`s compare identity. `List<object>` and `Dictionary<string, object>` hold objects of any class, each owned by the collection.
+
+```nz output="Money { Cents = 5 }\nTrue\nFalse\nmain.Plain\n2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+derive(Equals, Hash, Format) class Money {
+    public long Cents;
+
+    Money(long cents) {
+        Cents = cents;
+    }
+}
+
+class Plain {
+}
+
+void Main(string[] args) {
+    object a = new Money(5);
+    object b = new Money(5);
+    Console.WriteLine(a);
+    Console.WriteLine(a.Equals(b));
+    Console.WriteLine(a == b);
+    mut var items = new List<object>();
+    items.Add(new Plain());
+    items.Add(a);
+    Console.WriteLine(items[0]);
+    Console.WriteLine(items.Count);
+}
+```
+
+What it costs: an object carries a pointer to its class only when its class needs one at run time (a class with a base or a derived class, a class that implements an interface, or a class whose values are converted to `object` somewhere in the program). A program that never converts a class to `object` pays nothing for it.
+
+`object` is not written after `:` in a class (every class converts to it) and is no constraint of a type parameter. A `Type` is made only by `typeof(T)` and `GetType()`, never by `new`. A program built with `--no-runtime` cannot use `Type` or `object`.
+
+Not supported yet: converting a type parameter to `object`; `(C)o` to a generic class (`(Box<int>)o`; use `o as Box<int>` or `is`); a cast or `as` from `object` to an interface; `(object)x` written as a cast (a class value converts to `object` without one); `?.` and `==` on a `Type?`; a `Type` as a `Dictionary` key.
 
 ## 24.3 Meta-programming
 

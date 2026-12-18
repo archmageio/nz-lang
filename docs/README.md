@@ -150,6 +150,8 @@
 - [24. Reflection and meta-programming](24-reflection-and-meta-programming.md#24-reflection-and-meta-programming)
   - [24.1 Attributes](24-reflection-and-meta-programming.md#241-attributes)
   - [24.2 Reflection](24-reflection-and-meta-programming.md#242-reflection)
+    - [`typeof` and `Type`](24-reflection-and-meta-programming.md#typeof-and-type)
+    - [`object`](24-reflection-and-meta-programming.md#object)
   - [24.3 Meta-programming](24-reflection-and-meta-programming.md#243-meta-programming)
 - [25. Ecosystem and frameworks](25-ecosystem-and-frameworks.md#25-ecosystem-and-frameworks)
 - [Appendix A. Standard library reference](appendix-a-standard-library.md#appendix-a-standard-library-reference)
