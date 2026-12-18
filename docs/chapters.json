@@ -779,9 +779,17 @@
       "number": "10",
       "title": "Package manager",
       "file": "10-package-manager.md",
-      "status": "Later",
+      "status": "Available",
       "chapter": "10",
-      "sections": []
+      "sections": [
+        {
+          "number": "10.1",
+          "title": "Packages and dependencies",
+          "anchor": "101-packages-and-dependencies",
+          "status": "Available",
+          "depth": 2
+        }
+      ]
     },
     {
       "slug": "testing-and-debugging",
