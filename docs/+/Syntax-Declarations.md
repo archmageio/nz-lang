@@ -1193,6 +1193,31 @@ void Main(string[] args) {
 
 An uppercase name gives a warning (a local function is never visible outside its block).
 
+### 10.2 `delegate`
+
+`delegate R Name(T1 a, T2 b);` at the top level of a file declares a function type. A lambda, a function or method named as a value, or `null` for `Name?`, converts to it; a value of another function type does not, even with the same parameters. A value is called as `op(a, b)` or `op.Invoke(a, b)`. See [3.1 Delegates](../03-functional-programming.md#delegates).
+
+```nz output="7\n"
+package main;
+
+import std.io.Console;
+
+delegate int Op(int a, int b);
+
+void Main(string[] args) {
+    Op add = (a, b) => a + b;
+    Console.WriteLine(add(3, 4));
+}
+```
+
+Not supported yet: a generic delegate, a parameter with `in`, `ref`, `out`, a default value or `params`, and a delegate declared inside a type.
+
+### 10.3 `event`
+
+`event D Name;` is a member of a class whose type `D` is a delegate or a function type that returns `void`. It starts empty. `x.Name += h` adds a handler, `x.Name -= h` removes the last added handler that is the same function value, and inside the class `Name(a, b);` calls every handler in order. Any other use of an event is an error. A handler is kept: it holds copies of what it captures and owns the objects it captures. See [3.1 Events](../03-functional-programming.md#events).
+
+Not supported yet: `add` and `remove` accessors, a static event, an event in an interface, and a virtual or abstract event.
+
 ---
 
 ## 11. Attributes
@@ -1687,13 +1712,11 @@ These constructs are not available in NZ:
 - `internal`
 - `file`, `protected internal`, `private protected`
 - Record equality, `ToString` and `with`
-- `delegate`
 - `partial`
 - `readonly struct` and `ref struct`
 - Method overloading
 - The `field` keyword
 - Conversion operators
-- Events
 - Chaining with `: base(...)`
 - Target-typed `new()`
 - Static constructors
@@ -1712,8 +1735,6 @@ These constructs are not available in NZ:
 - Casts between classes and `as`
 - `object`
 - Lambdas, `Func` and `Action`
-- `delegate` types
-- Events
 - Function pointers: `delegate*`
 - `[Flags]`
 - `[Obsolete]` and other predefined attributes
