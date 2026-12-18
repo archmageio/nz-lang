@@ -19,7 +19,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `r.Dispose();`, then `r` used again | the call ends `r` as a move does; `Dispose` still runs once, and a later use of `r` is a use of a moved value | call it last, or leave the scope, or `using var r = ...` ([12](#12-dispose-runs-by-itself)) |
 | a finalizer `~T()` | an error: NZ has no finalizers, and `Dispose` is the one destructor | put the cleanup in `Dispose` ([12](#12-dispose-runs-by-itself)) |
 | `static int N;` in `Box<T>` | a static member of a generic type is **not supported yet** | put it in a non-generic class ([13](#13-statics-in-generic-types)) |
-| top-level statements | not supported: every program has `void Main(string[] args)` | write `Main` ([14](#14-no-top-level-statements)) |
+| a function next to top-level statements that reads their locals | the statements are the body of `Main`; a function of the file is a package function and does not see their locals | pass the value as a parameter ([14](#14-top-level-statements-are-the-body-of-main)) |
 | `Show(a)` for an `in` parameter | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
 | `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
 | `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | a keyword is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
@@ -27,7 +27,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
-| `delegate`, `event`, `object`, `typeof`, top-level statements | planned | see [22](#22-planned-features) |
+| `delegate`, `event`, `object`, `typeof` | planned | see [22](#22-planned-features) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 | `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
 | `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
@@ -339,15 +339,35 @@ void Main(string[] args) { }
 
 Keep the static in a class that is not generic.
 
-## 14. No top-level statements
+## 14. Top-level statements are the body of `Main`
 
-Every program has a function `void Main(string[] args)`. A statement outside any function is a syntax error:
+Statements written at the top of a file are the body of the program's `Main`, with `args` for the arguments and `return n;` for the exit status. A file without a `package` line is a script that `nzc app.nz` runs (see [20.1](../20-module-system-and-visibility.md#scripts)). A function declared in the same file is still a function of the package: it does not see the locals of the statements, so a name it reads from them is an error:
 
-```nz error="a function needs a return type"
-package main;
+```nz error="`total` is a local of the top-level statements, which a function cannot see; pass it as a parameter"
+import std.io.Console;
 
-Console.WriteLine("x");
+int total = 5;
+Report();
+
+void Report() {
+    Console.WriteLine(total);
+}
 ```
+
+Pass the value as a parameter:
+
+```nz output="5\n"
+import std.io.Console;
+
+int total = 5;
+Report(total);
+
+void Report(int total) {
+    Console.WriteLine(total);
+}
+```
+
+The statements come before the type declarations of their file, only one file of a program has them, and a program with them has no written `Main`.
 
 ## 15. `ref`, `in` and `out` are written at the call
 
@@ -588,8 +608,7 @@ Use a generic, an interface, or a union of the types a value may have.
 These features are planned. Their keywords are reserved today, so using one as a name is an error (entry 17).
 
 - `delegate` and `event`;
-- `object` and `typeof`;
-- top-level statements and scripts.
+- `object` and `typeof`.
 
 `goto` was on this list and is in the language now: `goto label;`, `goto case` and `goto default` are described in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). The word `goto` still cannot be a name.
 

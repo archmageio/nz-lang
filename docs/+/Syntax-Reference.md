@@ -20,7 +20,7 @@ void Main(string[] args) {
 }
 ```
 
-- `package` and `import` declare and use packages (see [Declarations](Syntax-Declarations.md)). Top-level statements without a `Main` are not supported.
+- `package` and `import` declare and use packages (see [Declarations](Syntax-Declarations.md)). A file without a `package` line is a script, and statements at the top of a file are the body of `Main` (see [20.1](../20-module-system-and-visibility.md#top-level-statements)).
 
 ## 1.2 Comments
 
