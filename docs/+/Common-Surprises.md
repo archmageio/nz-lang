@@ -196,7 +196,7 @@ class P {
 void Main(string[] args) { }
 ~~~
 
-Write a method with a name of your own and call it where you need the text. An interpolation hole holding a class value is not supported yet either (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so interpolate what the method returns:
+Write `derive(Format)` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-derivequals-derivehash-deriveformat)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. Without either, an interpolation hole holding a class value is not supported yet (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so write a method with a name of your own and interpolate what it returns:
 
 ```nz output="P(3)\n"
 package main;
