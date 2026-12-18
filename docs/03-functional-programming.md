@@ -4,7 +4,7 @@
 
 ## 3.1 Functions are first-class and can be higher-order
 
-This section is not written yet.
+This section is not written yet, apart from delegates and events below.
 
 Outline:
 
@@ -12,6 +12,120 @@ Outline:
 - Closures
 - Delegates (`Action`, `Func`)
 - Events
+
+### Delegates
+
+A `delegate` declaration names a function type: its parameters and its result. It is written at the top level of a file.
+
+```nz output="5 6 10\n"
+package main;
+
+import std.io.Console;
+
+delegate int Op(int a, int b);
+
+int Add(int a, int b) => a + b;
+
+int Twice(Op op, int x) => op(x, x) + op.Invoke(1, 1);
+
+void Main(string[] args) {
+    Op add = Add;
+    Op mul = (a, b) => a * b;
+    Console.WriteLine($"{add(2, 3)} {mul(2, 3)} {Twice(mul, 3)}");
+}
+```
+
+A lambda, a function or a method named as a value, or `null` for an optional `Op?`, converts to a delegate. A delegate is a type of its own: a `Func<int, int, int>` value does not convert to `Op`, and neither does a value of another delegate with the same parameters. Write a lambda that calls it, `Op g = (a, b) => f(a, b);`.
+
+A delegate value is a function value, so it follows the rules of [Lambdas borrow or copy what they capture](+/Ownership.md#lambdas-borrow-or-copy-what-they-capture): a copy shares what the function captured, a lambda that is kept holds copies of what it captures and owns the objects it captures, and an owned argument is lent to the function.
+
+Not supported yet: a generic delegate (`delegate T Op<T>(T x);`), a parameter with `in`, `ref` or `out`, a default value or `params`, and a delegate declared inside a type.
+
+### Events
+
+An `event` is a member of a class that holds a list of handlers. It starts empty. Code that sees the event adds a handler with `+=` and removes one with `-=`; only the class that declares the event raises it, by calling it like a function. Raising it calls every handler in the order they were added; raising an empty event does nothing.
+
+```nz output="saved 1\nlog 1\nsaved 2\n"
+package main;
+
+import std.io.Console;
+
+delegate void Saved(int version);
+
+class Document {
+    public event Saved OnSaved;
+    int version = 0;
+
+    public mut void Save() {
+        version++;
+        OnSaved(version);
+    }
+}
+
+void Main(string[] args) {
+    mut Document doc = new Document();
+    Saved log = v => Console.WriteLine($"log {v}");
+    doc.OnSaved += v => Console.WriteLine($"saved {v}");
+    doc.OnSaved += log;
+    doc.Save();
+    doc.OnSaved -= log;
+    doc.Save();
+}
+```
+
+The type of an event is a delegate or a function type that returns `void`, such as `Action` or `Action<string>`.
+
+`-=` removes the last added handler that is the same function value: the same code with the same captured values. A copy of a function value is the same value, as `log` above. A lambda written again is a new value, so `doc.OnSaved -= v => ...` removes nothing; a function or a static method named twice is the same value. Removing a handler that is not there does nothing.
+
+Outside its class an event can only be added to and removed from: reading it, assigning it, passing it or raising it is an error.
+
+```nz error="can only be raised inside `Document`"
+package main;
+
+class Document {
+    public event Action OnSaved;
+}
+
+void Main(string[] args) {
+    Document doc = new Document();
+    doc.OnSaved();
+}
+```
+
+A raise reads each argument once, before the first handler runs. An owned argument, such as a class object, is lent to every handler, and the caller keeps it.
+
+**Ownership.** An event is a list that its object owns, and a handler is a kept function value: it holds copies of what it captures, and owns the objects it captures. Such an object is dropped once, when its handler is removed with `-=` and no copy of the handler is left, or when the object that holds the event is dropped. Nothing is collected in the background.
+
+```nz output="tick timer\nremoved\ndrop timer\n"
+package main;
+
+import std.io.Console;
+
+public class Timer : IDisposable {
+    public string Name;
+    public Timer(string name) { Name = name; }
+    public void Dispose() { Console.WriteLine("drop " + Name); }
+}
+
+class Clock {
+    public event Action OnTick;
+    public void Tick() { OnTick(); }
+}
+
+void Main(string[] args) {
+    mut Clock clock = new Clock();
+    Timer timer = new Timer("timer");
+    Action handler = () => Console.WriteLine("tick " + timer.Name);
+    clock.OnTick += handler;
+    clock.Tick();
+    clock.OnTick -= handler;
+    Console.WriteLine("removed");
+}
+```
+
+A handler cannot change what it captures (it would change its own copy), and it cannot borrow the object that raises it. To let a handler reach shared state, capture a `Shared<T>`. A handler that throws ends the raise: the exception leaves the raising statement, and the handlers after it are not called.
+
+Not supported yet: `add` and `remove` accessors, a static event, an event in an interface, and a virtual or abstract event.
 
 ## 3.2 Main function
 

@@ -70,7 +70,7 @@ Some of them are reserved and not available as features yet (`async`, `await`, `
 int checked = 1;
 ~~~
 
-A keyword is never a name. The reserved words that are not in the table above (`as`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `decimal`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
+A keyword is never a name. The reserved words that are not in the table above (`as`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `decimal`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, `delegate` the word of a delegate declaration, `event` the word of an event member, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
 
 ~~~nz fragment error="cannot be used as a name; NZ has no `@` identifiers"
 int out = 1;
