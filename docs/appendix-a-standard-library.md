@@ -384,6 +384,15 @@ import std.interop.Export;
 | Member | Signature | Description |
 |---|---|---|
 
+#### `Import`
+
+```nz-api
+import std.interop.Import;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+
 ### Package `std.text`
 
 #### `StringBuilder`

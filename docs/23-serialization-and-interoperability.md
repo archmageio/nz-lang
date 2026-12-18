@@ -142,6 +142,27 @@ extern int abs(int value);
 void Main(string[] args) { }
 ~~~
 
+### Functions of a web page: `[Import]`
+
+A program built with `--target browser` runs in a web page, and `[Import("module", "name")]` on an `extern` function makes it a function the page gives, written in JavaScript. It takes the types a `[Link]` function takes, is called in an `unsafe` context like one, and cannot also be `[Link]` or `[Export]`; the name may be left out and is then the function's own. Its `[Export]` functions are what the page calls. A program with an import builds only for WebAssembly. How the page gives the functions, and how strings cross, is in [Running in a browser](+/Compiler.md#running-in-a-browser).
+
+```nz
+package main;
+
+import std.interop.*;
+
+[Import("env", "twice")]
+extern int Twice(int value);
+
+[Export("twice_plus_one")]
+unsafe int TwicePlusOne(int value) {
+    return Twice(value) + 1;
+}
+
+void Main() {
+}
+```
+
 ### Without the runtime: `--no-runtime`
 
 `nzc check`, `nzc build` and `nzc run` take `--no-runtime`: the program links the C library only, and its C includes `nz_core.h` (checked arithmetic and its failure path, optionals of the built-in types, `NativeMemory`) instead of `nz.h`. The entry point is `void Main()` or `int Main()` (the `int` is the exit status); `string[] args` needs the runtime. A `string` value or interpolation, `Console`, `Diag`, a class (also through its static members), an array, a `List<T>` or a handle, `Abort` and `Assert` are refused, each with ``needs the NZ runtime; not available with --no-runtime``. Numbers, `bool`, `char`, enums, structs of those, pointers, statics, local functions, `extern` calls, `stackalloc` and `NativeMemory` work, and integer arithmetic stays checked: an overflow prints `nz: integer overflow` and exits with 1.
