@@ -775,6 +775,65 @@ void Main(string[] args) {
 
 The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
 
+## Get or insert: `GetOrAdd`
+
+`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
+
+```nz output="a 3\nb 1\n"
+package main;
+
+import std.collections.Dictionary;
+import std.io.Console;
+
+void Main(string[] args) {
+    mut var counts = new Dictionary<string, int>();
+    string[] words = ["a", "b", "a", "a"];
+    foreach (string w in words) {
+        counts[w] = counts.GetOrAdd(w, 0) + 1;
+    }
+    foreach (var kv in counts) {
+        Console.WriteLine($"{kv.Key} {kv.Value}");
+    }
+}
+```
+
+An owned value, such as a list, is not copied out:
+
+```nz error="values are owned and never copied implicitly"
+package main;
+
+import std.collections.Dictionary;
+import std.collections.List;
+
+void Main(string[] args) {
+    mut var groups = new Dictionary<string, List<string>>();
+    List<string> names = groups.GetOrAdd("a", new List<string>());
+}
+```
+
+For such values, add the pair when the key is missing and change the value in place through the indexer:
+
+```nz output="2\n"
+package main;
+
+import std.collections.Dictionary;
+import std.collections.List;
+import std.io.Console;
+
+void Main(string[] args) {
+    mut var groups = new Dictionary<string, List<string>>();
+    string[] names = ["ann", "amy"];
+    foreach (string name in names) {
+        string key = name.Substring(0, 1);
+        if (!groups.ContainsKey(key)) {
+            groups[key] = new List<string>();
+        }
+        groups[key].Add(name);
+    }
+    Console.WriteLine(groups["a"].Count);
+}
+```
+
 ## `foreach` freezes its collection
 
 The collection a `foreach` walks is borrowed by the loop. Its body can read it, but adding to it, assigning to an element, replacing it or moving it is an error. Collect the changes and apply them after the loop:
