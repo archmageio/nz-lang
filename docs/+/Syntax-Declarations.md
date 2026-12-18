@@ -1210,13 +1210,15 @@ void Main(string[] args) {
 }
 ```
 
-Not supported yet: a generic delegate, a parameter with `in`, `ref`, `out`, a default value or `params`, and a delegate declared inside a type.
+`delegate T Map<T>(T x);` declares a generic delegate; each instance (`Map<int>`) is a function type of its own.
+
+Not supported yet: a parameter with `in`, `ref`, `out` (a function value has no parameter modes), a default value or `params`, a constraint on a type parameter of a delegate, and a delegate declared inside a type.
 
 ### 10.3 `event`
 
-`event D Name;` is a member of a class whose type `D` is a delegate or a function type that returns `void`. It starts empty. `x.Name += h` adds a handler, `x.Name -= h` removes the last added handler that is the same function value, and inside the class `Name(a, b);` calls every handler in order. Any other use of an event is an error. A handler is kept: it holds copies of what it captures and owns the objects it captures. See [3.1 Events](../03-functional-programming.md#events).
+`event D Name;` is a member of a class whose type `D` is a delegate or a function type that returns `void`. It starts empty. `x.Name += h` adds a handler, `x.Name -= h` removes the last added handler that is the same function value, and inside the class `Name(a, b);` calls every handler in order; so does the whole body of a method or lambda that returns nothing, `() => Name(a, b)`. Any other use of an event is an error. `static event D Name;` is one list for the program, a mutable static used inside `unsafe` (`T.Name += h`). A handler is kept: it holds copies of what it captures and owns the objects it captures. See [3.1 Events](../03-functional-programming.md#events).
 
-Not supported yet: `add` and `remove` accessors, a static event, an event in an interface, and a virtual or abstract event.
+Not supported yet: `add` and `remove` accessors, an event in an interface, a static event of a generic class, and a virtual or abstract event.
 
 ---
 

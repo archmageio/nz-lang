@@ -14,8 +14,8 @@ Section 8 is not checked by any test, because the feature is not available.
 
 NZ has two kinds of errors.
 
-1. **Program errors** stop the program at once. They are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. The program writes one line to standard error, `nz: <message>`, and exits with code 1. There is nothing to catch: NZ has no `catch` or `throw` yet. `try` with `finally` works (section 6).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. The standard library has `Try` members (`File.TryReadAllText`) that return a `Result` instead of stopping. Planned (see the [design charter](Design-Charter.md)): exceptions with `try`/`catch` become the main way to report an error, and `Try` members change to the form `bool TryReadAllText(path, out text)`; `Result` stays as an optional library type.
+1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and the failures of most standard library members (section 8).
+2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. The standard library has `Try` members (`File.TryReadAllText`) that return a `Result` instead of stopping. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error; planned: the `Try` members change to the form `bool TryReadAllText(path, out text)`, and `Result` stays as an optional library type.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 
@@ -34,7 +34,7 @@ int n = 2147483647 + 1;
 
 ## 2. Program errors that stop the program
 
-When the program stops, standard output is flushed first, so what was printed before the stop is not lost. Then `nz: <message>` and a newline go to standard error, and the process exits with code 1. No cleanup runs: owned values are not dropped and `defer` statements do not run (section 6).
+The errors of this section stop the program when nothing catches them; section 8 says which ones a `catch` can take. When the program stops, standard output is flushed first, so what was printed before the stop is not lost. Then `nz: <message>` and a newline go to standard error, and the process exits with code 1. No cleanup runs: owned values are not dropped and `defer` statements do not run (section 6).
 
 The message has one of two shapes:
 
@@ -918,7 +918,7 @@ void Main(string[] args) {
 }
 ```
 
-A runtime error inside the `try` block is still a stop: the program ends at once, and the `finally` block does not run. `catch` and `throw` are not supported yet: they need exception classes (section 8).
+An error inside the `try` block that no `catch` of it takes is still a stop: the program ends at once, and the `finally` block does not run. When a `catch` takes the exception, the `finally` block runs after the `catch` block (section 8).
 
 ## 7. Notes
 
@@ -933,8 +933,8 @@ A runtime error inside the `try` block is still a stop: the program ends at once
 | `unchecked(...)` | wraps around |
 | Exit code of `Main` | `int Main` returns the process exit code; `void Main` gives 0 |
 | Constant that overflows, constant divided by zero | a compile-time error |
-| `try`, `catch`, `finally`, `throw` | `try`/`finally` works (section 6). `throw` and `catch` pass the checker but `nzc build` and `nzc run` refuse them for now, and a program error ends the program (section 8) |
-| `Exception` and its classes | `Exception` and the classes derived from it exist (section 8); nothing can throw or catch them yet |
+| `try`, `catch`, `finally`, `throw` | all work (sections 6 and 8); a `catch` takes what `throw`, integer arithmetic, `int.Parse`, an index, `.Value`, `x!` and a `switch` expression raise |
+| `Exception` and its classes | `Exception` and the classes derived from it exist; a program throws and catches them, and declares its own (section 8) |
 | An uncaught error | prints one line, `nz: <message>` or `nz: <ExceptionName>: <message>`, and exits with 1 |
 | Cleanup when an error ends the program | no cleanup: no drop, no `defer` (section 6) |
 | Integer overflow | stops unless `unchecked` |
@@ -959,31 +959,102 @@ throw new Exception("x");
 Exception e = null;
 ~~~
 
-## 8. Exceptions (in progress)
+## 8. Exceptions
 
-The syntax is `throw`, `try`, `catch` and `finally`. The checker accepts and checks `throw`, `catch` and `catch ... when` (the class `Exception` and the classes derived from it, such as `ArgumentException` and `IOException`, exist and can be made with `new`), but the compiler does not generate code for `throw` and `catch` yet: `nzc build` and `nzc run` stop with `not supported yet`. `try`/`finally` without `catch` works (section 6). What follows describes where this is going.
+`throw` raises an exception: an object of the class `Exception` or of a class derived from it (`ArgumentException`, `InvalidOperationException`, `IOException` and the others, or one the program declares). `try` with `catch` takes it, `catch (E e) when (...)` takes it only when the condition holds, and `finally` runs after the `try` block and after a `catch` block. An exception that nothing catches stops the program with `nz: <ExceptionName>: <message>` and exit code 1, and the `finally` blocks on the way do not run.
 
-- **Program errors** (an overflow, a division by zero, an index out of range, a failed `Assert`) would throw an exception that a `try`/`catch` can catch. An uncaught exception would still end the program.
-- **Standard library members** would throw the exceptions named in section 2: `File.ReadAllText` would throw `FileNotFoundException`, a bad `int.Parse` would throw `FormatException`, and so on, instead of stopping the program.
-- **The no-throw option stays.** The `Try` twins (`File.TryReadAllText` returning `Result<T, IOError>`, `int.TryParse` returning an optional) and `Result` with the `?` operator remain, for code that wants a plain value instead of an exception.
+```nz output="caught: count is negative\ndone\n"
+package main;
 
-A sketch, in a `text` block because it does not compile today:
+import std.io.Console;
 
-```text
-string ReadOrDefault(string path) {
+public class CountException : Exception {
+    public CountException(string message) : base(message) { }
+}
+
+void Check(int count) {
+    if (count < 0) {
+        throw new CountException("count is negative");
+    }
+}
+
+void Main(string[] args) {
     try {
-        return File.ReadAllText(path);
-    }
-    catch (FileNotFoundException e) {
-        return "";
-    }
-    finally {
+        Check(-1);
+    } catch (CountException e) {
+        Console.WriteLine("caught: " + e.Message);
+    } finally {
         Console.WriteLine("done");
     }
 }
+```
+
+**What a `catch` can take.** Besides `throw`, these program errors raise an exception a `catch` takes, with the message section 2 shows:
+
+| Error | Exception |
+|---|---|
+| integer overflow, and a checked conversion that does not fit | `OverflowException` |
+| integer division or remainder by zero | `DivideByZeroException` |
+| an index outside an array or a `List<T>` | `IndexOutOfRangeException` |
+| `.Value` of an optional that holds `null` | `InvalidOperationException` |
+| `x!` of an optional that holds `null` | `NullReferenceException` |
+| a `switch` expression where no arm matches | `SwitchExpressionException` |
+| `int.Parse` of text that is no number | `FormatException` |
+
+```nz output="overflow: integer overflow\nindex: index out of range\nvalue: Nullable object must have a value.\nparse: The input string 'x' was not in a correct format.\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int big = int.MaxValue;
+    try {
+        big = big + 1;
+    } catch (OverflowException e) {
+        Console.WriteLine("overflow: " + e.Message);
+    }
+    int[] numbers = [1, 2];
+    int at = args.Length + 5;
+    try {
+        Console.WriteLine(numbers[at]);
+    } catch (IndexOutOfRangeException e) {
+        Console.WriteLine("index: " + e.Message);
+    }
+    int? none = null;
+    try {
+        Console.WriteLine(none.Value);
+    } catch (InvalidOperationException e) {
+        Console.WriteLine("value: " + e.Message);
+    }
+    try {
+        Console.WriteLine(int.Parse("x"));
+    } catch (Exception e) {
+        Console.WriteLine("parse: " + e.Message);
+    }
+}
+```
+
+**What still stops the program.** A failed `Assert`, `Abort`, and the failures of the other standard library members (`File.ReadAllText` of a missing file, a missing `Dictionary` key, `"abc".Substring(5)`) stop the program as section 2 shows, even inside a `try`. For a failed `Assert` and such a library member, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `KeyNotFoundException` here: a run-time check or library member in this `try` block can raise it but still stops the program``. For these, use the no-throw form: the `Try` twins (`File.TryReadAllText` returning `Result<string, IOError>`, `int.TryParse` returning an optional) and `Result` with the `?` operator.
+
+```nz output="missing\n"
+package main;
+
+import std.io.Console;
+import std.io.File;
 
 Result<string, IOError> ReadNoThrow(string path) {
     string text = File.TryReadAllText(path)?;
     return new Ok<string>(text);
+}
+
+void Main(string[] args) {
+    switch (ReadNoThrow("/no-such-file-nz.txt")) {
+        case Ok<string> ok:
+            Console.WriteLine(ok.Value);
+            break;
+        case Err<IOError>:
+            Console.WriteLine("missing");
+            break;
+    }
 }
 ```
