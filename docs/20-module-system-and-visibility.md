@@ -204,6 +204,7 @@ PackageManifest Package = new PackageManifest {
 | `Version` | the project's version, a string |
 | `Source` | the folder of the packages, below the root, as `src` or `src/app`: folder names joined by `/`, without `.`, `..`, `\`, a leading `/` or a drive (`C:`); the root itself when left out |
 | `Dependencies` | the packages the project depends on: `[new PackageDependency("name", "version"), ...]` |
+| `CInclude` | folders below the root where `import c` looks for C headers: `["include", "vendor/sqlite"]` (see [23.1](23-serialization-and-interoperability.md#importing-c-headers-import-c)) |
 
 `nzc` reads the manifest by parsing it, never by running it, so a tool can read it safely. Every value is a string literal: a call, a name, an interpolated string or an operator is refused (``the value of `Name` in `Package.nz` must be a string literal: nzc reads the file without running it``), and so is anything else in the file: a `package` line, an import, a second declaration, a function. The file has no `package` line, so it is a script that checks, and the folder's packages never see it.
 
