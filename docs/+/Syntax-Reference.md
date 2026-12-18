@@ -1883,10 +1883,7 @@ object o = 1;
 
 **`ref` locals**
 
-```nz fragment error="expected an expression, found Ref"
-int x = 5;
-ref int r = ref x;
-```
+A local that holds a borrow (`ref int r = ref x;`, `in T t = in v;`) is checked by the borrow checker, and code generation does not support it yet: `nzc build` reports it as not supported yet.
 
 **`as`**
 

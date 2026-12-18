@@ -19,7 +19,7 @@ void Main(string[] args) {
 
 **`foreach` keeps its collection borrowed while the body runs**: the body can read the list it walks, but adding to it, assigning an element or the list, or moving it is an error. Collect the changes and apply them after the loop:
 
-```nz error="collection is borrowed by the loop"
+```nz error="while it is borrowed for reading"
 package main;
 
 import std.io.Console;

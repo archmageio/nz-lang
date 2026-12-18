@@ -416,28 +416,53 @@ void Main(string[] args) { }
 
 A generic type is checked for each instance where it is used, as for the other derives. A type that derives `Json` and declares one of its four members is refused. `derive(Json)` needs the runtime, so a program built with `--no-runtime` cannot use it. Not supported yet: `derive(Json)` on a class with a base class or derived classes, tuples, sets and the other collections, and a name for a field other than its own.
 
-## Moving out of a field or an element is refused
+## Moving out of a field
 
-An object keeps owning its fields and a list keeps owning its elements, so they cannot be moved out. The checker says so and points at the owner:
+A field can be moved out of a variable the function owns: the variable is then **partly moved**. Its other fields stay usable, and when it is dropped only what is left is freed; the variable as a whole, and the moved field, cannot be used until the field gets a new value:
 
-```nz error="cannot move out of field"
+```nz output="3 0\n"
 package main;
+
+import std.io.Console;
+
+class Inner {
+    public int N;
+}
+
+class Outer {
+    public Inner I = new Inner();
+    public Inner J = new Inner();
+}
+
+void Main(string[] args) {
+    mut Outer o = new Outer();
+    o.I.N = 3;
+    Inner i = o.I;
+    Console.WriteLine($"{i.N} {o.J.N}");
+}
+```
+
+What is behind a borrow cannot be moved out (a field of `this` in a method, of an `in` or `ref` parameter, of a pattern variable that borrows), nor a field of a value whose type has a `Dispose` method, which needs the whole value when it is dropped. A list keeps owning its elements, so an element cannot be moved out either:
+
+```nz error="cannot move out of a collection element"
+package main;
+
+import std.collections.List;
 
 class Inner {
     int N;
 }
 
-class Outer {
-    Inner I = new Inner();
-}
+void Take(Inner i) { }
 
 void Main(string[] args) {
-    Outer o = new Outer();
-    Inner i = o.I;
+    mut List<Inner> l = new List<Inner>();
+    l.Add(new Inner());
+    Take(l[0]);
 }
 ```
 
-Lend the field with `in`, copy the values you need, or take the object out by replacing it, as `Take` does in `examples/stack.nz` (a `ref` parameter may be moved out of when it is filled again before the function returns).
+Lend it with `in`, copy the values you need, or take the object out by replacing it, as `Take` does in `examples/stack.nz` (a `ref` parameter may be moved out of when it is filled again before the function returns).
 
 ### Reading an element through an alias
 
@@ -464,9 +489,9 @@ void Main(string[] args) {
 }
 ```
 
-The alias follows the rule of a pattern variable: it borrows the element until its last use, and anything that may change the collection or what holds it ends it (`Add`, `Remove`, `Clear`, `l[i] = ...`, replacing or moving `l` or its owner, passing it by `ref`, a method of the owner that may change it (see below), on any path, in a loop's next iteration, a `defer` or a `when` guard). A use after that is an error:
+The alias is a borrow of the element for reading, which lasts until its last use. While it is still used later, anything that may change the collection or what holds it is an error (`Add`, `Remove`, `Clear`, `l[i] = ...`, replacing or moving `l` or its owner, passing it by `ref`, a method of the owner that changes it (see below), on any path, in a loop's next iteration, a `defer` or a `when` guard). After its last use the collection may change:
 
-```nz error="can no longer be used"
+```nz error="while it is borrowed for reading"
 package main;
 
 import std.io.Console;
@@ -485,9 +510,9 @@ void Main(string[] args) {
 }
 ```
 
-A method of the owner ends the alias only when it may change the collection. The checker summarises, for every method, which fields of its object it may change: the fields it assigns, lends by `ref`, or changes through a method (its own, one of a field's object, or a library method such as `Add`), followed through the methods it calls, recursion included. A call ends an alias (or a pattern variable, or makes a `foreach` refuse the call) only if the summary includes the field the alias reads from, or a field holding it. So the usual parser pattern works: `Advance()` only writes `Pos` and `Error` only adds to `Errors`, so `t`, which reads `Tokens`, stays alive:
+A method that changes its object (a `mut` method, or a `set` accessor) borrows the whole object for writing while it runs, so it cannot be called while an alias of one of the object's collections is still used later. Different fields of one variable are borrowed apart (`a.X` and `a.Y`, and properties that only return a field), but a method call is not. So a parser keeps the values it needs from a token before it moves on:
 
-```nz output="1 2\nat 1: bad\n"
+```nz error="while it is borrowed for reading"
 package main;
 
 import std.io.Console;
@@ -500,16 +525,13 @@ class Token {
 class Parser {
     public List<Token> Tokens = new List<Token>();
     public int Pos;
-    public List<string> Errors = new List<string>();
 
     public mut void Advance() { Pos++; }
-    public mut void Error(in Token t, string message) { Errors.Add($"at {t.Kind}: {message}"); }
 
     public mut void Run() {
         var t = Tokens[Pos];
         Advance();
-        Error(in t, "bad");
-        Console.WriteLine($"{t.Kind} {Tokens[Pos].Kind}");
+        Console.WriteLine(t.Kind);
     }
 }
 
@@ -518,11 +540,42 @@ void Main(string[] args) {
     p.Tokens.Add(new Token { Kind = 1 });
     p.Tokens.Add(new Token { Kind = 2 });
     p.Run();
-    Console.WriteLine(p.Errors[0]);
 }
 ```
 
-The summary is conservative: a method that may change something it cannot place in one field counts as changing the whole object (an indexer or a computed property of the object itself, a method of an interface, a method without a body, `ref this`, a call the checker cannot resolve), and so does a summary of more than 16 fields. A method that changes a field and also changes something through a `Shared<T>` or `Arc<T>` handle or a pointer counts as changing the whole object; a change made only through a handle is checked when the program runs, by the handle's lend. A method is always lent its whole object for reading, so an argument passed by `ref` or moved still cannot share storage with the receiver.
+```nz output="1 2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Token {
+    public int Kind;
+}
+
+class Parser {
+    public List<Token> Tokens = new List<Token>();
+    public int Pos;
+
+    public mut void Advance() { Pos++; }
+
+    public mut void Run() {
+        var t = Tokens[Pos];
+        int kind = t.Kind;
+        Advance();
+        Console.WriteLine($"{kind} {Tokens[Pos].Kind}");
+    }
+}
+
+void Main(string[] args) {
+    mut var p = new Parser();
+    p.Tokens.Add(new Token { Kind = 1 });
+    p.Tokens.Add(new Token { Kind = 2 });
+    p.Run();
+}
+```
+
+A method of an interface, and a default member a type takes from one, changes its object unless it is `readonly`. A change made through a `Shared<T>` or `Arc<T>` handle is checked when the program runs, by the handle's lend.
 
 It is read-only, as an `in` parameter: `t.Kind = 1`, `t.Kind++`, a method that changes `t`, `ref` of `t` or of its parts, and assigning `t` are refused (change the element through the collection after the last use of `t`). The same holds for a variable that reads the element through `t`: a pattern variable (`t is Token x`, a `switch` case), or the variable of a `foreach` over a part of `t`. It cannot be moved either (`return t`, `other = t`, `l.Add(t)`, a by-value argument); pass it with `in`. Returning an element (`Token Cur(in List<Token> l, int i) { return l[i]; }`) stays refused: use the alias inside the function, or return a copy of the values you need.
 
@@ -532,9 +585,9 @@ Not aliases (the earlier error stays): an element of an owned struct type, an el
 
 A tuple is copied when all its elements are copied (numbers, `bool`, `char`, `string`, enums, structs that own nothing, and tuples of those). A tuple that holds an owned element, such as `(int, C)` with a class `C`, is owned too: it **moves and is freed as a whole**. Building it moves the owned elements in, `var u = t;` moves it, and when its owner leaves scope every owned element is freed once.
 
-An element cannot be moved out of an owned tuple, as with a field: the tuple keeps owning it. Lend it with `in`, read its numbers, or deconstruct the whole tuple with `var (a, b) = t;`, which moves the tuple and gives each name its element. A discarded owned element (`var (n, _) = t;`) is freed at the end of that statement. `t.Item1` and a named `t.x` are the same place, so they cannot be lent twice. Assigning an element, `t.Item2 = new C();`, moves the new value in and frees the old one. A function that captures a tuple (a local function) only reads it.
+An element can be moved out of a tuple a variable owns, as a field can: the tuple is then partly moved, and it cannot be used as a whole until the element gets a new value. Lend an element with `in`, read its numbers, or deconstruct the whole tuple with `var (a, b) = t;`, which moves the tuple and gives each name its element. A discarded owned element (`var (n, _) = t;`) is freed at the end of that statement. `t.Item1` and a named `t.x` are the same place, so they cannot be lent twice. Assigning an element, `t.Item2 = new C();`, moves the new value in and frees the old one. A function that captures a tuple (a local function) only reads it.
 
-```nz error="cannot move out of tuple element"
+```nz error="use of moved value"
 package main;
 
 class C {
@@ -544,6 +597,7 @@ class C {
 void Main(string[] args) {
     var t = (1, new C());
     C c = t.Item2;
+    var u = t;
 }
 ```
 
@@ -628,15 +682,45 @@ A `switch` binding only borrows the payload of a `Result` (guide section [6.2](.
 
 ### Pattern variables at depth
 
-A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case. Replacing that member, or the value that holds it, ends the variable; changing a field inside the borrowed object does not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`{ A: var a } q`, then `q.A = ...`) ends `a` like a write through the tested variable.
+A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member, or the value that holds it, while the variable is still used later is an error; changing a field inside the borrowed object is not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`{ A: var a } q`, then `q.A = ...`) counts as a write through the tested variable.
 
-```nz fragment error="can no longer be used"
+```nz fragment error="while it is borrowed"
 mut var t = (1, new List<int>());
 if (t is (_, var a)) {
     t.Item2 = new List<int>();
     Console.WriteLine($"{a.Count}");
 }
 ```
+
+### A pattern variable can take the value over
+
+When `x is T v` tests a variable the function owns, and `x` is not used again before it gets a new value, `v` takes the value over: `x` is moved into `v`, which owns it from then on and may move it on. When `x` is still used later, `v` borrows it as above:
+
+```nz output="rex 1\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Animal { }
+
+class Dog : Animal {
+    public string Name = "rex";
+}
+
+void Main(string[] args) {
+    mut Animal pet = new Dog();
+    mut var kennel = new List<Dog>();
+    if (pet is Dog d) {
+        pet = new Animal();
+        Console.Write(d.Name);
+        kennel.Add(d);
+    }
+    Console.WriteLine($" {kennel.Count}");
+}
+```
+
+The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, when another borrow of it is still in use, or when it is a struct that owns something (it is read where it is stored); the variable then borrows.
 
 ## Arrays and lists made from their elements
 
@@ -657,11 +741,11 @@ void Main(string[] args) {
 
 Copy the values you need into a new object, or build the new collection from new objects. Strings and handles have no such limit: `string[] t = [s[0], s[1]];` counts each string.
 
-## Spans borrow for one call
+## Spans are borrowed by the call
 
 Passing an array as a `Span<T>` lends it to the call, the way `ref` and `in` lend a variable: a `Span<T>` parameter borrows the array for writing (no other argument of the call may use it), and an `in Span<T>` parameter borrows it for reading (other `in` arguments may share it). The array is never moved, and it stays with its owner after the call. A span made from a temporary (a call result, a collection expression) borrows that temporary, which is freed at the end of the statement.
 
-```nz error="overlapping borrow"
+```nz error="cannot borrow"
 package main;
 
 void Copy(Span<int> to, in Span<int> from) { }
@@ -672,7 +756,7 @@ void Main(string[] args) {
 }
 ```
 
-Inside the function, a span parameter follows the rules of the array it views: an element of owned type cannot be moved out (assigning an element drops the old one), a `foreach` over the span freezes it, and an `in Span<T>` is read-only. A span is never stored, and a lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture one, so it cannot outlive the call; to keep the values, copy the elements into an array or a list and capture that. A span over storage inside a `Shared<T>` or `Arc<T>` object is not supported yet: the run-time lend checks of shared objects work per call argument, not per span.
+Inside the function, a span parameter follows the rules of the array it views: an element of owned type cannot be moved out (assigning an element drops the old one), a `foreach` over the span borrows it, and an `in Span<T>` is read-only. A span is never stored, and a lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture one, so it cannot outlive the call; to keep the values, copy the elements into an array or a list and capture that. A span over storage inside a `Shared<T>` or `Arc<T>` object is not supported yet: the run-time lend checks of shared objects work per call argument, not per span.
 
 `params` arguments move into the array made for them, as into a by-value parameter: a variable passed as one of them cannot be used afterwards. For a `params Span<T>` that array is a temporary, freed with its elements at the end of the statement; a `params T[]` array is the callee's.
 
@@ -698,7 +782,9 @@ A spread element `..e` in a collection expression only reads `e`: its elements a
 
 ## Borrowing: `in` and `ref`
 
-A parameter can borrow instead of owning. `in` lends the value for reading, `ref` lends it for reading and writing. The caller keeps ownership, and the borrow lasts **only for that one call**: there are no local borrows, so a borrow cannot be stored in a variable, a field or a return value.
+A borrow lends a value without moving it: `in` borrows it for reading, `ref` for reading and writing, and the owner keeps it. A parameter declared `in` or `ref` borrows its argument for the call. The receiver of a method call, a pattern variable, an alias of an element, the loop of a `foreach` and a lambda that works on the variables around it borrow too.
+
+**A borrow lasts until its last use.** The compiler checks each function on its own, along every path through it (the next iteration of a loop, a `break`, a `return`, the paths an exception takes): from where a borrow is made to the last place it is used. While a borrow for reading is in use, the value it borrows cannot be changed, moved or dropped; while a borrow for writing is in use, the value cannot be used in any other way. After the last use the value is free again. The borrow of an argument ends when the call returns.
 
 ```nz output="0\n1\n"
 package main;
@@ -750,13 +836,13 @@ void Main(string[] args) {
 
 An optional value-type `in` parameter (`in int? n`) is still passed as a copy, and an `in string` holds a copy of its own (see [Strings](#strings)).
 
-Because borrows live for one call and cannot be kept, a borrow can never outlive its owner, and no lifetime annotations exist today. NZ will get lifetimes (returned borrows `&T`, named lifetimes with `life` and `on`, never `'a`); this is decided in the [design charter](Design-Charter.md) and not implemented yet.
+A borrow can never outlive its owner: a borrow of a local cannot be returned or kept where the caller can reach it, and the error says where the value is dropped while still borrowed. A borrow can also be the type of a local, a return value or a field of a `ref struct` (`in T` and `ref T`, with lifetimes named by `life` and `on`); the compiler checks such programs, and code generation does not support them yet, so `nzc build` reports them as not supported yet.
 
 ## One writer or many readers
 
-Within one call, an argument passed by `ref`, a moved argument, or a receiver that a method changes cannot share storage with any other argument or receiver of that call. Several `in` borrows of the same value are fine. Passing the same variable twice, once by `ref`, is rejected:
+At every point of a function a value has either one borrow for writing in use, or any number of borrows for reading. Within one call every argument is borrowed until the call returns, so an argument passed by `ref`, a moved argument, or a receiver that a method changes cannot share storage with any other argument or receiver of that call. Several `in` borrows of the same value are fine. Passing the same variable twice, once by `ref`, is rejected:
 
-```nz error="overlapping"
+```nz error="cannot borrow"
 package main;
 
 class Box {
@@ -834,11 +920,11 @@ void Main(string[] args) {
 }
 ```
 
-## `foreach` freezes its collection
+## `foreach` borrows its collection
 
-The collection a `foreach` walks is borrowed by the loop. Its body can read it, but adding to it, assigning to an element, replacing it or moving it is an error. Collect the changes and apply them after the loop:
+The collection a `foreach` walks is borrowed for reading by the loop, from its start to its end. Its body can read it, but adding to it, assigning to an element, replacing it or moving it is an error. Collect the changes and apply them after the loop:
 
-```nz error="collection is borrowed by the loop"
+```nz error="while it is borrowed for reading"
 package main;
 
 import std.collections.List;
@@ -903,7 +989,7 @@ void Main(string[] args) {
 
 Each call also lends every captured variable for the call, like an extra `in` argument. An argument passed by `ref`, or a moved argument, cannot share storage with a variable the function captures (the call has no `ref` keyword: `f(c)` passes `c` by `ref` when `f` declares a `ref` parameter):
 
-```nz error="overlapping borrow"
+```nz error="cannot borrow"
 package main;
 
 class Counter {
@@ -1005,9 +1091,9 @@ void Main(string[] args) {
 }
 ```
 
-Every variable the lambda captures is lent to the call that receives it, shared when the lambda only reads it and exclusively when it changes it, next to the call's other loans. So a lambda cannot reach what the same call changes or moves:
+A lambda used during a call borrows every variable it captures from where it is made to its last use: for reading when it only reads it, for writing when it changes it. So a lambda cannot reach what the same call changes or moves, and the code around cannot change a variable the lambda reads while the lambda may still be called:
 
-~~~nz error="overlapping borrow in the call of `Run`"
+~~~nz error="cannot borrow `t` for writing"
 package main;
 
 class Total {
@@ -1024,9 +1110,9 @@ void Main(string[] args) {
 }
 ~~~
 
-A local variable that holds a lambda remembers what the lambda captures. Each call that receives the variable lends the same variables, and each use of it finds out whether a captured variable has moved away:
+A local variable that holds a lambda keeps those borrows while the variable is used, so a captured variable cannot move away before the lambda's last call:
 
-```nz error="use of moved value"
+```nz error="while it is borrowed"
 package main;
 
 import std.collections.List;
@@ -1788,7 +1874,7 @@ Arguments are moved and borrowed **in the order they are written**, whatever par
 
 The receiver of an [extension method](../03-functional-programming.md#37-function-parameters) is its first parameter. It is lent by that parameter's mode, `this in` for reading and `this ref` for writing, and never moved (a plain `this` is only allowed on copied types, where it is a copy). A `this ref` receiver counts as a receiver the call changes, so it cannot share storage with an argument of the same call, and it cannot change a collection a `foreach` iterates:
 
-```nz error="overlapping borrow"
+```nz error="cannot borrow"
 package main;
 
 import std.collections.List;

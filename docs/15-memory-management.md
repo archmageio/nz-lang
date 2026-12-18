@@ -59,7 +59,7 @@ void Main(string[] args) {
 
 The rules are in [Ownership: Borrowing](+/Ownership.md#borrowing-in-and-ref) and [One writer or many readers](+/Ownership.md#one-writer-or-many-readers).
 
-- **Borrowing lasts one call.** `in` lends for reading, `ref` lends for writing; there are no local borrows. An `in` parameter is a read-only reference, also for value types: a change to the caller's storage during the call (by an `unsafe` callee writing a static, or through another handle to a shared object) is seen through it, except through an `in string`, which keeps the value the call started with (see [Ownership: Strings](+/Ownership.md#strings)). One `ref` (or moved) argument cannot share storage with another argument of the same call, and a `foreach` freezes the collection it walks.
+- **A borrow lasts until its last use.** `in` lends for reading, `ref` lends for writing. The compiler checks each function on its own, along every path through it: while a borrow is in use, what it borrows cannot be changed, moved or dropped (and, for a borrow for writing, not used in any other way). The borrow of an argument ends when the call returns; a pattern variable, an alias of an element and the loop of a `foreach` borrow until their last use. An `in` parameter is a read-only reference, also for value types: a change to the caller's storage during the call (by an `unsafe` callee writing a static, or through another handle to a shared object) is seen through it, except through an `in string`, which keeps the value the call started with (see [Ownership: Strings](+/Ownership.md#strings)). One `ref` (or moved) argument cannot share storage with another argument of the same call, and a `foreach` borrows the collection it walks.
 - **Local functions borrow what they read.** A local function reads the variables around it as a read-only borrow that lasts for each call; it cannot move, assign or lend them by `ref`, and each call counts as a read of every variable it reads ([Ownership](+/Ownership.md)).
 
 Outline:
@@ -306,9 +306,9 @@ void Main(string[] args) {
 }
 ~~~
 
-An element read into a variable is an alias of the element, as for a list, and it ends when the table changes:
+An element read into a variable is an alias of the element, as for a list: a borrow of the element for reading, so the table cannot change while the alias is still used:
 
-```nz error="read the element again after changing the collection"
+```nz error="while it is borrowed for reading"
 package main;
 import std.io.Console;
 import std.collections.Table;

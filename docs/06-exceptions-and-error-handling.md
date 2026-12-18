@@ -25,9 +25,9 @@ Stopping means: standard output is flushed, `nz: <message>` (for `Assert`, `nz: 
 
 The message of `Assert` is evaluated only when the condition is false, so it can be costly to build. Since `Abort` never returns, a function that returns a value may end with `Abort(...);` and no `return`. Both are calls with no value, so `var x = Abort("m");` is an error. A method named `Abort` or `Assert` hides the built-in for calls by that bare name inside its class. A local variable with that name makes the call an error (`` `Abort` is a variable, not a function ``), and a top-level function with that name is an error (`` `Abort` is a built-in function and cannot be declared ``).
 
-**Current limits.** For the check that every path returns a value, `Abort` ends the path. For the other flow analyses it does not, except null narrowing: definite assignment and move analysis treat the code after an `Abort` as reachable (after `if (x == null) { Abort("x"); }`, `x` is not null). Valid guard code can be rejected because of this. Here the path that moves `n` stops at `Abort`, yet the last line is an error:
+**Current limits.** For the check that every path returns a value and for the borrow checker, `Abort` ends the path. For definite assignment it does not, except null narrowing: it treats the code after an `Abort` as reachable (after `if (x == null) { Abort("x"); }`, `x` is not null). Here the path that moves `n` stops at `Abort`, so `n` still holds its value on the last line:
 
-```nz error="may have been moved"
+```nz output="n\n"
 package main;
 
 import std.io.Console;
