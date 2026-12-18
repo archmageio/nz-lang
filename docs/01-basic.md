@@ -544,7 +544,13 @@ byte b = 300;
 **Binary numeric promotion.** An arithmetic, bitwise or comparison operator promotes both operands to one type: if one is `double` the result is `double`, else if one is `float` it is `float`; else `ulong` if one is `ulong`; else `long` if one is `long`; else `uint` when both are unsigned among `byte`, `ushort`, `uint`; `uint` with a signed `sbyte`, `short` or `int` gives `long`; everything else is `int`. So `byte + byte` is an `int` (assigning it to a `byte` is an error; cast it), and `byte * 2.5` is a `double`. `nint` and `nuint` follow the same pattern at pointer width: `nint + int` is `nint`, `nuint + uint` is `nuint`, `nint + uint` is `long`. A `ulong` cannot be mixed with a signed type, and neither can `nuint`: there is no integer type that holds both, and the error says so. An integer constant that fits the other operand joins it (`ul + 5` is `ulong`, `u + 5` is `uint`).
 
 ```nz fragment output="2 3 8 7 10 11 12 6 1.5 15\n"
-byte b = 1; sbyte sb = 2; short s = 3; ushort us = 4; uint u = 5; long l = 6; ulong ul = 7;
+byte b = 1;
+sbyte sb = 2;
+short s = 3;
+ushort us = 4;
+uint u = 5;
+long l = 6;
+ulong ul = 7;
 var r1 = b + b;
 var r2 = sb + b;
 var r3 = us + us;
@@ -664,15 +670,25 @@ void Main(string[] args) {
 One rule of reading casts: `(Name)(x)` is a call of `Name`, not a cast, so write a cast of a parenthesised value to a class or enum with a variable or `checked(...)`/`unchecked(...)`. A cast binds tighter than `switch`: `(int)b switch { ... }` casts `b` first (the order of precedence is in section [1.5](01-basic-operators-control-flow.md#15-operators)). A cast to a generic type (`(List<int>)x`) is not supported.
 
 ```nz fragment output="8 16 15 -4 15 5 False False 1099511627776\n"
-mut int a = 12; a &= 10;
-mut int b = 1; b <<= 4;
-mut int c = -16; c >>>= 28;
-mut int d = -16; d >>= 2;
-mut int e = 6; e |= 9;
-mut int f = 6; f ^= 3;
-mut bool t = true; t &= false;
-mut bool u = false; u |= true; u ^= true;
-mut long l = 1; l <<= 40;
+mut int a = 12;
+a &= 10;
+mut int b = 1;
+b <<= 4;
+mut int c = -16;
+c >>>= 28;
+mut int d = -16;
+d >>= 2;
+mut int e = 6;
+e |= 9;
+mut int f = 6;
+f ^= 3;
+mut bool t = true;
+t &= false;
+mut bool u = false;
+u |= true;
+u ^= true;
+mut long l = 1;
+l <<= 40;
 Console.WriteLine($"{a} {b} {c} {d} {e} {f} {t} {u} {l}");
 ```
 

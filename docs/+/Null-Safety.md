@@ -58,7 +58,10 @@ package main;
 
 import std.io.Console;
 
-double? Find(int k) { if (k > 0) { return k * 1.5; } return null; }
+double? Find(int k) {
+    if (k > 0) { return k * 1.5; }
+    return null;
+}
 
 string Show(int k) {
     var v = Find(k);
@@ -77,9 +80,16 @@ package main;
 
 import std.io.Console;
 
-public class Node { public int V; public Node? Next; public Node(int v) { V = v; } }
+public class Node {
+    public int V;
+    public Node? Next;
+    public Node(int v) { V = v; }
+}
 
-Node? Find(int k) { if (k > 0) { return new Node(k); } return null; }
+Node? Find(int k) {
+    if (k > 0) { return new Node(k); }
+    return null;
+}
 
 int Total(int count) {
     mut int total = 0;
@@ -105,9 +115,15 @@ package main;
 
 import std.io.Console;
 
-public class Node { public int V; public Node(int v) { V = v; } }
+public class Node {
+    public int V;
+    public Node(int v) { V = v; }
+}
 
-Node? Find(int k) { if (k > 0) { return new Node(k); } return null; }
+Node? Find(int k) {
+    if (k > 0) { return new Node(k); }
+    return null;
+}
 
 void Main(string[] args) {
     Node? n = Find(1);

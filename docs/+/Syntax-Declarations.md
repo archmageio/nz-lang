@@ -1753,7 +1753,10 @@ void Main(string[] args) { }
 package main;
 
 class C {
-    public int P { get => field; set => field = value; }
+    public int P {
+        get => field;
+        set => field = value;
+    }
 }
 
 void Main(string[] args) { }

@@ -204,7 +204,9 @@ void Main(string[] args) {
             Console.WriteLine($"{ok.Value} characters");
             break;
         case Err<IOError> e:
-            Console.WriteLine(e.Error.Kind == IOErrorKind.NotFound ? "no such file" : e.Error.Message);
+            Console.WriteLine(
+                e.Error.Kind == IOErrorKind.NotFound ? "no such file" : e.Error.Message
+            );
             break;
     }
 }

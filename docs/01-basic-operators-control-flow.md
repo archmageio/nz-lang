@@ -204,7 +204,13 @@ var label = n switch { 1 => "one", 2 => "two", _ => "other" };
 A `switch` takes a scrutinee of any of the ten integer types. A pattern is an integer constant written in the scrutinee's type, and one outside the type's range is an error:
 
 ```nz fragment output="b200 sb-5 us u ul l n\n"
-byte b = 200; sbyte sb = -5; ushort us = 60000; uint u = 3000000000; ulong ul = 10000000000; long l = -3; nint n = 7;
+byte b = 200;
+sbyte sb = -5;
+ushort us = 60000;
+uint u = 3000000000;
+ulong ul = 10000000000;
+long l = -3;
+nint n = 7;
 string r1 = b switch { 200 => "b200", _ => "?" };
 string r2 = sb switch { -5 => "sb-5", _ => "?" };
 string r3 = us switch { 60000 => "us", _ => "?" };
@@ -264,11 +270,19 @@ package main;
 
 import std.io.Console;
 
-class Point { public int X = 0; public int Y = 0; }
+class Point {
+    public int X = 0;
+    public int Y = 0;
+}
 
 record struct Pair(int A, int B);
 
-Point P(int x, int y) { mut Point p = new Point(); p.X = x; p.Y = y; return p; }
+Point P(int x, int y) {
+    mut Point p = new Point();
+    p.X = x;
+    p.Y = y;
+    return p;
+}
 
 string Where(in Point p) => p switch {
     { X: 0, Y: 0 } => "origin",

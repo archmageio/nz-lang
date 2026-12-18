@@ -498,7 +498,10 @@ int n() { return 2; }
 
 ~~~nz fragment error="`break` is only valid inside a loop"
 while (true) {
-    int f() { break; return 1; }
+    int f() {
+        break;
+        return 1;
+    }
     int r = f();
 }
 ~~~
