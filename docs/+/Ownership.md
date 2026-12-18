@@ -207,7 +207,7 @@ void Main(string[] args) {
 
 A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct or union that holds a string, a `Shared<T>` or `Arc<T>` handle or a function value moves too, as one that owns a list or an object does: a copy of it is written `.Clone()`.
 
-Every other value moves. For an explicit copy, write `derive(Clone)` before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
+Every other value moves. For an explicit copy, write the macro `[#Clone]` on its own line before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
 
 ```nz output="hi there 2 3 changed x\n"
 package main;
@@ -215,7 +215,8 @@ package main;
 import std.io.Console;
 import std.collections.List;
 
-derive(Clone) class Token {
+[#Clone]
+class Token {
     public string Text = "";
     public List<string> Spans = new List<string>();
 }
@@ -233,7 +234,7 @@ void Main(string[] args) {
 }
 ```
 
-Every stored field (every case of a union) must itself be `Clone`: plain data, a string, a handle, a function value, an optional, tuple, array or `List<T>` of such values, a type that derives `Clone`, or a type that writes its own `Clone()` by implementing `ICloneable<T>` (`class Counter : ICloneable<Counter> { public Counter Clone() { ... } }`). A field of a generic type parameter is accepted, and each instance is checked where `Clone()` is called: `Box<string>.Clone()` is fine, `Box<C>.Clone()` is refused when `C` is not `Clone`. A field that is not `Clone` is refused at the `derive`:
+Every stored field (every case of a union) must itself be `Clone`: plain data, a string, a handle, a function value, an optional, tuple, array or `List<T>` of such values, a type with `[#Clone]`, or a type that writes its own `Clone()` by implementing `ICloneable<T>` (`class Counter : ICloneable<Counter> { public Counter Clone() { ... } }`). A field of a generic type parameter is accepted, and each instance is checked where `Clone()` is called: `Box<string>.Clone()` is fine, `Box<C>.Clone()` is refused when `C` is not `Clone`. A field that is not `Clone` is refused at the macro:
 
 ```nz error="cannot derive `Clone` for `Tree`: field `Root` of type `Node` is not `Clone`"
 package main;
@@ -242,21 +243,23 @@ class Node {
     public int Value;
 }
 
-derive(Clone) class Tree {
+[#Clone]
+class Tree {
     public Node Root = new Node();
 }
 
 void Main(string[] args) { }
 ```
 
-A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each element. In the standard library, `Result<T, E>`, `Ok<T>` and `Err<E>` derive `Clone`, so they are cloneable when their type arguments are, and so does `IOError`.
+A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each element. In the standard library, `Result<T, E>`, `Ok<T>` and `Err<E>` have `[#Clone]`, so they are cloneable when their type arguments are, and so does `IOError`.
 
 ```nz output="b a failed\n"
 package main;
 
 import std.io.Console;
 
-derive(Clone) struct Name { public string Text = ""; }
+[#Clone]
+struct Name { public string Text = ""; }
 
 void Main(string[] args) {
     (Name, int) a = (new Name { Text = "a" }, 1);
@@ -269,15 +272,15 @@ void Main(string[] args) {
 }
 ```
 
-There is no `derive(Copy)`: plain structs copy without it, and it is refused with a message that says so. A type that derives `Clone` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `derive(Clone)` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type that derives `Clone`.
+There is no `[#Copy]`: plain structs copy without it, and it is refused with a message that says so. A type with `[#Clone]` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `[#Clone]` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type with `[#Clone]`.
 
-## Equality, hashes and text: `derive(Equals)`, `derive(Hash)`, `derive(Format)`
+## Equality, hashes and text: `[#Equals]`, `[#Hash]`, `[#Format]`
 
-Three more derives write members from the fields of a class, struct, union or record, at compile time: nothing is looked up while the program runs. They combine with each other and with `Clone`: `derive(Clone, Equals, Hash, Format)`.
+Three more macros write members from the fields of a class, struct, union or record, at compile time: nothing is looked up while the program runs. They combine with each other and with `[#Clone]`, each on a line of its own before the type.
 
-- `derive(Equals)` writes `Equals(in T other)` and the operators `==` and `!=`. Two values are equal when every stored field is equal, in declaration order; two union values when they hold the same case and its values are equal. A string compares by its text, a `decimal` by its value (`1.0m` equals `1.00m`), an optional when both are null or both hold equal values, and a list, an array or a tuple element by element. A real number compares as `==` does, except that `NaN` equals `NaN`, so that a value is always equal to itself. With `derive(Equals)` a class compares by value; a class without it keeps comparing by identity (the same object).
-- `derive(Hash)` writes `GetHashCode()`, which mixes the hashes of the same fields. It needs `Equals` in the same list (`derive(Equals, Hash)`), so equal values always have equal hashes. The hash of a string, like the hash of a dictionary key, depends on a seed chosen when the program starts, so a hash is the same within one run but may differ between runs.
-- `derive(Format)` writes `ToString()`. A struct, class or record gives its name and its public fields, `Point { X = 1, Y = 2 }`; a field that is not public is left out, and a type without public fields gives `Empty { }`. A string is written as it is, without quotes, a null optional as nothing, a list or an array as `[1, 2]`, a tuple as `(1, x)`, and a union as the text of the case it holds. An interpolation `$"{p}"`, a `+` with a string and `Console.WriteLine(p)` use it.
+- `[#Equals]` writes `Equals(in T other)` and the operators `==` and `!=`. Two values are equal when every stored field is equal, in declaration order; two union values when they hold the same case and its values are equal. A string compares by its text, a `decimal` by its value (`1.0m` equals `1.00m`), an optional when both are null or both hold equal values, and a list, an array or a tuple element by element. A real number compares as `==` does, except that `NaN` equals `NaN`, so that a value is always equal to itself. With `[#Equals]` a class compares by value; a class without it keeps comparing by identity (the same object).
+- `[#Hash]` writes `GetHashCode()`, which mixes the hashes of the same fields. It needs `[#Equals]` on the same type, so equal values always have equal hashes. The hash of a string, like the hash of a dictionary key, depends on a seed chosen when the program starts, so a hash is the same within one run but may differ between runs.
+- `[#Format]` writes `ToString()`. A struct, class or record gives its name and its public fields, `Point { X = 1, Y = 2 }`; a field that is not public is left out, and a type without public fields gives `Empty { }`. A string is written as it is, without quotes, a null optional as nothing, a list or an array as `[1, 2]`, a tuple as `(1, x)`, and a union as the text of the case it holds. An interpolation `$"{p}"`, a `+` with a string and `Console.WriteLine(p)` use it.
 
 ```nz output="True False True\nPoint { X = 1, Y = 2 }\nLine { From = Point { X = 1, Y = 2 }, To = Point { X = 3, Y = 4 }, Label = a \"b\" }\n2 one\n"
 package main;
@@ -285,12 +288,17 @@ package main;
 import std.io.Console;
 import std.collections.Dictionary;
 
-derive(Equals, Hash, Format) struct Point {
+[#Equals]
+[#Hash]
+[#Format]
+struct Point {
     public int X;
     public int Y;
 }
 
-derive(Equals, Format) class Line {
+[#Equals]
+[#Format]
+class Line {
     public Point From = new Point();
     public Point To = new Point();
     public string Label = "";
@@ -311,9 +319,9 @@ void Main(string[] args) {
 }
 ```
 
-A type that derives `Equals` and `Hash` can be a `Dictionary` key and a `HashSet` element, and a type that derives `Equals` can be found in a `List<T>` with `Contains`, `IndexOf` and `Remove`. For now such a key holds plain data only (numbers, `bool`, `char`, enums, `decimal`, and structs, unions and tuples of them): a key type that owns a string, an object, a list or an array is refused, as the table keeps the bytes of each key it stores.
+A type with `[#Equals]` and `[#Hash]` can be a `Dictionary` key and a `HashSet` element, and a type with `[#Equals]` can be found in a `List<T>` with `Contains`, `IndexOf` and `Remove`. For now such a key holds plain data only (numbers, `bool`, `char`, enums, `decimal`, and structs, unions and tuples of them): a key type that owns a string, an object, a list or an array is refused, as the table keeps the bytes of each key it stores.
 
-Each field must have what the derive needs: the values above, or a type that derives it. A type may also write the member itself and implement `IEquatable<T>` (`bool Equals(in T other)`) or `IFormattable` (`string ToString()`); a derive then calls it for a field of that type, and `IFormattable` is enough for `$"{x}"` and `Console.WriteLine(x)`. A derived hash needs fields that derive `Hash`. A field that does not have it is refused at the derive, with its name:
+Each field must have what the macro needs: the values above, or a type that has the macro too. A type may also write the member itself and implement `IEquatable<T>` (`bool Equals(in T other)`) or `IFormattable` (`string ToString()`); a macro then calls it for a field of that type, and `IFormattable` is enough for `$"{x}"` and `Console.WriteLine(x)`. A generated hash needs fields with `[#Hash]`. A field that does not have it is refused at the macro, with its name:
 
 ```nz error="cannot derive `Equals` for `Order`: field `Customer` of type `Customer` is not `Equals`"
 package main;
@@ -322,7 +330,8 @@ class Customer {
     public string Name = "";
 }
 
-derive(Equals) class Order {
+[#Equals]
+class Order {
     public Customer Customer = new Customer();
     public int Count;
 }
@@ -330,11 +339,11 @@ derive(Equals) class Order {
 void Main(string[] args) { }
 ```
 
-`derive(Format)` checks only the public fields, as only they are written. `derive(Hash)` without `Equals` is refused with a message that names the fix, and a type that derives a member and also writes it (`Equals`, `==`, `GetHashCode` or `ToString`) is refused: one of them must go. A generic type is checked for each instance where it is used, as for `Clone()`: `Pair<int> == Pair<int>` is fine, `Pair<C>` with a class `C` that is not `Equals` is refused at the `==`. Comparing, hashing or writing a structure of any depth needs only a bounded C stack, as a clone does. `derive(Equals)` of plain data also works in a program built with `--no-runtime`; `derive(Hash)` and `derive(Format)` need the runtime. Not supported yet: these derives on a class with a base class or derived classes, and a hash or text of a function value, a handle, a pointer or an `Id<T>`. JSON comes from `derive(Json)`, below.
+`[#Format]` checks only the public fields, as only they are written. `[#Hash]` without `[#Equals]` is refused with a message that names the fix, and a type that has a macro write a member and also writes it (`Equals`, `==`, `GetHashCode` or `ToString`) is refused: one of them must go. A generic type is checked for each instance where it is used, as for `Clone()`: `Pair<int> == Pair<int>` is fine, `Pair<C>` with a class `C` that is not `Equals` is refused at the `==`. Comparing, hashing or writing a structure of any depth needs only a bounded C stack, as a clone does. `[#Equals]` of plain data also works in a program built with `--no-runtime`; `[#Hash]` and `[#Format]` need the runtime. Not supported yet: these macros on a class with a base class or derived classes, and a hash or text of a function value, a handle, a pointer or an `Id<T>`. JSON comes from `[#Json]`, below.
 
-## JSON: `derive(Json)`
+## JSON: `[#Json]`
 
-`derive(Json)` writes the JSON form of a class, struct, union or record at compile time, from its fields: nothing is looked up while the program runs, and a value is read straight into its fields, without a tree in between. It combines with the other derives: `derive(Equals, Format, Json)`. It adds four members:
+`[#Json]` writes the JSON form of a class, struct, union or record at compile time, from its fields: nothing is looked up while the program runs, and a value is read straight into its fields, without a tree in between. It combines with the other macros, each on its own line. It adds four members:
 
 - `string ToJson()`: the compact JSON text of the value, with no spaces.
 - `void WriteJson(ref StringBuilder builder)`: the same text appended to a builder, without making a string for it.
@@ -358,7 +367,8 @@ import std.collections.List;
 
 enum Level { Low, High }
 
-derive(Json) class Config {
+[#Json]
+class Config {
     public string Name = "default";
     public int Port;
     public List<string> Tags = new List<string>();
@@ -387,7 +397,8 @@ package main;
 
 import std.io.Console;
 
-derive(Json) struct Pixel {
+[#Json]
+struct Pixel {
     public byte R;
     public byte G;
 }
@@ -402,19 +413,20 @@ void Main(string[] args) {
 }
 ```
 
-Each public field must have a JSON form: the values above, or a type that derives `Json`. A field without one is refused at the derive, with its name; so is a dictionary whose keys are not strings, as the names of a JSON object are strings. A field that is not public needs a value without JSON: an initializer, or a type whose zero is a value (a number, `bool`, `char`, an enum, `decimal`, `string`, an optional, or a struct of them).
+Each public field must have a JSON form: the values above, or a type with `[#Json]`. A field without one is refused at the macro, with its name; so is a dictionary whose keys are not strings, as the names of a JSON object are strings. A field that is not public needs a value without JSON: an initializer, or a type whose zero is a value (a number, `bool`, `char`, an enum, `decimal`, `string`, an optional, or a struct of them).
 
 ```nz error="cannot derive `Json` for `Line`: field `Ends` of type `(int, int)` is not `Json`"
 package main;
 
-derive(Json) class Line {
+[#Json]
+class Line {
     public (int, int) Ends = (1, 2);
 }
 
 void Main(string[] args) { }
 ```
 
-A generic type is checked for each instance where it is used, as for the other derives. A type that derives `Json` and declares one of its four members is refused. `derive(Json)` needs the runtime, so a program built with `--no-runtime` cannot use it. Not supported yet: `derive(Json)` on a class with a base class or derived classes, tuples, sets and the other collections, and a name for a field other than its own.
+A generic type is checked for each instance where it is used, as for the other macros. A type with `[#Json]` that declares one of its four members is refused. `[#Json]` needs the runtime, so a program built with `--no-runtime` cannot use it. Not supported yet: `[#Json]` on a class with a base class or derived classes, tuples, sets and the other collections, and a name for a field other than its own.
 
 ## Moving out of a field
 

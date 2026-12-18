@@ -355,7 +355,7 @@ A `Box<T>` is one value on the heap with one owner. Use it for a struct that hol
 - **Made with `new`.** `new Box<T>(value)` moves the value into the box. `new Box<T>(new T(...))` and `new Box<T>(new T { ... })` of a struct build the struct in the box's memory, as `new` builds a class object in its own: the struct never passes through the stack.
 - **`.Value` is the value in place.** It is read (a plain value copies), written (`b.Value = v` drops the old value first), lent with `in` or `ref`, and its members are reached through it: `b.Value.X = 5`. A value that owns something (a class, a collection, a struct holding one) does not move out of its box: lend it, or move the whole box.
 - **One owner.** A box moves as one pointer when it is assigned, passed or returned. It is dropped with its owner: its value is dropped (the value's `Dispose` runs, then its fields drop), then the box's memory is freed. `Box<T>?` holds a box or `null`.
-- **Copies.** A type that uses `derive(Clone)` and holds a box clones the box with its value, and `b.Clone()` copies a box whose value can be cloned.
+- **Copies.** A type that uses `[#Clone]` and holds a box clones the box with its value, and `b.Clone()` copies a box whose value can be cloned.
 - `T` can be a struct, a class, a union or any plain type, and boxes go into lists, tables and other collections like any owned value.
 
 A tree whose nodes hold their children in boxes:
