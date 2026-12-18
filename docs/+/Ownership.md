@@ -322,7 +322,91 @@ derive(Equals) class Order {
 void Main(string[] args) { }
 ```
 
-`derive(Format)` checks only the public fields, as only they are written. `derive(Hash)` without `Equals` is refused with a message that names the fix, and a type that derives a member and also writes it (`Equals`, `==`, `GetHashCode` or `ToString`) is refused: one of them must go. A generic type is checked for each instance where it is used, as for `Clone()`: `Pair<int> == Pair<int>` is fine, `Pair<C>` with a class `C` that is not `Equals` is refused at the `==`. Comparing, hashing or writing a structure of any depth needs only a bounded C stack, as a clone does. `derive(Equals)` of plain data also works in a program built with `--no-runtime`; `derive(Hash)` and `derive(Format)` need the runtime. Not supported yet: these derives on a class with a base class or derived classes, a hash or text of a function value, a handle, a pointer or an `Id<T>`, and `derive(Json)`, which is planned.
+`derive(Format)` checks only the public fields, as only they are written. `derive(Hash)` without `Equals` is refused with a message that names the fix, and a type that derives a member and also writes it (`Equals`, `==`, `GetHashCode` or `ToString`) is refused: one of them must go. A generic type is checked for each instance where it is used, as for `Clone()`: `Pair<int> == Pair<int>` is fine, `Pair<C>` with a class `C` that is not `Equals` is refused at the `==`. Comparing, hashing or writing a structure of any depth needs only a bounded C stack, as a clone does. `derive(Equals)` of plain data also works in a program built with `--no-runtime`; `derive(Hash)` and `derive(Format)` need the runtime. Not supported yet: these derives on a class with a base class or derived classes, and a hash or text of a function value, a handle, a pointer or an `Id<T>`. JSON comes from `derive(Json)`, below.
+
+## JSON: `derive(Json)`
+
+`derive(Json)` writes the JSON form of a class, struct, union or record at compile time, from its fields: nothing is looked up while the program runs, and a value is read straight into its fields, without a tree in between. It combines with the other derives: `derive(Equals, Format, Json)`. It adds four members:
+
+- `string ToJson()`: the compact JSON text of the value, with no spaces.
+- `void WriteJson(ref StringBuilder builder)`: the same text appended to a builder, without making a string for it.
+- `static T FromJson(string json)`: the value of a JSON text. Bad input throws `FormatException`, whose message names the error and its place, such as: missing field `Y` at line 1, column 1 (byte 0).
+- `static T? TryFromJson(string json)`: the value, or null for bad input, as `int.TryParse` gives null.
+
+A struct, class or record is a JSON object of its public fields, under their names as written (`Name` stays `Name`), in declaration order. A field that is not public is never written or read. The values are written as follows:
+
+- integers, `float` and `double` as numbers; a real number as its shortest text that reads back to the same value. `NaN` and the infinities have no JSON form: writing one throws `ArgumentException`.
+- `decimal` as a number with its exact digits (`1.50`).
+- `bool` as `true` or `false`, a `string` as a JSON string, a `char` as a string of one character.
+- an enum as the name of its member, `"Green"`; a value without a name throws `ArgumentException`.
+- a null optional as `null`; a `List<T>` or an array as `[...]`; a `Dictionary<string, T>` as an object, in the order the keys were added; a `Box<T>` as its value.
+- a union as an object with one member named by the case's type: `{"Point":{"X":1,"Y":2}}`, `{"int":7}`.
+
+```nz output="{\"Name\":\"svc\",\"Port\":8080,\"Tags\":[\"a\",\"b\"],\"Mode\":\"High\",\"Timeout\":null,\"Ratio\":0.25}\nsvc 8080 2\n{\"Name\":\"default\",\"Port\":1,\"Tags\":[],\"Mode\":\"Low\",\"Timeout\":30,\"Ratio\":0.5}\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+enum Level { Low, High }
+
+derive(Json) class Config {
+    public string Name = "default";
+    public int Port;
+    public List<string> Tags = new List<string>();
+    public Level Mode = Level.Low;
+    public int? Timeout;
+    public double Ratio = 0.5;
+}
+
+void Main(string[] args) {
+    mut Config c = new Config { Name = "svc", Port = 8080, Mode = Level.High, Ratio = 0.25 };
+    c.Tags.Add("a");
+    c.Tags.Add("b");
+    string text = c.ToJson();
+    Console.WriteLine(text);
+    Config back = Config.FromJson(text);
+    Console.WriteLine($"{back.Name} {back.Port} {back.Tags.Count}");
+    Config d = Config.FromJson("{ \"Port\": 1, \"Timeout\": 30, \"Other\": [true, null] }");
+    Console.WriteLine(d.ToJson());
+}
+```
+
+Reading follows the JSON standard strictly: no comments, no trailing commas, no `NaN`, the escapes of the standard (a `\u` surrogate pair becomes one character), no raw control characters in a string, no byte order mark, and nothing but white space after the value. A field the type does not have is skipped, a field written twice is an error, and so is a missing field, unless it has an initializer (it keeps the initializer's value) or is optional (it is null). An integer field takes a number without a fraction or an exponent, within its type's range; a `decimal` field keeps the digits it is given, as `decimal.Parse` does. Arrays and objects nest at most 512 levels deep in a text that is read, so a hostile text cannot exhaust the stack; writing has no such limit.
+
+```nz output="number out of range for `byte` at line 1, column 15 (byte 14)\ntrue\n"
+package main;
+
+import std.io.Console;
+
+derive(Json) struct Pixel {
+    public byte R;
+    public byte G;
+}
+
+void Main(string[] args) {
+    try {
+        Pixel p = Pixel.FromJson("{\"R\": 1, \"G\": 300}");
+    } catch (FormatException e) {
+        Console.WriteLine(e.Message);
+    }
+    Console.WriteLine(Pixel.TryFromJson("{\"R\": 1}") == null ? "true" : "false");
+}
+```
+
+Each public field must have a JSON form: the values above, or a type that derives `Json`. A field without one is refused at the derive, with its name; so is a dictionary whose keys are not strings, as the names of a JSON object are strings. A field that is not public needs a value without JSON: an initializer, or a type whose zero is a value (a number, `bool`, `char`, an enum, `decimal`, `string`, an optional, or a struct of them).
+
+```nz error="cannot derive `Json` for `Line`: field `Ends` of type `(int, int)` is not `Json`"
+package main;
+
+derive(Json) class Line {
+    public (int, int) Ends = (1, 2);
+}
+
+void Main(string[] args) { }
+```
+
+A generic type is checked for each instance where it is used, as for the other derives. A type that derives `Json` and declares one of its four members is refused. `derive(Json)` needs the runtime, so a program built with `--no-runtime` cannot use it. Not supported yet: `derive(Json)` on a class with a base class or derived classes, tuples, sets and the other collections, and a name for a field other than its own.
 
 ## Moving out of a field or an element is refused
 
