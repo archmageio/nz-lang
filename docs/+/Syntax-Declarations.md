@@ -1485,7 +1485,7 @@ void Main(string[] args) { }
 
 ### 16.8 `--no-runtime`
 
-`nzc build --no-runtime` builds without NZ's runtime: numbers, `bool`, `char`, enums, structs, pointers, statics, `extern`, `NativeMemory` and `stackalloc` remain; strings, classes, arrays and lists are refused.
+`nzc build --no-runtime` builds without NZ's runtime: numbers, `bool`, `char`, enums, structs, unions, the interfaces of `std.core`, pointers, statics, `extern`, `NativeMemory` and `stackalloc` remain, and an exception is a struct of plain data; strings, classes, arrays and lists are refused. `--target linux-bare` builds such a program with no C library at all (NZ Bare, guide section [23.1](../23-serialization-and-interoperability.md#programs-without-the-runtime-nz-bare)).
 
 ---
 
