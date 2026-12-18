@@ -10,7 +10,7 @@
 | 2 | Semantic analysis: symbols, types, imports, `null` and `T?` |
 | 3 | Ownership and borrow checking: owned objects are freed when they leave scope, strings with their last holder |
 | 4 | Code generation: the program as C, which includes the runtime header `nz.h` |
-| 5 | The C compiler: `clang` for this machine, `zig cc` for another target, or the compiler named by `NZ_CC` |
+| 5 | The C compiler: TCC for a debug build for this machine when one is found, else `clang`; `clang` for `--release` and `--sanitize`, `zig cc` for another target, or the compiler named by `NZ_CC` (see "Build units and the object cache") |
 
 `nzc check` runs stages 1 to 3; `build`, `run` and `test` run all five.
 
@@ -74,6 +74,21 @@ Without `--target` the build is for this machine and nothing is passed to the C 
 `nzc build --all-targets <file|folder>` checks the program once and builds it for every target that has a short name, so every target but `x86_64-pc-windows-msvc`, which needs the Windows SDK. Each executable is named `<name>-<short name>` with the target's suffix (`app-linux`, `app-windows.exe`, `app-wasi.wasm`) and goes into the folder `-o` names, else where `build` writes (the current folder for a file, `<folder>/bin` for a package). It prints a table of the targets with their files and `built` or `failed`, then `built N of M targets`; a target that fails prints its message on stderr, starting with its short name, and the others still build. The exit status is 1 when a target failed.
 
 `nzc run` and `nzc test` start the program on this machine, so they refuse a target that does not run here; a musl target of this machine's processor family runs here, so they accept it.
+
+## Build units and the object cache
+
+`build`, `run` and `test` compile the C in units, not as one file:
+
+- **the runtime unit**: the larger functions of the runtime and the state it keeps, compiled once for each target and set of flags and then taken from the cache. A program unit sees only their declarations, so it does not compile them again. The small functions (checked arithmetic, reference counts, the list macros) stay inline in every unit.
+- **the program's units**: with TCC one unit per source file whose functions the program holds, with clang one per package (each clang unit reads the shared declarations again, which costs more than TCC's whole compile), and a main unit for the rest (drop glue, class and interface tables, the statics, the C `main`). A program whose functions all come from one file (with TCC) or one package (with clang) is one unit. A release build has no `#line` directives to tell the files apart, so its program is one unit too. A program built with `--no-runtime` is one C file with its runtime in it, as before.
+
+The units compile in parallel: `-j n` compiles `n` at once (1 to 64), else `NZ_JOBS`, else one per processor. Each object is kept in a cache under a hash of everything that decides its bytes: the unit's C text, the C compiler (its path, size, modification time and inode), every compiler argument, the target, the files of the runtime folder and the version of `nzc`. A unit that did not change is not compiled again, so a second build of an unchanged program only links, and an edit of one file compiles that file's unit (with clang, its package's unit). The first build after the cache is emptied, or with new flags, also compiles the runtime unit: about half a second with `clang -O0`, two to three seconds at `-O2`, a few tens of milliseconds with TCC. An object is written under a name of its own and then renamed into place, so a reader never sees half an object, and when two builds compile the same unit at once, the last one in place is a whole object of the same C.
+
+The cache is the folder `NZ_CACHE_DIR` when set, else `$XDG_CACHE_HOME/nzc`, else `~/.cache/nzc` (on Windows `%LOCALAPPDATA%\nzc`); without any of them a build compiles in a temporary folder and keeps nothing. Deleting the folder is always safe. The system's C headers are not part of the hash: after a system upgrade, `--rebuild` compiles every unit again (and stores the new objects). Nothing is ever removed from the cache by `nzc`; delete the folder to reclaim the space.
+
+**TCC for debug builds.** A debug build for this machine (`build`, `run` and `test` without `--release`, `--sanitize` or `--target`) uses TCC, the Tiny C Compiler, when one is found: `NZ_TCC`, else `tcc` on the PATH (an empty `NZ_TCC` turns it off). TCC compiles C many times faster than `clang`, so the edit-run loop is short. TCC is optional: it is not bundled, and without it a debug build uses `clang` as before (on a terminal, a one-line note says so). TCC is used on x86_64 Linux. A unit TCC cannot compile is compiled with `clang` instead, with a note (`nzc: note: TCC could not compile ...`), and the next build of that unit goes to `clang` at once. Objects that TCC made are linked by TCC.
+
+`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build. `--cc clang` or `--cc tcc` picks the compiler of one build; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. The debug information TCC writes is weaker than `clang`'s: for a session in a debugger, build with `--cc clang`. Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
 
 ## `--leaks` and `--sanitize`
 
