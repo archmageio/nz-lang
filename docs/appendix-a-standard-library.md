@@ -25,7 +25,7 @@ import std.io.Console;
 
 #### `File`
 
-Whole files: read and write bytes, UTF-8 text or lines; test, delete and copy.
+Whole files: read, write and append bytes, UTF-8 text or lines; test, delete, copy and move; size and write time.
 
 ```nz-api
 import std.io.File;
@@ -41,10 +41,14 @@ import std.io.File;
 | `AppendAllText` (static) | `void AppendAllText(string, string?)` | Adds the text as UTF-8 to the end of the file, making it if it is missing. |
 | `Exists` (static) | `bool Exists(string?)` | Whether the path names an existing file (not a folder); `false` for null or an empty path. |
 | `Delete` (static) | `void Delete(string)` | Deletes the file; a missing file is no error, a missing folder is. |
+| `AppendAllBytes` (static) | `void AppendAllBytes(string, byte[])` | Adds the bytes to the end of the file, making it if it is missing. |
+| `Move` (static) | `void Move(string, string)`<br>`void Move(string, string, bool)` | Moves or renames the file (across file systems: copies, then deletes the source); an existing destination is an error unless `overwrite` is `true`. |
+| `GetLength` (static) | `long GetLength(string)` | The size of the file in bytes. |
+| `GetLastWriteTimeUtc` (static) | `DateTime GetLastWriteTimeUtc(string)` | When the file or folder was last written, in UTC. |
 | `Copy` (static) | `void Copy(string, string)`<br>`void Copy(string, string, bool)` | Copies the file; an existing destination is an error unless `overwrite` is `true`. |
-| `TryReadAllText` (static) | `Result<string, IOError> TryReadAllText(string)` | `File.ReadAllText`, returning `Err` instead of stopping. |
-| `TryReadAllLines` (static) | `Result<string[], IOError> TryReadAllLines(string)` | `File.ReadAllLines`, returning `Err` instead of stopping. |
-| `TryReadAllBytes` (static) | `Result<byte[], IOError> TryReadAllBytes(string)` | `File.ReadAllBytes`, returning `Err` instead of stopping. |
+| `TryReadAllText` (static) | `Result<string, IOError> TryReadAllText(string)`<br>`bool TryReadAllText(string, out string)` | `File.ReadAllText` without an exception: `Err` with the failure; or, with `out`, whether it read, and the text (empty when it did not). |
+| `TryReadAllLines` (static) | `Result<string[], IOError> TryReadAllLines(string)`<br>`bool TryReadAllLines(string, out string[])` | `File.ReadAllLines` without an exception: `Err` with the failure; or, with `out`, whether it read, and the lines (none when it did not). |
+| `TryReadAllBytes` (static) | `Result<byte[], IOError> TryReadAllBytes(string)`<br>`bool TryReadAllBytes(string, out byte[])` | `File.ReadAllBytes` without an exception: `Err` with the failure; or, with `out`, whether it read, and the bytes (none when it did not). |
 | `TryWriteAllText` (static) | `Result<bool, IOError> TryWriteAllText(string, string?)` | `File.WriteAllText`; `Ok(true)` when it wrote. |
 | `TryWriteAllBytes` (static) | `Result<bool, IOError> TryWriteAllBytes(string, byte[])` | `File.WriteAllBytes`; `Ok(true)` when it wrote. |
 | `TryAppendAllText` (static) | `Result<bool, IOError> TryAppendAllText(string, string?)` | `File.AppendAllText`; `Ok(true)` when it wrote. |
@@ -68,6 +72,7 @@ import std.io.Path;
 | `ChangeExtension` (static) | `string? ChangeExtension(string?, string?)` | The path with its extension replaced (removed for a null `extension`). |
 | `IsPathRooted` (static) | `bool IsPathRooted(string?)` | Whether the path starts at a root (a separator). |
 | `GetFullPath` (static) | `string GetFullPath(string)` | The path made absolute against the current directory, `.` and `..` removed. |
+| `GetTempPath` (static) | `string GetTempPath()` | The folder for temporary files, ending with a separator: `TMPDIR`, else `/tmp/`. |
 | `DirectorySeparatorChar` (static) | `char DirectorySeparatorChar { get; }` | `/`. |
 | `AltDirectorySeparatorChar` (static) | `char AltDirectorySeparatorChar { get; }` | `/` on every OS. |
 | `PathSeparator` (static) | `char PathSeparator { get; }` | The separator in path lists such as `PATH`: `:`. |
@@ -75,7 +80,7 @@ import std.io.Path;
 
 #### `Directory`
 
-Folders: make, test, list (sorted) and delete.
+Folders: make, test, list (sorted), move and delete; the current directory.
 
 ```nz-api
 import std.io.Directory;
@@ -88,6 +93,9 @@ import std.io.Directory;
 | `GetFiles` (static) | `string[] GetFiles(string)`<br>`string[] GetFiles(string, string)` | The files in the folder matching `searchPattern` (`*`, `?`, `*.*` for all; it may start with a sub folder), sorted ordinally. |
 | `GetDirectories` (static) | `string[] GetDirectories(string)`<br>`string[] GetDirectories(string, string)` | The folders in the folder (matching `searchPattern`), sorted ordinally. |
 | `Delete` (static) | `void Delete(string)`<br>`void Delete(string, bool)` | Deletes the folder: it must be empty unless `recursive` is `true`. |
+| `GetFileSystemEntries` (static) | `string[] GetFileSystemEntries(string)`<br>`string[] GetFileSystemEntries(string, string)` | The files and folders in the folder (matching `searchPattern`), sorted ordinally. |
+| `Move` (static) | `void Move(string, string)` | Moves or renames the folder on one file system; the destination must not exist. |
+| `SetCurrentDirectory` (static) | `void SetCurrentDirectory(string)` | Makes the folder the current directory of the process. |
 | `GetCurrentDirectory` (static) | `string GetCurrentDirectory()` | The current directory, as a full path. |
 | `TryCreateDirectory` (static) | `Result<bool, IOError> TryCreateDirectory(string)` | `Directory.CreateDirectory`; `Ok(true)` when the folder exists afterwards. |
 | `TryGetFiles` (static) | `Result<string[], IOError> TryGetFiles(string)`<br>`Result<string[], IOError> TryGetFiles(string, string)` | `Directory.GetFiles`, returning `Err` instead of stopping. |
@@ -427,6 +435,36 @@ import std.text.Encoding;
 | `UTF8.GetString` (static) | `string GetString(byte[])`<br>`string GetString(byte[], int, int)` | The bytes decoded as UTF-8 (invalid sequences become U+FFFD), as a new string. |
 | `UTF8.GetByteCount` (static) | `int GetByteCount(string)` | The number of UTF-8 bytes of the string. |
 
+### Package `std.diagnostics`
+
+#### `Process`
+
+A program this program starts: its arguments, environment, working folder, input, output and exit status.
+
+```nz-api
+import std.diagnostics.Process;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new Process(string fileName)`<br>`new Process(string fileName, string[] arguments)` | A program to start: a path, or a name looked up on `PATH`, and its arguments, each passed as it is (no shell). |
+| `AddArgument` | `void AddArgument(string)` | Adds an argument after the others. |
+| `SetWorkingDirectory` | `void SetWorkingDirectory(string?)` | The folder the program starts in; null (the default) is this program's current folder. |
+| `SetEnvironmentVariable` | `void SetEnvironmentVariable(string, string?)` | Sets a variable of the program's environment, which is otherwise this program's; null removes it. |
+| `SetStandardInput` | `void SetStandardInput(string?)` | The program reads this text and then the end of its input; null (the default) gives it this program's standard input. |
+| `RedirectStandardOutput` | `void RedirectStandardOutput()` | Captures the program's standard output for `ReadStandardOutput` instead of sharing this program's. |
+| `RedirectStandardError` | `void RedirectStandardError()` | Captures the program's standard error for `ReadStandardError` instead of sharing this program's. |
+| `Start` | `void Start()` | Starts the program; `FileNotFoundException` when it is not found, `DirectoryNotFoundException` for a missing working folder. |
+| `TryStart` | `bool TryStart()` | `Start` without an exception: whether the program started. |
+| `WaitForExit` | `void WaitForExit()` | Feeds the input, captures the outputs and waits until the program has exited. |
+| `Kill` | `void Kill()` | Ends the program at once; nothing when it has exited. |
+| `HasExited` | `bool HasExited { get; }` | Whether the program has exited, without waiting. |
+| `ExitCode` | `int ExitCode { get; }` | The status the program exited with (128 and the signal number when a signal ended it); `InvalidOperationException` before it has exited. |
+| `Id` | `int Id { get; }` | The program's process id. |
+| `ReadStandardOutput` | `string ReadStandardOutput()` | Waits for the program to exit, then its captured standard output as a new string. |
+| `ReadStandardError` | `string ReadStandardError()` | Waits for the program to exit, then its captured standard error as a new string. |
+| `Run` (static) | `Process Run(string, string[])` | Starts the program with both outputs captured and waits for it to exit. |
+
 ### Package `std.buffers.binary`
 
 #### `BinaryPrimitives`
@@ -458,6 +496,8 @@ import std.Environment;
 | `ExitCode` (static) | `int ExitCode { get; set; }` | The status a normal return from `void Main` exits with; `int Main`'s result wins. |
 | `NewLine` (static) | `string NewLine { get; }` | `\n`. |
 | `GetEnvironmentVariable` (static) | `string? GetEnvironmentVariable(string)` | The variable's value, or `null` when it is not set. |
+| `GetEnvironmentVariableNames` (static) | `string[] GetEnvironmentVariableNames()` | The names of the process's environment variables, sorted ordinally. |
+| `SetEnvironmentVariable` (static) | `void SetEnvironmentVariable(string, string?)` | Sets the variable for this process and the programs it starts from now on; a null or empty `value` removes it. |
 
 #### `Math`
 
