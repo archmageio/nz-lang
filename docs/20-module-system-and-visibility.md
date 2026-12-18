@@ -194,7 +194,13 @@ PackageManifest Package = new PackageManifest {
     Name = "hello",
     Version = "0.1.0",
     Source = "src",
-    Dependencies = [new PackageDependency("json", "1.2.0")],
+    Dependencies = [
+        new PackageDependency {
+            Name = "json",
+            Git = "https://example.com/json.git",
+            Tag = "v1.2.0"
+        },
+    ],
 };
 ```
 
@@ -203,7 +209,7 @@ PackageManifest Package = new PackageManifest {
 | `Name` | the project's name, a string that is not empty; required |
 | `Version` | the project's version, a string |
 | `Source` | the folder of the packages, below the root, as `src` or `src/app`: folder names joined by `/`, without `.`, `..`, `\`, a leading `/` or a drive (`C:`); the root itself when left out |
-| `Dependencies` | the packages the project depends on: `[new PackageDependency("name", "version"), ...]` |
+| `Dependencies` | the packages the project depends on, each `new PackageDependency { Name = "json", ... }` with its source: `Git` with `Tag` or `Commit`, `Path`, or `Url` with `Hash` (see [10.1](10-package-manager.md#101-packages-and-dependencies)) |
 | `CInclude` | folders below the root where `import c` looks for C headers: `["include", "vendor/sqlite"]` (see [23.1](23-serialization-and-interoperability.md#importing-c-headers-import-c)) |
 
 `nzc` reads the manifest by parsing it, never by running it, so a tool can read it safely. Every value is a string literal: a call, a name, an interpolated string or an operator is refused (``the value of `Name` in `Package.nz` must be a string literal: nzc reads the file without running it``), and so is anything else in the file: a `package` line, an import, a second declaration, a function. The file has no `package` line, so it is a script that checks, and the folder's packages never see it.
@@ -214,11 +220,11 @@ PackageManifest Package = new PackageManifest {
 - **Imports** load from the source folder: `import geo.Point;` reads `src/geo`.
 - **One place** for the entry package: with a source folder other than the root, a file at the root with `package main;` is an error (``` `package main` in `Program.nz` at the project root is outside the source folder `src` that `Package.nz` names; keep the entry package in one place, in `src` ```).
 - `nzc build hello` writes `hello/bin/hello`, named after the project's folder.
-- **Dependencies** are read and shown, not fetched: NZ has no package manager yet. `nzc check` prints the manifest before `ok`:
+- **Dependencies** are resolved first, from `Package.lock` (written when there is none), and fetched into the package store when it lacks them; their packages are imported by name, `import json.Reader;` (see [10.1](10-package-manager.md#101-packages-and-dependencies)). `nzc check` prints the manifest before `ok`, with the commit a git tag gave:
 
 ```text
 package `hello` 0.1.0, source folder `src`
-dependency `json` 1.2.0: not fetched, nzc has no package manager yet
+dependency `json`: git `https://example.com/json.git` tag `v1.2.0`, commit 4f2a9c0e5b7d
 ok
 ```
 

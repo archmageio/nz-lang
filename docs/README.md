@@ -112,6 +112,7 @@
   - [8.5 Constraints](08-generics.md#85-constraints)
 - [9. Domain-specific languages](09-domain-specific-languages.md#9-domain-specific-languages)
 - [10. Package manager](10-package-manager.md#10-package-manager)
+  - [10.1 Packages and dependencies](10-package-manager.md#101-packages-and-dependencies)
 - [11. Testing and debugging](11-testing-and-debugging.md#11-testing-and-debugging)
   - [11.1 Unit testing](11-testing-and-debugging.md#111-unit-testing)
   - [11.2 Debugging](11-testing-and-debugging.md#112-debugging)
