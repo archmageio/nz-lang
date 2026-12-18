@@ -694,7 +694,7 @@ if (t is (_, var a)) {
 
 ### A pattern variable can take the value over
 
-When `x is T v` tests a variable the function owns, and `x` is not used again before it gets a new value, `v` takes the value over: `x` is moved into `v`, which owns it from then on and may move it on. When `x` is still used later, `v` borrows it as above:
+When `x is T v` tests a variable the function owns, and `x` is not used again before it gets a new value, `v` takes the value over: `x` is moved into `v`, which owns it from then on: it may move it on, and the value is dropped with `v`, not with `x`. When `x` is still used later, `v` borrows it as above:
 
 ```nz output="rex 1\n"
 package main;
