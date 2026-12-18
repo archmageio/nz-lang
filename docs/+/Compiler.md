@@ -72,6 +72,23 @@ The format in short:
 
 `nzc fmt` changes only the space between tokens. Before it writes a file, it parses the result again; when that does not give the same tokens and the same syntax tree, it writes nothing and reports an internal error. A file that does not parse is left as it is, its error is printed, and the exit status is 1.
 
+## Editors: `nzc lsp` and VS Code
+
+`nzc lsp` is the NZ language server. An editor starts it and talks to it over standard input and output with the Language Server Protocol (JSON-RPC messages, each after a `Content-Length` header); messages about the server itself go to standard error. It answers from the compiler's own API, so the editor sees the same errors as `nzc check`:
+
+- **Diagnostics**: the errors and warnings of the document's program, with their codes and related places, when a document is opened, 150 ms after the last change, and at once when it is saved.
+- **Hover**: the signature of the name under the cursor and its `///` doc comment, or the type of the expression there.
+- **Go to definition** and **find references** (the uses inside the document's program).
+- **Document symbols**: the outline of the file, members and enum cases inside their type.
+- **Completion**: after `.` the members of the receiver's type, elsewhere the names in scope, the keywords and the built-in type names.
+- **Formatting**: Format Document gives the text of `nzc fmt`; a file that does not parse is left as it is.
+
+A document's program is its folder, checked as a package (no `Main` needed), as `nzc check <folder>` reads it. A document is checked on its own when it is a script (no `package` line), when it is not saved to a file yet, or when two or more files of its folder declare `Main`, as in a folder of examples. Unsaved changes are read from the editor, the rest of the program from the disk.
+
+Positions are counted in UTF-16 units, as the protocol asks, and paths are handled in their POSIX form: Windows paths are not supported yet.
+
+The VS Code extension `vscode-nz` starts the server as `nzc lsp`, with the `nzc` of the setting `nz.compilerPath` (default `nzc`, looked up on the `PATH`). `nz.server.enabled` turns it off, `nz.trace.server` traces the messages, and **NZ: Restart Language Server** restarts it. In Restricted Mode it does not start, and `nz.compilerPath` is read only from the user's settings. The syntax colors, snippets and the Run, Check and Build commands work without the server.
+
 ## Version and target
 
 `nzc --version` (or `-V`) prints `nzc <version> (<commit hash> <build date>)` and exits 0. The hash and the date are the ones given when `nzc` is built, and `unknown` when none was given. While NZ is in development the version is a development version `0.0.x-dev`, marked on the main branch without a git tag; the versions and what each contains are listed in the compiler's `CHANGELOG.md`. There is no release pipeline.
