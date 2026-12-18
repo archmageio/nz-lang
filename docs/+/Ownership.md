@@ -777,7 +777,7 @@ The same rule covers an array element passed by `ref`: while the call runs, the 
 
 ## Get or insert: `GetOrAdd`
 
-`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. The dictionary owns the key and the value it adds; when the key is already there, the `key` and `value` passed in are dropped. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
+`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
 
 ```nz output="a 3\nb 1\n"
 package main;
