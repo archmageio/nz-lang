@@ -196,7 +196,7 @@ class P {
 void Main(string[] args) { }
 ~~~
 
-Write `derive(Format)` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-derivequals-derivehash-deriveformat)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. So does `ToString()` of an `object` that holds the class ([24.2](../24-reflection-and-meta-programming.md#object)): `object` is not a base class, and no `override` is written. Without either, an interpolation hole holding a class value is not supported yet (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so write a method with a name of your own and interpolate what it returns:
+Write `[#Format]` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. So does `ToString()` of an `object` that holds the class ([24.2](../24-reflection-and-meta-programming.md#object)): `object` is not a base class, and no `override` is written. Without either, an interpolation hole holding a class value is not supported yet (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so write a method with a name of your own and interpolate what it returns:
 
 ```nz output="P(3)\n"
 package main;
@@ -504,14 +504,15 @@ void Main(string[] args) {
 }
 ~~~
 
-A struct that holds a `string`, a `Shared<T>` or `Arc<T>` handle or a function value moves too. A generic struct is decided for each use: `Pair<int>` copies, `Pair<List<int>>` and `Pair<string>` move. For an explicit copy, write `derive(Clone)` before the type and call `.Clone()`:
+A struct that holds a `string`, a `Shared<T>` or `Arc<T>` handle or a function value moves too. A generic struct is decided for each use: `Pair<int>` copies, `Pair<List<int>>` and `Pair<string>` move. For an explicit copy, write `[#Clone]` before the type and call `.Clone()`:
 
 ```nz output="b a\n"
 package main;
 
 import std.io.Console;
 
-derive(Clone) struct Tag { public string Name = ""; }
+[#Clone]
+struct Tag { public string Name = ""; }
 
 void Main(string[] args) {
     Tag a = new Tag { Name = "a" };
