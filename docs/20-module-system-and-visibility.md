@@ -88,7 +88,7 @@ Imports belong to one file. A file that does not write `import std.io.Console;` 
 - **A folder** is the entry package, and it needs a `Main`, written or made of top-level statements (see [Top-level statements](#top-level-statements)): `void Main()`, `void Main(string[] args)`, `int Main()` or `int Main(string[] args)` (an `int` result is the exit status; any other return type, such as a `Result`, is refused). A folder without `Main`, such as a library, fails with `no entry point`, for `check` as well. `nzc build app` writes the executable into the package's `bin` folder, named after the package folder: `app/bin/app`, wherever you build from. The `bin` folder is created when missing. `-o` names another executable instead. An error in the program is reported before any problem with the output path; if a folder already has the executable's name, the build stops with ``cannot write the executable `app/bin/app`: a folder of that name exists; use -o``. A single file, `nzc build hello.nz`, still leaves `hello` in the current folder.
 - **A file** is the entry package on its own. Its `package` line is its name (a script, without the line, is in the package `main`), and no folder name check is made. No other file of its folder is read, unless the program imports the file's own package (`package app;` in `app/main.nz` with `import app.Helper;`): then every other `.nz` file of that folder is read as part of the package, so a broken file there fails the build.
 
-Imported packages are found from a **source root**. By default it is the folder above the entry folder: `import geo.Point;` loads the folder `geo` next to `app`, and `import a.b.C;` loads `<root>/a/b/`. When the `package` line of the entry package is dotted and the folder path ends with that name (the folder `src/app/cli` with `package app.cli;`), the source root is the path before the name (`src`), the package is `app.cli`, and no warning is given. For a file, the same rule is applied to the folder that holds it. There is no option to set the root.
+Imported packages are found from a **source root**. By default it is the folder above the entry folder: `import geo.Point;` loads the folder `geo` next to `app`, and `import a.b.C;` loads `<root>/a/b/`. When the `package` line of the entry package is dotted and the folder path ends with that name (the folder `src/app/cli` with `package app.cli;`), the source root is the path before the name (`src`), the package is `app.cli`, and no warning is given. For a file, the same rule is applied to the folder that holds it. A script, a file without a `package` line, loads its imports from its own folder instead: `tools/run.nz` with `import geo.Point;` reads `tools/geo`. There is no option to set the root.
 
 A package that cannot be found (``package `geo` not found: no folder `<root>/geo` ``, where the message shows the whole path) or a folder with no `.nz` files is an error at the import that asked for it.
 
@@ -96,7 +96,7 @@ A folder that holds a `Package.nz` is a project, and its packages are found anot
 
 ### Scripts
 
-A file without a `package` line is a **script**: a program of its own, in the package `main`. The other files of its folder do not see it. The package of a folder is made of the files that have a `package` line, and a script beside them is left out, so a function declared in a script is an unknown name for them. A folder with scripts only is no package (``no `.nz` files with a `package` line in `tools`; a file without one is a script, run on its own with `nzc <file.nz>` ``).
+A file without a `package` line is a **script**: a program of its own, in the package `main`. The other files of its folder do not see it. The package of a folder is made of the files that have a `package` line, and a script beside them is left out, so a function declared in a script is an unknown name for them. A folder with scripts only is no package (``no `.nz` files with a `package` line in `tools`; a file without one is a script, run on its own with `nzc <file.nz>` ``). A file whose first word looks like a misspelled `package`, as in `packge app;`, gets a warning, as it would otherwise be left out of its folder's package without a word (``` `packge` looks like a misspelled `package`: a file whose first word is not `package` is a script, and the package of its folder leaves it out ```).
 
 `nzc` runs a script when its first word is a `.nz` file:
 
@@ -106,7 +106,7 @@ nzc greet.nz Ana "two words"
 
 This is `nzc run greet.nz -- Ana "two words"`: a debug build, run at once, and every word after the file is the program's, a word that looks like an option too. The longer form stays. A file with a `package` line runs the same way, alone, and so does any file `nzc run` takes.
 
-The first line of a script may be `#!/usr/bin/env nzc`. Marked executable with `chmod +x greet.nz`, the file then runs on its own on Linux and macOS: `./greet.nz Ana`. The line is skipped only as the first line of a file; a `#` anywhere else is an error.
+The first line of a script may be `#!/usr/bin/env nzc`. Marked executable with `chmod +x greet.nz`, the file then runs on its own on Linux and macOS: `./greet.nz Ana`. The line is skipped only as the first line of a file, also after a byte order mark; a `#` anywhere else is an error.
 
 ```nz output="0 arguments\n"
 #!/usr/bin/env nzc
@@ -202,7 +202,7 @@ PackageManifest Package = new PackageManifest {
 |---|---|
 | `Name` | the project's name, a string that is not empty; required |
 | `Version` | the project's version, a string |
-| `Source` | the folder of the packages, below the root, as `src` or `src/app`; the root itself when left out |
+| `Source` | the folder of the packages, below the root, as `src` or `src/app`: folder names joined by `/`, without `.`, `..`, `\`, a leading `/` or a drive (`C:`); the root itself when left out |
 | `Dependencies` | the packages the project depends on: `[new PackageDependency("name", "version"), ...]` |
 
 `nzc` reads the manifest by parsing it, never by running it, so a tool can read it safely. Every value is a string literal: a call, a name, an interpolated string or an operator is refused (``the value of `Name` in `Package.nz` must be a string literal: nzc reads the file without running it``), and so is anything else in the file: a `package` line, an import, a second declaration, a function. The file has no `package` line, so it is a script that checks, and the folder's packages never see it.
