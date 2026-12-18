@@ -70,7 +70,7 @@ Some of them are reserved and not available as features yet (`async`, `await`, `
 int checked = 1;
 ~~~
 
-A keyword is never a name. The reserved words that are not in the table above (`as`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `decimal`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias, `out` a parameter mode and an argument marker, `delegate` the word of a delegate declaration, `event` the word of an event member, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
+A keyword is never a name. The reserved words that are not in the table above (`as`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `decimal`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias and of `o as C`, `out` a parameter mode and an argument marker, `object` the top type of class objects, `typeof` the word of `typeof(T)`, `delegate` the word of a delegate declaration, `event` the word of an event member, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
 
 ~~~nz fragment error="cannot be used as a name; NZ has no `@` identifiers"
 int out = 1;
@@ -85,7 +85,7 @@ int value = 5;
 Console.WriteLine($"{when + record + value}");
 ```
 
-- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace`, `object` and `typeof` are reserved words that NZ does not use yet, and `goto` starts a statement (5.10); `dynamic` is not reserved and stays a name.
+- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace` is a reserved word that NZ does not use yet, `object` names the top type of class objects and `typeof(T)` gives a `Type` (24.2), and `goto` starts a statement (5.10); `dynamic` is not reserved and stays a name.
 
 ## 1.5 Integer literals
 
@@ -1877,11 +1877,9 @@ void Main(string[] args) {
 
 These constructs are not available in NZ:
 
-- `object` and `dynamic`
+- `dynamic`
 - `ref` locals
-- `as`
 - `with` expressions
-- `typeof`
 - Lambdas
 - Anonymous methods
 - `await`
@@ -1893,11 +1891,13 @@ These constructs are not available in NZ:
 
 The compiler refuses them:
 
-**`object` and `dynamic`**
+**`dynamic`**
 
-~~~nz fragment error="unknown type `object`"
-object o = 1;
+~~~nz fragment error="unknown type `dynamic`"
+dynamic o = 1;
 ~~~
+
+`object` is the top type of class objects, without boxing, so `object o = 1;` is refused with a message that names `Box<T>` (see [24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection)).
 
 **`ref` locals**
 
@@ -1906,9 +1906,9 @@ int x = 5;
 ref int r = ref x;
 ```
 
-**`as`**
+**`as`** takes a class out of an `object` only (24.2); on any other value it is refused:
 
-```nz error="expected Semi"
+```nz error="`as` takes a class out of an `object`, not out of a value of type `A?`"
 package main;
 
 class A { public int X = 0; }
@@ -1931,12 +1931,6 @@ void Main(string[] args) {
     var q = p with { Y = 5 };
 }
 ```
-
-**`typeof`**
-
-~~~nz fragment error="cannot be used as a name"
-var t = typeof(int);
-~~~
 
 **Lambdas**
 
