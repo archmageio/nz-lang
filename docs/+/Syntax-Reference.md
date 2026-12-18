@@ -62,7 +62,7 @@ The compiler's keyword table, generated from the compiler:
 NZ has 64 keywords: `import` `package` `void` `public` `private` `class` `struct` `enum` `interface` `var` `new` `this` `if` `else` `while` `for` `foreach` `in` `break` `continue` `return` `switch` `case` `default` `is` `ref` `using` `defer` `unsafe` `true` `false` `null` `abstract` `base` `const` `do` `nameof` `operator` `override` `params` `protected` `readonly` `mut` `sealed` `sizeof` `static` `type` `union` `virtual` `where` `async` `await` `move` `lock` `yield` `extern` `volatile` `fixed` `stackalloc` `try` `catch` `finally` `throw` `derive`.
 <!-- /GEN -->
 
-Some of them are reserved and not available as features yet (`async`, `await`, `lock`, `yield`, `move`, `volatile`, `derive`): using them as a name gives "`async` is reserved for a future feature". `derive` is taken in one place, `derive(Clone, Equals, Hash, Format)` (any of the four) before a class, struct, union or record ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-derivequals-derivehash-deriveformat)).
+Some of them are reserved and not available as features yet (`async`, `await`, `lock`, `yield`, `move`, `volatile`, `derive`): using them as a name gives "`async` is reserved for a future feature". `derive` is taken in one place, `derive(Clone, Equals, Hash, Format, Json)` (any of the five) before a class, struct, union or record ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-derivequals-derivehash-deriveformat), [JSON](Ownership.md#json-derivejson)).
 
 `checked` and `unchecked` are keywords: nothing can be named with them.
 
