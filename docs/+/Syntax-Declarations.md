@@ -1485,7 +1485,7 @@ void Main(string[] args) { }
 
 ### 16.8 `--no-runtime`
 
-`nzc build --no-runtime` builds without NZ's runtime: numbers, `bool`, `char`, enums, structs, pointers, statics, `extern`, `NativeMemory` and `stackalloc` remain; strings, classes, arrays and lists are refused.
+`nzc build --no-runtime` builds without NZ's runtime: numbers, `bool`, `char`, enums, structs, unions, the interfaces of `std.core`, pointers, statics, `extern`, `NativeMemory` and `stackalloc` remain, and an exception is a struct of plain data; strings, classes, arrays and lists are refused. `--target linux-bare` builds such a program with no C library at all (NZ Bare, guide section [23.1](../23-serialization-and-interoperability.md#programs-without-the-runtime-nz-bare)).
 
 ---
 
@@ -1822,9 +1822,11 @@ class Box<T> {
 void Main(string[] args) { }
 ```
 
-**`object`**
+**Boxing**
 
-~~~nz error="unknown type `object`"
+`object` is the top type of class objects ([24.2](../24-reflection-and-meta-programming.md#object)); a value is never boxed into it:
+
+~~~nz error="cannot convert `int` to `object`: only class objects convert to `object`, and a value is never boxed"
 package main;
 
 void Main(string[] args) {
@@ -1879,16 +1881,18 @@ async Task<int> F() { return 1; }
 void Main(string[] args) { }
 ~~~
 
-**`typeof`, `GetType()` and `Type`**
+**Reflection beyond names**
 
-~~~nz error="`Dog` has no member `GetType`"
+`typeof(T)`, `GetType()` and `Type` give the name of a type ([24.2](../24-reflection-and-meta-programming.md#typeof-and-type)); a `Type` has no members, fields or methods to read or call:
+
+~~~nz error="`Type` has no member `GetMethods`"
 package main;
 
 class Dog { }
 
 void Main(string[] args) {
     var d = new Dog();
-    string n = d.GetType().Name;
+    var m = d.GetType().GetMethods();
 }
 ~~~
 

@@ -2,7 +2,7 @@
 
 NZ code uses a plain brace syntax with classes, structs, interfaces and generics, and much of it reads the way it looks. This page lists the places where a familiar-looking line does not do what a reader may expect, the ones an author or an agent hits first. Each entry gives the NZ rule, its reason, and what to write instead. Every block is checked by the test suite: `error` blocks fail with the message shown, and the fix blocks pass `nzc check` (or are built and run, where they have an `output`).
 
-A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc check --format json`) is a gap in the compiler, not a rule of the language; see [Compiler](Compiler.md#diagnostics-for-tools). Every other message is a rule: change the program. `nzc explain NZ1234` prints what a code means. This page describes what the compiler does today; decisions that will change some of these rows (a root type `object`) are listed in the [Design Charter](Design-Charter.md).
+A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc check --format json`) is a gap in the compiler, not a rule of the language; see [Compiler](Compiler.md#diagnostics-for-tools). Every other message is a rule: change the program. `nzc explain NZ1234` prints what a code means. This page describes what the compiler does today; decisions that will change some of these rows are listed in the [Design Charter](Design-Charter.md).
 
 | If you write | NZ | Write instead |
 |---|---|---|
@@ -11,7 +11,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `public` and `private` to set access | the first letter decides: `Count` is public, `count` is private | spell the name for the access you mean ([4](#4-the-first-letter-sets-the-access)) |
 | `string s = null;` | a non-optional type never holds `null` | `string? s = null;` ([5](#5-null-is-for-optional-types-only)) |
 | `int x;` with the value given later | a local must be given a value when it is declared | `int x = 0;` ([6](#6-a-local-must-have-a-value)) |
-| `a as B`, `(B)a` | no `as`; a cast between classes that is not an upcast is refused | `if (a is B b) { ... }` ([7](#7-as-and-downcasts)) |
+| `a as B`, `(B)a` on a class value | `as` and a downcast take a class out of an `object` only; on a base class value they are refused | `if (a is B b) { ... }` ([7](#7-as-and-downcasts)) |
 | `public override string ToString()` | refused: there is no base class `object` with a `ToString` to override | a method of your own name, `string Describe()` ([8](#8-override-tostring-is-refused)) |
 | LINQ: `list.Where(x => x > 1)` | no LINQ in the language; it may come later as a separate library | a `foreach` loop ([9](#9-no-linq)) |
 | two variables share one object | one owner at a time; share on purpose with `Shared<T>` (one thread) or `Arc<T>` (threads) | `new Shared<Box>(box)` ([10](#10-shared-and-arc-handles)) |
@@ -139,9 +139,9 @@ Write `int x = 0;`.
 
 ## 7. `as` and downcasts
 
-NZ has no `as` operator, and a cast from a base class to a derived class is refused:
+`as` and a downcast `(B)o` take a class out of an `object` ([24.2](../24-reflection-and-meta-programming.md#object)); on a value of a base class they are refused:
 
-```nz error="expected Semi, found Ident(\"as\")"
+```nz error="`as` takes a class out of an `object`, not out of a value of type `A`"
 package main;
 
 class A { }
@@ -196,7 +196,7 @@ class P {
 void Main(string[] args) { }
 ~~~
 
-Write `derive(Format)` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-derivequals-derivehash-deriveformat)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. Without either, an interpolation hole holding a class value is not supported yet (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so write a method with a name of your own and interpolate what it returns:
+Write `derive(Format)` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-derivequals-derivehash-deriveformat)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. So does `ToString()` of an `object` that holds the class ([24.2](../24-reflection-and-meta-programming.md#object)): `object` is not a base class, and no `override` is written. Without either, an interpolation hole holding a class value is not supported yet (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so write a method with a name of your own and interpolate what it returns:
 
 ```nz output="P(3)\n"
 package main;
