@@ -176,7 +176,7 @@ void Main(string[] args) {
 An `object` has four members:
 
 - `ToString()`: the class's own `ToString()` when it has one (written, or made by `derive(Format)`), else the class's full name. String interpolation and `+` with a string use it.
-- `Equals(in object other)`: true for the same object, and for two objects of the same class that the class's own `Equals` finds equal (written, or made by `derive(Equals)`); otherwise false.
+- `Equals(in object other)`: true for the same object, and for two objects of the same class that the class's own `Equals(in C other)` finds equal (written, or made by `derive(Equals)`); otherwise false.
 - `GetHashCode()`: the class's own hash (`derive(Hash)`), else a hash of the object's identity.
 - `GetType()`: the object's class.
 
@@ -215,7 +215,9 @@ void Main(string[] args) {
 
 What it costs: an object carries a pointer to its class only when its class needs one at run time (a class with a base or a derived class, a class that implements an interface, or a class whose values are converted to `object` somewhere in the program). A program that never converts a class to `object` pays nothing for it.
 
-Not supported yet: converting a type parameter to `object`; `(C)o` to a generic class (`(Box<int>)o`; use `o as Box<int>` or `is`); `(object)x` written as a cast (a class value converts to `object` without one); a `Type` as a `Dictionary` key.
+`object` is not written after `:` in a class (every class converts to it) and is no constraint of a type parameter. A `Type` is made only by `typeof(T)` and `GetType()`, never by `new`.
+
+Not supported yet: converting a type parameter to `object`; `(C)o` to a generic class (`(Box<int>)o`; use `o as Box<int>` or `is`); a cast or `as` from `object` to an interface; `(object)x` written as a cast (a class value converts to `object` without one); `?.` and `==` on a `Type?`; a `Type` as a `Dictionary` key.
 
 ## 24.3 Meta-programming
 
