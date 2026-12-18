@@ -102,6 +102,101 @@ A C signature takes the integer types, `float`, `double`, `bool`, pointers, enum
 
 Names are checked because they are written into the generated C and the link line. A C name must be a C identifier, not a C keyword and not `main`; names the generated code or the runtime use are refused. A library must be a plain name (letters, digits, `_`, `.`, `+`, `-`); a path is not supported yet. The C name is given to the linker as is, which works on Linux; a target that prefixes C symbols with `_` is not supported yet.
 
+### Importing C headers: `import c`
+
+`import c "header.h";` makes the declarations of a C header usable from NZ without writing a `[Link]` `extern` line for each. It stands with the other imports, after the `package` line:
+
+```nz output="4 5 True\n"
+package main;
+
+import c "math.h";
+import c "string.h";
+import std.io.Console;
+
+void Main(string[] args) {
+    unsafe {
+        Console.WriteLine($"{sqrt(16.0)} {strlen("hello"u8)} {sqrt(2.0) > 1.4}");
+    }
+}
+```
+
+A call to an imported function is written inside `unsafe`, as a call to any `extern` function is:
+
+```nz error="calling unsafe function `abs` needs an unsafe context"
+package main;
+
+import c "stdlib.h";
+
+void Main(string[] args) {
+    int a = abs(-5);
+}
+```
+
+**Linking.** The functions come from the C library unless the import names a library: `[Link("sqlite3")]` written before the line links `-lsqlite3`, as `[Link]` on an `extern` function does, and `-L <dir>` gives a folder outside the system folders. Only `Link` with the library's name may be written there.
+
+```nz
+package main;
+
+import std.io.Console;
+
+[Link("sqlite3")]
+import c "sqlite3.h";
+
+void Main(string[] args) {
+    unsafe {
+        sqlite3* db = null;
+        mut int rc = sqlite3_open(":memory:"u8, &db);
+        rc = sqlite3_exec(
+            db,
+            "CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (40), (2);"u8,
+            null,
+            null,
+            null
+        );
+        sqlite3_stmt* stmt = null;
+        rc = sqlite3_prepare_v2(db, "SELECT SUM(x) FROM t;"u8, -1, &stmt, null);
+        if (sqlite3_step(stmt) == SQLITE_ROW) {
+            Console.WriteLine($"sum {sqlite3_column_int(stmt, 0)}");
+        }
+        sqlite3_finalize(stmt);
+        sqlite3_close(db);
+    }
+}
+```
+
+**Finding the header.** The header is looked for as C looks for `#include "header.h"`: in the folder of the importing file, then in each folder given with `-I <dir>` (repeatable; `nzc check`, `build`, `run` and `test`), then in the folders of `CInclude` in `Package.nz` (see [20.1](20-module-system-and-visibility.md#projects-and-packagenz)), then in the C library's folders. A name with folders works: `import c "sys/stat.h";`. A header that cannot be read is an error at its import line, with the C compiler's message.
+
+**What is imported.** The header is read for the target of `--target` (this machine without it), so sizes that differ between targets come out right: C's `long` is `long` on 64-bit Linux and macOS and `int` on Windows.
+
+| C | NZ |
+|---|---|
+| a function | a `[Link]` `extern` function of the same name, `unsafe` when its signature has a pointer |
+| `int`, `unsigned`, `char`, `short`, `long`, `long long`, `size_t`, `int32_t` and the other integer types | the NZ integer of the same size and sign (`int`, `uint`, `byte`, `short`, `long`, `nuint`, ...); `char` is `byte` |
+| `float`, `double`, `_Bool` | `float`, `double`, `bool` |
+| a pointer, `const` or not | a pointer (`const` is dropped); `char*` is `byte*`, `void*` is `void*` |
+| a function pointer | `void*`: NZ has no function pointers yet; `null` can be passed |
+| a struct | a `[StructLayout(LayoutKind.Sequential)]` struct with the C field names, `Pack = 1` for a packed struct; an array field `char name[8]` becomes the fields `name_0` to `name_7` |
+| a struct whose fields are not known (`typedef struct sqlite3 sqlite3;`) or that has bit fields | an empty struct, used through a pointer only (`sqlite3*`) |
+| a union | a struct of its size and alignment whose fields (`_0`, `_1`, ...) are its bytes as integers; it is passed by pointer |
+| a `typedef` | a `type` alias (`type sqlite3_int64 = long;`) |
+| an enum | its type becomes an alias of its integer type, and each enumerator an integer constant (`SHAPE_BOX`) |
+| `#define` of an integer, a character or a string | a constant (`const int SQLITE_OK = 0;`, `const string SQLITE_VERSION = "3.46.1";`) |
+
+Every imported name is public, whatever its case. A name that is a word of NZ gets a `_` at its end (a C function `lock` is called `lock_`, linked as `lock`; one more `_` when the header declares `lock_` too), and so does a field or parameter name used twice. Names that C keeps for its own library (`__x`, `_X`) are left out, except a struct that an imported declaration uses. Several `import c` lines, in one file or in many, share one set of declarations, so a declaration two headers both include (`size_t`) is imported once, and each line brings every imported name into its file; a name of the file's own package or of another import wins over it. Two headers of the same name in two folders that declare a C name differently are an error at the import of the second.
+
+**What is skipped.** A declaration NZ cannot say yet is left out, and the rest of the header is still imported: a function with a variable argument list (`printf`), a global variable, a struct with a flexible array member, a `static inline` function or a function-like macro, a floating-point `#define` (`M_PI`; NZ has no floating-point constants yet), `long double` and 128-bit types, a union or a struct holding a union passed by value, a macro whose value is a pointer or a cast. `nzc check --verbose` prints, before the report, what each header gave and each declaration that was skipped, with the reason:
+
+```text
+import c "math.h": 140 functions, 0 structs, 0 unions, 0 opaque types, 2 typedefs, 60 constants; 102 skipped, 1131 with names reserved to the C library left out
+  skipped `M_PI`: a floating-point constant: NZ has no floating-point constants yet
+  ...
+ok
+```
+
+**The cache.** The header is read with `zig translate-c`, from the Zig that `nzc` uses for cross builds (`NZ_ZIG`, else a `zig` next to `nzc`, else the one that built it, else the PATH), so it needs no other tool. Its translation is kept in the build cache (`NZ_CACHE_DIR`, else `$XDG_CACHE_HOME/nzc`, else `~/.cache/nzc`), under a key made of the header's name, the include folders, the target and the Zig, with the list of every file the header includes; the next check reads it from there while none of those files changed. `--rebuild` (`build`, `run`, `test`) reads the headers again, and deleting the cache folder is always safe. The declarations are written as an NZ file in that folder (`cimport/c-<hash>.nz`), so an error in them names a file that can be opened.
+
+**Not supported yet:** an alias (`import c "sqlite3.h" as Sql;`), `--all-targets` with a program that imports a header (build each target with `--target`), reading headers in the language server (`nzc lsp` reports an `import c` line as not available), and the items above. The limits of `[Link]` hold too: a target that prefixes C names with `_` (macOS) does not link, and on `wasm32-wasi` a struct with a pointer field does not build yet.
+
 ### Functions C can call: `[Export]`
 
 `[Export("add_i32")] int AddI32(int a, int b) { ... }` at the top level is a C function of exactly that name. The C name is the one argument and is required; the signature follows the rules above, without `ref` or `in` (take a pointer); NZ code cannot call it. An export has external linkage and would replace a C function of the same name for the whole program, so its name may not be one C keeps:

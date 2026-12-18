@@ -82,6 +82,8 @@ void Main(string[] args) {
 }
 ```
 
+`import c "sqlite3.h";` imports the declarations of a C header, and `[Link("sqlite3")]` may be written before it; see [23.1](../23-serialization-and-interoperability.md#importing-c-headers-import-c).
+
 An import belongs to one file. A name must be imported before it is used: `geo.Point p;` without an import is an error. Two packages cannot import each other, directly or through others.
 
 NZ imports names, has a group form, and a qualified name without an import is an error.
