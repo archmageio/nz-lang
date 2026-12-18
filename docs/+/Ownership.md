@@ -263,6 +263,67 @@ void Main(string[] args) {
 
 There is no `derive(Copy)`: plain structs copy without it, and it is refused with a message that says so. A type that derives `Clone` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `derive(Clone)` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type that derives `Clone`.
 
+## Equality, hashes and text: `derive(Equals)`, `derive(Hash)`, `derive(Format)`
+
+Three more derives write members from the fields of a class, struct, union or record, at compile time: nothing is looked up while the program runs. They combine with each other and with `Clone`: `derive(Clone, Equals, Hash, Format)`.
+
+- `derive(Equals)` writes `Equals(in T other)` and the operators `==` and `!=`. Two values are equal when every stored field is equal, in declaration order; two union values when they hold the same case and its values are equal. A string compares by its text, a `decimal` by its value (`1.0m` equals `1.00m`), an optional when both are null or both hold equal values, and a list, an array or a tuple element by element. A real number compares as `==` does, except that `NaN` equals `NaN`, so that a value is always equal to itself. With `derive(Equals)` a class compares by value; a class without it keeps comparing by identity (the same object).
+- `derive(Hash)` writes `GetHashCode()`, which mixes the hashes of the same fields. It needs `Equals` in the same list (`derive(Equals, Hash)`), so equal values always have equal hashes. The hash of a string, like the hash of a dictionary key, depends on a seed chosen when the program starts, so a hash is the same within one run but may differ between runs.
+- `derive(Format)` writes `ToString()`. A struct, class or record gives its name and its public fields, `Point { X = 1, Y = 2 }`; a field that is not public is left out, and a type without public fields gives `Empty { }`. A string is written as it is, without quotes, a null optional as nothing, a list or an array as `[1, 2]`, a tuple as `(1, x)`, and a union as the text of the case it holds. An interpolation `$"{p}"`, a `+` with a string and `Console.WriteLine(p)` use it.
+
+```nz output="True False True\nPoint { X = 1, Y = 2 }\nLine { From = Point { X = 1, Y = 2 }, To = Point { X = 3, Y = 4 }, Label = a \"b\" }\n2 one\n"
+package main;
+
+import std.io.Console;
+import std.collections.Dictionary;
+
+derive(Equals, Hash, Format) struct Point {
+    public int X;
+    public int Y;
+}
+
+derive(Equals, Format) class Line {
+    public Point From = new Point();
+    public Point To = new Point();
+    public string Label = "";
+}
+
+void Main(string[] args) {
+    Point p = new Point { X = 1, Y = 2 };
+    Point q = new Point { X = 1, Y = 2 };
+    Line a = new Line { From = p, To = new Point { X = 3, Y = 4 }, Label = "a \"b\"" };
+    Line b = new Line { From = q, To = new Point { X = 3, Y = 4 }, Label = "a \"b\"" };
+    Console.WriteLine($"{p == q} {p != q} {a == b}");
+    Console.WriteLine(p);
+    Console.WriteLine(a);
+    mut Dictionary<Point, string> names = new Dictionary<Point, string>();
+    names[p] = "one";
+    names[new Point { X = 3, Y = 4 }] = "two";
+    Console.WriteLine($"{names.Count} {names[q]}");
+}
+```
+
+A type that derives `Equals` and `Hash` can be a `Dictionary` key and a `HashSet` element, and a type that derives `Equals` can be found in a `List<T>` with `Contains`, `IndexOf` and `Remove`. For now such a key holds plain data only (numbers, `bool`, `char`, enums, `decimal`, and structs, unions and tuples of them): a key type that owns a string, an object, a list or an array is refused, as the table keeps the bytes of each key it stores.
+
+Each field must have what the derive needs: the values above, or a type that derives it. A type may also write the member itself and implement `IEquatable<T>` (`bool Equals(in T other)`) or `IFormattable` (`string ToString()`); a derive then calls it for a field of that type, and `IFormattable` is enough for `$"{x}"` and `Console.WriteLine(x)`. A derived hash needs fields that derive `Hash`. A field that does not have it is refused at the derive, with its name:
+
+```nz error="cannot derive `Equals` for `Order`: field `Customer` of type `Customer` is not `Equals`"
+package main;
+
+class Customer {
+    public string Name = "";
+}
+
+derive(Equals) class Order {
+    public Customer Customer = new Customer();
+    public int Count;
+}
+
+void Main(string[] args) { }
+```
+
+`derive(Format)` checks only the public fields, as only they are written. `derive(Hash)` without `Equals` is refused with a message that names the fix, and a type that derives a member and also writes it (`Equals`, `==`, `GetHashCode` or `ToString`) is refused: one of them must go. A generic type is checked for each instance where it is used, as for `Clone()`: `Pair<int> == Pair<int>` is fine, `Pair<C>` with a class `C` that is not `Equals` is refused at the `==`. Comparing, hashing or writing a structure of any depth needs only a bounded C stack, as a clone does. `derive(Equals)` of plain data also works in a program built with `--no-runtime`; `derive(Hash)` and `derive(Format)` need the runtime. Not supported yet: these derives on a class with a base class or derived classes, a hash or text of a function value, a handle, a pointer or an `Id<T>`, and `derive(Json)`, which is planned.
+
 ## Moving out of a field or an element is refused
 
 An object keeps owning its fields and a list keeps owning its elements, so they cannot be moved out. The checker says so and points at the owner:
