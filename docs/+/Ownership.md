@@ -91,7 +91,10 @@ A field takes no `mut`. A field or an element can be written when the path to it
 ```nz error="cannot assign to `p.X`: `p` is not `mut`; declare it `mut Point p`"
 package main;
 
-struct Point { public int X; public int Y; }
+struct Point {
+    public int X;
+    public int Y;
+}
 
 void Main(string[] args) {
     Point p = new Point();
@@ -170,7 +173,12 @@ package main;
 
 class Counter {
     int n;
-    public int Count { get { n += 1; return n; } }
+    public int Count {
+        get {
+            n += 1;
+            return n;
+        }
+    }
 }
 
 void Main(string[] args) { }
@@ -842,7 +850,10 @@ int Twice(Func<int> next) {
 
 void Main(string[] args) {
     mut int calls = 0;
-    int r = Twice(() => { calls += 1; return calls; });
+    int r = Twice(() => {
+        calls += 1;
+        return calls;
+    });
     mut List<int> seen = [];
     Action note = () => seen.Add(calls);
     note();
@@ -1010,7 +1021,10 @@ import std.collections.List;
 void Main(string[] args) {
     mut int total = 0;
     mut List<Func<int>> all = [];
-    all.Add(() => { total = total + 1; return total; });
+    all.Add(() => {
+        total = total + 1;
+        return total;
+    });
 }
 ```
 

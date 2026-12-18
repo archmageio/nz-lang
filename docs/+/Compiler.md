@@ -58,6 +58,7 @@ Limits: no filter by test name, no time limit per test (a test that does not sto
 nzc fmt app.nz src/      rewrite each file in place, and each .nz file under a folder; print the names of the files it changed
 nzc fmt --check src/     write nothing; list the files that would change, and exit with 1 when there is one
 nzc fmt -                read standard input and write the result to standard output (for editors)
+nzc fmt guide.md         format the fenced nz blocks of a Markdown file; the rest of the file stays as it is
 ```
 
 The format in short:
@@ -71,6 +72,8 @@ The format in short:
 - Comments stay where they are: a comment after code stays after it, with the spaces before it, so a column of comments stays a column; a comment on a line of its own stays on its own line, indented like the code that follows it. Literals are kept byte for byte, so the text of a string (verbatim, raw or interpolated) never changes, and so is a `#!` first line.
 
 `nzc fmt` changes only the space between tokens. Before it writes a file, it parses the result again; when that does not give the same tokens and the same syntax tree, it writes nothing and reports an internal error. A file that does not parse is left as it is, its error is printed, and the exit status is 1.
+
+A Markdown file (`.md`) is formatted when it is named on the command line; a folder gives only its `.nz` files. Each fenced block whose info string starts with the word `nz` is formatted as a file of its own, and its info string (`output=`, `error=` and the rest) and the text around it stay as they are. A block that does not parse, as a block that shows an error on purpose often does, is left as it is without an error, and so are a block whose fence is indented and an empty block. The `nz` blocks of this guide are kept formatted: from the root of the guide, `nzc fmt --check README.md TRADEMARKS.md docs/*.md docs/+/*.md` lists nothing.
 
 ## Version and target
 

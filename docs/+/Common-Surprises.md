@@ -473,7 +473,10 @@ package main;
 
 import std.io.Console;
 
-struct Point { public int X; public int Y; }
+struct Point {
+    public int X;
+    public int Y;
+}
 
 void Main(string[] args) {
     mut Point a = new Point();

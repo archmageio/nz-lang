@@ -717,7 +717,9 @@ Result<int, IOError> RoundTrip() {
 
 string Describe(Result<int, IOError> r) => r switch {
     Ok<int> ok => $"ok {ok.Value}",
-    Err<IOError> e => e.Error.Kind == IOErrorKind.NotFound ? "no such file" : $"failed: {e.Error.Message}",
+    Err<IOError> e => e.Error.Kind == IOErrorKind.NotFound
+        ? "no such file"
+        : $"failed: {e.Error.Message}",
 };
 
 void Main(string[] args) {

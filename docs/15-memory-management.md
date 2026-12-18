@@ -419,7 +419,10 @@ int Eval(in Expr e) {
 }
 
 void Main(string[] args) {
-    Expr e = new Add(new Box<Expr>(new Num(1)), new Box<Expr>(new Add(new Box<Expr>(new Num(2)), new Box<Expr>(new Num(3)))));
+    Expr e = new Add(
+        new Box<Expr>(new Num(1)),
+        new Box<Expr>(new Add(new Box<Expr>(new Num(2)), new Box<Expr>(new Num(3))))
+    );
     Console.WriteLine($"{Eval(in e)}");
 }
 ```
@@ -436,7 +439,10 @@ class Noisy : IDisposable {
     public void Dispose() { Console.WriteLine("dispose " + name); }
 }
 
-struct Pt { public int X; public int Y; }
+struct Pt {
+    public int X;
+    public int Y;
+}
 
 void Bump(ref Pt p) { p.X += 10; }
 int Len(in Pt p) { return p.X + p.Y; }

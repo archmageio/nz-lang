@@ -195,7 +195,10 @@ package main;
 
 struct Size {
     int w;
-    public int W { get { return w; } set { w = value; } }
+    public int W {
+        get { return w; }
+        set { w = value; }
+    }
 }
 
 Size Make() { return new Size(); }
@@ -952,7 +955,10 @@ class O<T> {
         public T? A;
     }
 
-    public int Get() { var k = new I.K(); return k.V; }
+    public int Get() {
+        var k = new I.K();
+        return k.V;
+    }
 }
 
 type Alias = O<int>;
