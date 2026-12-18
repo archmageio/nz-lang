@@ -4,18 +4,19 @@
 
 ## 24.1 Attributes
 
-An **attribute** is a note in square brackets in front of a declaration. It is compile-time data. The compiler knows `[Test]` (below) and the interop attributes of [23.1](23-serialization-and-interoperability.md#231-c-interop), `StructLayout`, `FieldOffset`, `Link` and `Export`, which come from `std.interop` and need `import std.interop.*;` or an import of the name. They may also be written with the `Attribute` suffix (`[LinkAttribute(...)]`) or with the whole name (`[std.interop.Link(...)]`, which needs no import). Each built-in attribute is given once per declaration, only where it applies. Any other name is accepted by the parser, kept in the syntax tree (`nzc parse` shows it), warned about, and read by nothing yet.
+An **attribute** is a note in square brackets in front of a declaration. It is compile-time data. The compiler knows `[Test]` (below) and the interop attributes of [23.1](23-serialization-and-interoperability.md#231-c-interop), `StructLayout`, `FieldOffset`, `Link` and `Export`, which come from `std.interop` and need `import std.interop.*;` or an import of the name. They may also be written with the `Attribute` suffix (`[LinkAttribute(...)]`) or with the whole name (`[std.interop.Link(...)]`, which needs no import). Each built-in attribute is given once per declaration, only where it applies. Any other name is accepted by the parser, kept in the syntax tree (`nzc parse` shows it), warned about, and read by nothing yet. An attribute is a marker and adds no members; code that the compiler writes for a type comes from a macro, written `[#Name]` ([Macros](+/Syntax-Declarations.md#114-macros)).
 
 **Where.** Before a top-level function, `class`, `struct`, `interface` or `enum`, and before a member: a method, a field, a property or an interface member. After the `///` comment of the declaration and before `public` or `private`. Anywhere else is a syntax error: on an enum variant, a parameter, a statement. A local function gets its own message:
 
 ```nz fragment error="attributes on local functions are not supported yet"
-[Test] int Twice(int x) {
+[Test]
+int Twice(int x) {
     return x * 2;
 }
 Console.WriteLine($"{Twice(2)}");
 ```
 
-**Lists.** One list holds several attributes, `[A, B]`, and several lists can follow each other, `[A] [B]`. An empty list `[]` and a trailing comma in a list are errors. A name may be qualified, `[geo.Tag]`, which is never the built-in `Test`.
+**One per line.** Each attribute stands on a line of its own before the declaration, one name per `[...]`. The parser also reads a list of several, `[A, B]`, and lists on one line, `[A] [B] void F()`; `nzc fmt` writes each attribute on its own line. An empty list `[]` and a trailing comma in a list are errors. A name may be qualified, `[geo.Tag]`, which is never the built-in `Test`.
 
 **Arguments.** `[Route("/users", method: "GET")]`: arguments are positional or named, and the two may be mixed. A named argument has two forms: `name: value` names a constructor parameter and `Name = value` sets a field or property. The built-in attributes say which is which: `EntryPoint` and `Pack` are fields, so `EntryPoint = "puts"` is right and `EntryPoint: "puts"` is an error; a named argument is given once. Each argument is a literal (a number may have a sign), a constant expression of `int`, `long` and `bool` values such as `60 * 60`, or, for `StructLayout`, a member of `LayoutKind`. A call, a variable, a string built with `+` or a real-number expression is an error.
 
@@ -35,7 +36,8 @@ void Main(string[] args) { }
 ```nz warning="unknown attribute"
 package main;
 
-[Route("/users", method: "GET"), Owner("web")]
+[Route("/users", method: "GET")]
+[Owner("web")]
 [Cache(60 * 60)]
 class UsersController {
     [Column("id")]
@@ -175,9 +177,9 @@ void Main(string[] args) {
 
 An `object` has four members:
 
-- `ToString()`: the class's own `ToString()` when it has one (written, or made by `derive(Format)`), else the class's full name. String interpolation and `+` with a string use it.
-- `Equals(in object other)`: true for the same object, and for two objects of the same class that the class's own `Equals(in C other)` finds equal (written, or made by `derive(Equals)`); otherwise false.
-- `GetHashCode()`: the class's own hash (`derive(Hash)`), else a hash of the object's identity.
+- `ToString()`: the class's own `ToString()` when it has one (written, or made by `[#Format]`), else the class's full name. String interpolation and `+` with a string use it.
+- `Equals(in object other)`: true for the same object, and for two objects of the same class that the class's own `Equals(in C other)` finds equal (written, or made by `[#Equals]`); otherwise false.
+- `GetHashCode()`: the class's own hash (`[#Hash]`), else a hash of the object's identity.
 - `GetType()`: the object's class.
 
 `==` and `!=` on two `object`s compare identity. `List<object>` and `Dictionary<string, object>` hold objects of any class, each owned by the collection.
@@ -188,7 +190,10 @@ package main;
 import std.io.Console;
 import std.collections.List;
 
-derive(Equals, Hash, Format) class Money {
+[#Equals]
+[#Hash]
+[#Format]
+class Money {
     public long Cents;
 
     Money(long cents) {

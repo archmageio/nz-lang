@@ -1231,7 +1231,8 @@ Attributes are written in square brackets in front of a declaration: a top-level
 ```nz warning="unknown attribute"
 package main;
 
-[Route("/users", method: "GET"), Owner("web")]
+[Route("/users", method: "GET")]
+[Owner("web")]
 [Cache(60 * 60)]
 class UsersController {
     [Column("id")]
@@ -1241,7 +1242,9 @@ class UsersController {
 void Main(string[] args) { }
 ```
 
-Attributes on parameters, local functions and enum members are not accepted yet.
+Each attribute stands on a line of its own, one name per `[...]`. The parser also reads `[A, B]` and `[A] void F()`; `nzc fmt` writes them as `[A]` and `[B]` on lines of their own before the declaration.
+
+An attribute is a marker for the compiler or the linker: it adds no members. Attributes on parameters, local functions and enum members are not accepted yet.
 
 ### 11.2 `[Test]`
 
@@ -1267,6 +1270,40 @@ void Main(string[] args) { }
 `[Link]`, `[Export]`, `[StructLayout]` and `[FieldOffset]` from `std.interop`. See section 16.
 
 See section 16.
+
+### 11.4 Macros
+
+A macro writes code at compile time. It is written `[#Name]` on a line of its own before a class, struct, union or record, one macro per line; `[#...]` is only for macros. The macros are `[#Clone]` ([Copies and `Clone()`](Ownership.md#copies-and-clone)), `[#Equals]`, `[#Hash]`, `[#Format]` ([Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format)) and `[#Json]` ([JSON](Ownership.md#json-json)).
+
+```nz output="Point { X = 1, Y = 2 } True\n"
+package main;
+
+import std.io.Console;
+
+[#Equals]
+[#Format]
+struct Point {
+    public int X;
+    public int Y;
+}
+
+void Main(string[] args) {
+    Point p = new Point { X = 1, Y = 2 };
+    Console.WriteLine($"{p} {p == new Point { X = 1, Y = 2 }}");
+}
+```
+
+Any other name after `#` is an error that lists the macros, and so is a macro before a function, an interface, an enum or a member. `[#Hash]` needs `[#Equals]` on the same type. `derive(...)` is not NZ syntax: it is refused with a message that names the macros to write.
+
+```nz error="`derive(...)` is not NZ syntax: write `[#Equals]` and `[#Hash]` before the type, one macro per line"
+package main;
+
+derive(Equals, Hash) struct Point {
+    public int X;
+}
+
+void Main(string[] args) { }
+```
 
 ### 11.6 User-defined attributes
 
@@ -1687,6 +1724,7 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | Attribute syntax | [11.1](#111-attribute-syntax) |
 | `[Test]` | [11.2](#112-test) |
 | Interop attributes | [11.3](#113-interop-attributes) |
+| Macros `[#Name]` | [11.4](#114-macros) |
 | User-defined attributes | [11.6](#116-user-defined-attributes) |
 | `Abort`, `Assert`, `Result` | [14.3](#143-failures-today) |
 | `nameof` | [15.1](#151-nameof) |
