@@ -14,8 +14,8 @@ Section 8 is not checked by any test, because the feature is not available.
 
 NZ has two kinds of errors.
 
-1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and the failures of most standard library members (section 8).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. The standard library has `Try` members (`File.TryReadAllText`) that return a `Result` instead of stopping. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error; planned: the `Try` members change to the form `bool TryReadAllText(path, out text)`, and `Result` stays as an optional library type.
+1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and the failures of the standard library members that do not throw yet (section 8).
+2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error, and the standard library follows it: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. The older `Try` members that return a `Result` (`File.TryReadAllText(path)`) are still there; `Result` stays as an optional library type.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 
@@ -664,7 +664,7 @@ A member that returns nothing returns `Result<bool, IOError>` whose `Ok` value i
 | `AlreadyExists` | the target already exists, such as `CreateDirectory` over a file | `IOException` |
 | `Other` | everything else: an empty path, a folder that is not empty, a full disk | the other exceptions |
 
-The checks a member makes on its arguments become errors too: `File.TryReadAllText("")` is an `Err` of kind `Other` holding `The value cannot be an empty string. (Parameter 'path')`, where `File.ReadAllText("")` stops with that text. Only a failure the operating system reports is returned. Running out of memory still stops the program.
+The checks a member makes on its arguments become errors too: `File.TryReadAllText("")` is an `Err` of kind `Other` holding `The value cannot be an empty string. (Parameter 'path')`, where `File.ReadAllText("")` throws `ArgumentException` with that text. Only a failure the operating system reports is returned. Running out of memory still stops the program.
 
 This program shows each kind on a Linux machine. It prints only the kind, because the messages hold full paths:
 
@@ -1000,6 +1000,9 @@ void Main(string[] args) {
 | `x!` of an optional that holds `null` | `NullReferenceException` |
 | a `switch` expression where no arm matches | `SwitchExpressionException` |
 | `int.Parse` of text that is no number | `FormatException` |
+| `File.ReadAllText` of a missing file | `FileNotFoundException` (a missing folder: `DirectoryNotFoundException`) |
+| another member of `File`, `Directory` or `Process` that fails | `IOException`, `UnauthorizedAccessException`, `ArgumentException`, `InvalidOperationException` (chapter 22 of the guide) |
+| `DateTime.Parse` of text that is no date | `FormatException` |
 
 ```nz output="overflow: integer overflow\nindex: index out of range\nvalue: Nullable object must have a value.\nparse: The input string 'x' was not in a correct format.\n"
 package main;
@@ -1034,7 +1037,7 @@ void Main(string[] args) {
 }
 ```
 
-**What still stops the program.** A failed `Assert`, `Abort`, and the failures of the other standard library members (`File.ReadAllText` of a missing file, a missing `Dictionary` key, `"abc".Substring(5)`) stop the program as section 2 shows, even inside a `try`. For a failed `Assert` and such a library member, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `KeyNotFoundException` here: a run-time check or library member in this `try` block can raise it but still stops the program``. For these, use the no-throw form: the `Try` twins (`File.TryReadAllText` returning `Result<string, IOError>`, `int.TryParse` returning an optional) and `Result` with the `?` operator.
+**What still stops the program.** A failed `Assert`, `Abort`, and the failures of the other standard library members (a missing `Dictionary` key, `"abc".Substring(5)`) stop the program as section 2 shows, even inside a `try`. For a failed `Assert` and such a library member, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `KeyNotFoundException` here: a run-time check or library member in this `try` block can raise it but still stops the program``. For these, use the no-throw form: `d.TryGetValue(k)` and `int.TryParse` returning an optional, and `Result` with the `?` operator.
 
 ```nz output="missing\n"
 package main;

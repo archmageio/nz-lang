@@ -1032,9 +1032,38 @@
       "number": "22",
       "title": "File system and OS interaction",
       "file": "22-file-system-and-os-interaction.md",
-      "status": "Partial",
+      "status": "Available",
       "chapter": "22",
-      "sections": []
+      "sections": [
+        {
+          "number": "22.1",
+          "title": "Files and folders",
+          "anchor": "221-files-and-folders",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "22.2",
+          "title": "Starting programs",
+          "anchor": "222-starting-programs",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "22.3",
+          "title": "The environment",
+          "anchor": "223-the-environment",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "22.4",
+          "title": "Time and dates",
+          "anchor": "224-time-and-dates",
+          "status": "Available",
+          "depth": 2
+        }
+      ]
     },
     {
       "slug": "serialization-and-interoperability",

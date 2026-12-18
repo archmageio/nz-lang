@@ -4,7 +4,7 @@ This page explains the rules that hold for every member of NZ's standard library
 
 ## Packages
 
-The library is split into packages: `std`, `std.io`, `std.collections`, `std.text` and `std.buffers.binary`. `Console` is in `std.io` (`import std.io.Console;`).
+The library is split into packages: `std`, `std.io`, `std.collections`, `std.text`, `std.buffers.binary`, `std.diagnostics`, `std.time` and `std.threading`. `Console` is in `std.io` (`import std.io.Console;`).
 
 | Package | Types |
 |---|---|
@@ -14,12 +14,18 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.text` | `StringBuilder`, `Encoding` |
 | `std.buffers.binary` | `BinaryPrimitives` |
 | `std.diag`, `std.memory` | `Diag`; `Shared<T>`, `Arc<T>`, `WeakReference<T>` |
+| `std.diagnostics` | `Process` |
+| `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
+
+The types of `std.time` and `std.threading` are written in NZ; [chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes them, `Process` and the file and folder members.
 
 A type is visible after it is imported (`import std.io.File;`, or a whole package with `import std.collections.*;`). The keyword types (`string`, `char`, `int`, `double`, ...) need no import; their members (`s.Substring(1)`, `int.Parse(s)`, `char.IsDigit(c)`) work.
 
 ## When something fails
 
-When a standard library member fails, it stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
+A failure that a program can expect is an exception that `catch` takes: the members of `File`, `Directory` and `Path.GetFullPath` throw `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException` or `NotSupportedException`; `Process` throws them and `InvalidOperationException`; `int.Parse` and the other `Parse` members throw `FormatException` and `OverflowException`; `DateTime` throws `ArgumentOutOfRangeException` and `FormatException`. [Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows them.
+
+When nothing catches it, or for the other members, a failure stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
 
 ```
 nz: FileNotFoundException: Could not find file '/home/me/data.txt'.
@@ -35,13 +41,13 @@ nz: ArgumentOutOfRangeException: Index was out of range. Must be non-negative an
 - a culture `StringComparison` value (`CurrentCulture`, `InvariantCulture`, ...), which NZ does not support;
 - `File.ReadAllText`/`ReadAllLines` of a file with a UTF-16 or UTF-32 byte order mark: `nz: NotSupportedException: The file '...' starts with a UTF-16 or UTF-32 byte order mark; File.ReadAllText reads UTF-8 only.`
 
-Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s)`. The `File` and `Directory` members that a command-line tool needs also have `Try` twins that return a `Result` instead of stopping (next section).
+Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s)`. The members that read a file also have a form with an `out` parameter that returns `false` instead of throwing: `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines` and `TryReadAllBytes`; `DateTime.TryParse(s, out DateTime d)` and `Process.TryStart()` work the same way. The `File` and `Directory` members that a command-line tool needs also have `Try` twins that return a `Result` (next section).
 
 The `TryX` members return the value as an optional: `int? n = int.TryParse(s);`, `int? v = d.TryGetValue(k);`. The compiler makes you check the optional before you use it.
 
 ## Members that return a result: `Try` twins
 
-The throwing-style members stop the program, as above. NZ adds `Try`-prefixed twins for the I/O members a tool needs. A twin takes the same arguments, does the same work, and returns a `Result<T, IOError>` (the built-in `Result` of section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide, visible without an import) instead of stopping. With the `?` operator an error is passed on: `string text = File.TryReadAllText(path)?;`.
+The throwing members throw, as above. NZ also has `Try`-prefixed twins for the I/O members a tool needs. A twin takes the same arguments, does the same work, and returns a `Result<T, IOError>` (the built-in `Result` of section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide, visible without an import) instead of throwing. With the `?` operator an error is passed on: `string text = File.TryReadAllText(path)?;`.
 
 | Member | Returns | Same work as |
 |---|---|---|
@@ -62,10 +68,10 @@ Deleting a file that is not there is not an error: `File.TryDelete` of a missing
 
 | Field | Type | Meaning |
 |---|---|---|
-| `Message` | `string` | exactly the exception's standard message, the text the stopping twin prints after `nz: <ExceptionType>: ` |
+| `Message` | `string` | exactly the exception's standard message, the text the throwing twin prints after `nz: <ExceptionType>: ` when nothing catches it |
 | `Kind` | `IOErrorKind` | `NotFound` (a missing file, `FileNotFoundException`), `DirectoryNotFound` (a missing folder on the way, `DirectoryNotFoundException`), `AccessDenied` (`UnauthorizedAccessException`: no permission, or a folder where a file is needed), `AlreadyExists` (an `IOException` whose message says the target already exists, such as `CreateDirectory` over a file), `Other` (every other failure: an empty path, a folder that is not empty, a full disk, ...) |
 
-The checks a member makes on its arguments become errors too: `File.TryReadAllText("")` returns an `Err` of kind `Other` holding `The value cannot be an empty string. (Parameter 'path')`, where `File.ReadAllText("")` stops with that text. Only a failure the OS reports is caught: running out of memory still stops the program.
+The checks a member makes on its arguments become errors too: `File.TryReadAllText("")` returns an `Err` of kind `Other` holding `The value cannot be an empty string. (Parameter 'path')`, where `File.ReadAllText("")` throws `ArgumentException` with that text. Only a failure the OS reports is caught: running out of memory still stops the program.
 
 ```nz output="no such file\n"
 package main;
@@ -129,7 +135,7 @@ void Main(string[] args) {
 ## Order you can rely on
 
 - `Dictionary` and `HashSet` visit their entries in insertion order, also after removals. The order is the same on every run and machine.
-- `Directory.GetFiles` and `GetDirectories` return their entries sorted ordinally (by UTF-8 bytes), not in file-system order.
+- `Directory.GetFiles`, `GetDirectories` and `GetFileSystemEntries` return their entries sorted ordinally (by UTF-8 bytes), not in file-system order; so does `Environment.GetEnvironmentVariableNames`.
 
 Hashing never affects the order. Hashes are keyed with a random seed chosen once per process (from the OS: `getrandom`, `arc4random_buf`, `BCryptGenRandom`), so crafted keys cannot make a table slow. If the OS gives no randomness, a weaker seed made from the time, the process id and addresses is used.
 
@@ -175,8 +181,10 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `Console.Error` | only the receiver of `Write`/`WriteLine` | NZ has no `TextWriter` yet |
 | `Encoding.UTF8` | only the receiver of its members | UTF-8 is the only encoding |
 | `Directory.CreateDirectory` | returns nothing | no `DirectoryInfo` yet |
-| `File.ReadAllText` and the other I/O members | they stop the program; `File.TryReadAllText` and the other `Try` twins return `Result<T, IOError>` | NZ has no exceptions to catch; see "Members that return a result" |
-| `TryParse`, `TryGetValue` | `int? TryParse(s)`, `TValue? TryGetValue(k)` | NZ has no `out` |
+| `File.ReadAllText` and the other I/O members | they throw exceptions that `catch` takes; the reading members also have an `out` form, and the `Try` twins return `Result<T, IOError>` | see "When something fails" and "Members that return a result" |
+| `TryParse`, `TryGetValue` | `int? TryParse(s)`, `TValue? TryGetValue(k)`; `decimal.TryParse` and `DateTime.TryParse` also take an `out` | the optional form came first |
+| `DateTime.UtcNow()`, `TimeSpan.Zero()` and the other fixed values | static methods | static properties are not in the language yet |
+| `DateTime` | always UTC, to the nanosecond; a text may carry a fixed offset | there is no time zone database yet |
 | `BitConverter.ToChar`, `GetBytes(char)` | not offered: `GetBytes('a')` is an error (write `GetBytes((ushort)c)` for two bytes) | an NZ `char` is a Unicode scalar value, not a 16-bit unit |
 | `File.ReadAllText`/`ReadAllLines` of a UTF-16 or UTF-32 file | stop with `NotSupportedException` | UTF-8 is the only encoding |
 | string positions | UTF-8 bytes | see above |
