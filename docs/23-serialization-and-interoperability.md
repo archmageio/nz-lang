@@ -321,7 +321,7 @@ int Main() {
 }
 ```
 
-`nzc build --target linux-bare hello.nz -o hello` writes an executable of 17 624 bytes, and one of 9 136 bytes with `--release`. Memory for a program of its own comes from `Map`. A bump allocator takes one mapping and hands out its bytes from the start:
+`nzc build --target linux-bare hello.nz -o hello` writes an executable of 17 656 bytes, and one of 9 136 bytes with `--release`. Memory for a program of its own comes from `Map`. A bump allocator takes one mapping and hands out its bytes from the start:
 
 ```text
 package main;
