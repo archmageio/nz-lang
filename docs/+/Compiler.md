@@ -85,6 +85,10 @@ A Markdown file (`.md`) is formatted when it is named on the command line; a fol
 - **Document symbols**: the outline of the file, members and enum cases inside their type.
 - **Completion**: after `.` the members of the receiver's type, elsewhere the names in scope, the keywords and the built-in type names.
 - **Formatting**: Format Document gives the text of `nzc fmt`; a file that does not parse is left as it is.
+- **Rename**: renames the name under the cursor at its declaration and at every use the document's program sees, in all its files. A keyword, a built-in type name and a name of the standard library cannot be renamed, and the editor says why before asking for the new name; the new name must be one a declaration can have. A type's constructors are renamed with it; the methods that implement a renamed interface member are not, and other open programs that import the package are not changed.
+- **Workspace symbols**: the declarations of every open program whose name holds the characters typed, in order, in any case.
+
+The compiler's own members (their names start with `0`, which no program can write) are never shown, and an event shows its delegate: `event Action<int> Button.Clicked`.
 
 A document's program is its folder, checked as a package (no `Main` needed), as `nzc check <folder>` reads it. A document is checked on its own when it is a script (no `package` line), when it is not saved to a file yet, or when two or more files of its folder declare `Main`, as in a folder of examples. Unsaved changes are read from the editor, the rest of the program from the disk.
 
