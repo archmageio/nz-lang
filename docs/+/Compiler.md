@@ -117,6 +117,118 @@ Without `--target` the build is for this machine and nothing is passed to the C 
 
 `nzc run` and `nzc test` start the program on this machine, so they refuse a target that does not run here; a musl target of this machine's processor family runs here, so they accept it.
 
+## Running in a browser
+
+`nzc build --target browser app.nz` builds the program for a web page. It writes three files next to each other: `app.wasm`, the WebAssembly module (wasm32-wasi); `app.js`, its loader, plain JavaScript with no dependencies; and `index.html`, a page that runs the program and shows what it prints. Serve the folder with any static file server and open the page; a page opened straight from a file cannot fetch the module. Nothing runs on the server: the program runs in the page. `nzc build --target browser --release` optimises for size (`-Oz`) and leaves out the debug information, so a hello world is 6 303 bytes (2 727 compressed with gzip) and its loader 15 712; a debug build keeps the debug information and is about 1.7 MB. `nzc check --target browser` checks as for `wasi`. `run`, `test`, `--all-targets` and `--no-runtime` do not take it.
+
+`index.html` is written again at each build as long as its first comment line, which says that `nzc` wrote it, is there; remove that line to keep a page of your own. The loader is written again in the same way; a file of the loader's name that `nzc` did not write stops the build with a message.
+
+**The loader.** `app.js` is a module that exports `load(options)`, `start(options)` and `NzExit`:
+
+```js
+import { start } from './app.js';
+
+const program = await start({
+    args: ['one', 'two'],                     // the string[] args of Main
+    env: { MODE: 'web' },                     // Environment.GetEnvironmentVariable
+    stdin: 'a line\n',                        // what Console.ReadLine reads; none by default
+    stdout: (text) => output.append(text),    // each piece of text the program writes
+    stderr: (text) => errors.append(text),    // default for both: the console, by line
+    imports: (program) => ({ env: { twice: (n) => n * 2 } }),
+});
+program.status;               // the exit status of Main
+program.exports.add(2, 3);    // an [Export] function
+```
+
+`load` instantiates the module and does not run `Main`; `program.run()` runs it once and returns the exit status; `start` does both. The program stays loaded after `Main` returns, so a page calls its `[Export]` functions afterwards, as `program.exports.<name>(...)`. A call before `Main` ran is refused: `Main` sets up the program (its statics). The statics stay after `Main` returns, so an export reads what `Main` stored; for the same reason a page prints no allocation report, and `--leaks` prints nothing there. The `wasm` option gives the module as a URL, a `Response`, bytes or a compiled module; without it the loader fetches the `.wasm` file next to itself.
+
+The loader gives the module the WASI calls it uses, itself: the standard streams, the clocks, random bytes (`crypto.getRandomValues`), the arguments, the environment and the exit. There is no file system: every file and folder call fails as a missing file does, and `Console.ReadLine()` returns null unless `stdin` was given. Output goes to `stdout` and `stderr` as the program writes it (standard output by line, and all of it when `Main` or an exported call returns).
+
+**Exit and failure.** When `Main` returns, `program.status` is its result (0 for `void Main`). An exception no one catches, a failed check (an integer overflow) or `Environment.Exit` end the program as they end a native one: the message goes to `stderr`, `program.exited` becomes true and `program.status` holds the status (1 for an uncaught exception). In `Main`, `run()` returns that status; in an exported call, the call throws `NzExit`, whose `status` is the status. A trap of the module, or an exception thrown by a JavaScript import, also ends the program, with status 134: in `Main`, `run()` writes `nz: the program stopped:` and the message to `stderr`; an exported call throws the error it was. After the program ended, every call is refused. The `stdout` and `stderr` functions cannot call an export: the program is in the middle of a write.
+
+**Numbers in and out.** `[Export("name")]` functions take and return numbers, `bool` and pointers, as for any export. A JavaScript number goes to `int`, `uint`, `float`, `double` and the narrower types; `long` and `ulong` are `BigInt`. A pointer is a number: an offset into the module's memory, `program.memory`.
+
+**Strings in and out.** A string crosses as UTF-8 bytes in the module's memory:
+
+- the module exports `nz_alloc(size)` and `nz_free(pointer)`, which are `NativeMemory.Alloc` and `NativeMemory.Free`; `program.alloc(size)` and `program.free(pointer)` call them;
+- **in**: `program.allocString(text)` copies the text into a new block and gives `{ pointer, length }`; pass both to an export that takes `byte* text, int length`, and free the block after the call (the program copies what it keeps);
+- **out**: an export returns a `byte*` to a block from `NativeMemory.Alloc` that holds the byte count as a 32-bit little-endian integer, then the bytes; `program.takeString(pointer)` reads the text and frees the block (a null pointer gives null);
+- `program.readString(pointer, length)` reads text the program keeps, for a JavaScript import that takes a `byte*` and a length.
+
+```nz
+package main;
+
+import std.io.Console;
+import std.interop.*;
+import std.text.Encoding;
+
+unsafe string FromHost(byte* text, int length) {
+    mut byte[] bytes = new byte[length];
+    for (int i = 0; i < length; i++) {
+        bytes[i] = text[i];
+    }
+    return Encoding.UTF8.GetString(bytes);
+}
+
+unsafe byte* ToHost(string text) {
+    byte[] bytes = Encoding.UTF8.GetBytes(text);
+    byte* block = (byte*)NativeMemory.Alloc((nuint)(bytes.Length + 4));
+    *(int*)block = bytes.Length;
+    for (int i = 0; i < bytes.Length; i++) {
+        block[i + 4] = bytes[i];
+    }
+    return block;
+}
+
+[Export("greet")]
+unsafe byte* Greet(byte* name, int length) {
+    return ToHost($"Hello, {FromHost(name, length)}!");
+}
+
+void Main() {
+    Console.WriteLine("ready");
+}
+```
+
+```js
+const name = program.allocString('web');
+const greeting = program.takeString(program.exports.greet(name.pointer, name.length));
+program.free(name.pointer);   // "Hello, web!"
+```
+
+**JavaScript functions NZ calls.** `[Import("module", "name")]` on an `extern` function makes it an import of the module, from `std.interop` (`import std.interop.Import;` or `import std.interop.*;`). The loader takes the functions in `imports`, as `{ module: { name: function } }`, or as a function of the program that returns them, so an import can read the program's memory:
+
+```nz
+package main;
+
+import std.interop.*;
+
+[Import("env", "twice")]
+extern int Twice(int value);
+
+[Import("env", "show")]
+unsafe extern void Show(byte* text, int length);
+
+[Export("twice_plus_one")]
+unsafe int TwicePlusOne(int value) {
+    return Twice(value) + 1;
+}
+
+void Main() {
+}
+```
+
+```js
+imports: (program) => ({
+    env: {
+        twice: (value) => value * 2,
+        show: (pointer, length) => console.log(program.readString(pointer, length)),
+    },
+}),
+```
+
+The name may be left out, `[Import("env")]`, and is then the function's own name. Both are names of letters, digits and `_`, not starting with a digit. An import is an `extern` function, so it has no body, is called in an `unsafe` context, takes the types an `[Export]` takes, and is not generic; it cannot also be `[Link]` or `[Export]`. A module whose imports were not all given still loads; calling a missing one ends the program. A program with an `[Import]` builds only for WebAssembly: a build for another target stops with a message that names the function. With `--target wasi` it builds for a WASI host that gives the imports itself.
+
 ## Build units and the object cache
 
 `build`, `run` and `test` compile the C in units, not as one file:
