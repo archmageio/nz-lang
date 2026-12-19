@@ -791,7 +791,7 @@ void Main(string[] args) {
 }
 ```
 
-Inside the function, a span parameter follows the rules of the array it views: an element of owned type cannot be moved out (assigning an element drops the old one), a `foreach` over the span borrows it, and an `in Span<T>` is read-only. A span is never stored, and a lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture one, so it cannot outlive the call; to keep the values, copy the elements into an array or a list and capture that. A span over storage inside a `Shared<T>` or `Arc<T>` object is not supported yet: the run-time lend checks of shared objects work per call argument, not per span.
+Inside the function, a span parameter follows the rules of the array it views: an element of owned type cannot be moved out (assigning an element drops the old one), a `foreach` over the span borrows it, and an `in Span<T>` is read-only. A lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture a span; to keep the values, copy the elements into an array or a list and capture that. A span can also be held in a variable, returned, or kept in a `ref struct`: see [Views](#views-readonlyspant-spant-and-str). A span over storage inside a `Shared<T>` or `Arc<T>` object is not supported yet: the run-time lend checks of shared objects work per call argument, not per span.
 
 `params` arguments move into the array made for them, as into a by-value parameter: a variable passed as one of them cannot be used afterwards. For a `params Span<T>` that array is a temporary, freed with its elements at the end of the statement; a `params T[]` array is the callee's.
 
@@ -872,6 +872,162 @@ void Main(string[] args) {
 An optional value-type `in` parameter (`in int? n`) is still passed as a copy, and an `in string` holds a copy of its own (see [Strings](#strings)).
 
 A borrow can never outlive its owner: a borrow of a local cannot be returned or kept where the caller can reach it, and the error says where the value is dropped while still borrowed. A borrow can also be the type of a local, a return value or a field of a `ref struct` (`in T` and `ref T`, with lifetimes named by `life` and `on`); the compiler checks such programs, and code generation does not support them yet, so `nzc build` reports them as not supported yet.
+
+## Views: `ReadOnlySpan<T>`, `Span<T>` and `str`
+
+A **view** borrows a run of values that another value owns: it is a pointer to the first value and a count, so making one copies nothing and allocates nothing. There are three:
+
+- `ReadOnlySpan<T>` reads elements of an array, a list or another view;
+- `Span<T>` reads and writes them;
+- `str` reads UTF-8 text: a `string`, a part of one, or a string literal.
+
+A view is made with a borrow word on a range: `in a[1..3]` and `in a[..]` give a `ReadOnlySpan<T>` (or a `str` of a `string`), `ref a[..]` gives a `Span<T>` and needs a mutable owner. A range of a view without a borrow word, `s[1..]`, is a view of the same kind over the same storage. A view has `Length`, indexing, ranges and `foreach`; the bounds are checked when the view is made and at each index.
+
+```nz output="9\n3\n"
+package main;
+
+import std.io.Console;
+
+int Sum(ReadOnlySpan<int> s) {
+    mut int total = 0;
+    foreach (int x in s) {
+        total += x;
+    }
+    return total;
+}
+
+void Main(string[] args) {
+    mut int[] a = [1, 2, 3, 4, 5];
+    ReadOnlySpan<int> middle = in a[1..^1];
+    Console.WriteLine(Sum(middle));
+    Span<int> tail = ref a[3..];
+    tail[0] = 0;
+    Console.WriteLine(Sum(in a[2..4]) + a[3]);
+}
+```
+
+As an argument, an array is lent to a `Span<T>` or `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter, without a borrow word: `Sum(a)`. Anywhere else the borrow is written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
+
+**A view is a borrow.** It follows every rule of [Borrowing](#borrowing-in-and-ref): while a `ReadOnlySpan<T>` of a list is in use the list cannot change, while a `Span<T>` of an array is in use nothing else reads or writes the array, and a view cannot outlive what it views.
+
+```nz error="cannot borrow `l` for writing while it is borrowed for reading"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+void Main(string[] args) {
+    mut var l = new List<int>();
+    l.Add(1);
+    ReadOnlySpan<int> s = in l[..];
+    l.Add(2);
+    Console.WriteLine(s[0]);
+}
+```
+
+A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
+
+A `str` has `Length` (in bytes), indexing, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. `ToString()` copies it into a new `string`, which has every member of a string.
+
+```nz output="hello\n5\nTrue\n[world]\n"
+package main;
+
+import std.io.Console;
+
+str FirstWord(str s) {
+    for (int i = 0; i < s.Length; i++) {
+        if (s[i] == ' ') {
+            return s[..i];
+        }
+    }
+    return s;
+}
+
+void Main(string[] args) {
+    string text = "hello world";
+    str word = FirstWord(text);
+    Console.WriteLine(word);
+    Console.WriteLine(word.Length);
+    Console.WriteLine(word == "hello");
+    str rest = in text[6..];
+    Console.WriteLine($"[{rest}]");
+}
+```
+
+### Lifetimes in signatures
+
+The **lifetime** of a borrow is the part of the program over which it is used. Inside a function the compiler finds it. In a signature the caller has to know what a returned borrow or view borrows from, so the signature says it, and usually it is implied:
+
+1. each borrowed input (an `in` or `ref` parameter, a parameter whose type is a view or a `ref struct`, and `this` of a method) has a lifetime of its own;
+2. when there is exactly one, a returned borrow or view borrows from it;
+3. in a method, a returned borrow or view borrows from `this`.
+
+`ReadOnlySpan<int> Tail(ReadOnlySpan<int> s)` returns a part of what `s` views, and the caller's array must outlive the result. With two borrowed inputs and a borrowed result the compiler cannot tell which one the result borrows from, and asks for a name: `life a` among the type parameters declares a lifetime, and `on a` after a borrowed type attaches it.
+
+```nz output="3\n"
+package main;
+
+import std.io.Console;
+
+ReadOnlySpan<int> on a Longer<life a>(ReadOnlySpan<int> on a x, ReadOnlySpan<int> y) {
+    if (y.Length > x.Length) {
+        return x[..0];
+    }
+    return x;
+}
+
+void Main(string[] args) {
+    int[] a = [1, 2, 3];
+    mut ReadOnlySpan<int> r = in a[..1];
+    {
+        int[] b = [4];
+        r = Longer(a, b);
+    }
+    Console.WriteLine(r.Length);
+}
+```
+
+The result borrows from `x` only, so it may outlive `b`. The body must keep that promise: returning `y` there is an error that names both parameters. A function with no borrowed input cannot return a borrow or a view.
+
+### Structs that hold a view
+
+A `ref struct` may hold borrows and views in its fields. It has one lifetime, written `life a` when a field names it with `on a`, and it may not outlive what its fields borrow:
+
+```nz output="18\n"
+package main;
+
+import std.io.Console;
+
+ref struct Reader {
+    ReadOnlySpan<int> Items;
+    int Pos;
+
+    bool Done() {
+        return Pos >= Items.Length;
+    }
+
+    int Peek() {
+        return Items[Pos];
+    }
+}
+
+Reader Open(in int[] a) {
+    return new Reader { Items = in a[..], Pos = 0 };
+}
+
+void Main(string[] args) {
+    int[] a = [5, 6, 7];
+    mut var r = Open(in a);
+    mut int total = 0;
+    while (!r.Done()) {
+        total += r.Peek();
+        r.Pos = r.Pos + 1;
+    }
+    Console.WriteLine(total);
+}
+```
+
+A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. Not supported yet: a `ref struct` with more than one lifetime, naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
 
 ## One writer or many readers
 
