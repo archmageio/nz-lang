@@ -181,13 +181,13 @@ void Main() {
 }
 ```
 
-The server's certificate is checked twice in the handshake: it must lead to a root certificate of the system (on Linux the file of the system's certificate authorities, on macOS its keychain), and it must be for the host name given to `Connect`. A certificate that fails either check ends the handshake with a `TlsException` before any data of the program is sent. There is no setting that turns the checks off. To accept the certificates of a private authority (a test server, a company network), set `RootCertificatesFile` to a PEM file of its root certificates before `Connect`; that file then replaces the system's certificates for this client.
+The server's certificate is checked twice in the handshake: it must lead to a root certificate of the system (on Linux the file of the system's certificate authorities, on macOS its keychain) through a chain that follows the rules of RFC 5280, and it must be for the host name given to `Connect`. A certificate that fails either check ends the handshake with a `TlsException` before any data of the program is sent. There is no setting that turns the checks off. To accept the certificates of a private authority (a test server, a company network), set `RootCertificatesFile` to a PEM file of its root certificates before `Connect`; that file then replaces the system's certificates for this client.
 
 `TlsException` is an `IOException`. Its `Error` says what failed:
 
 | `Error` | What happened |
 |---|---|
-| `CertificateNotVerified` | The certificate does not lead to a known root certificate, or a signature in its chain is wrong (a certificate the server signed itself is refused so) |
+| `CertificateNotVerified` | The certificate does not lead to a known root certificate through a valid chain: a wrong signature, a certificate that signs another without being a certificate authority, a chain longer than a certificate of it allows, a leaf not meant for servers, an unknown critical extension, or a certificate authority with name constraints, which are not supported (a certificate the server signed itself is refused too) |
 | `HostNameMismatch` | The certificate is for another host name |
 | `CertificateExpired` | A certificate of the chain is expired or not valid yet |
 | `AlertReceived` | The server ended the handshake with an alert (no common protocol version or cipher, for example) |
