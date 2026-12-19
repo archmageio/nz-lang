@@ -1073,9 +1073,59 @@
       "number": "21",
       "title": "Networking fundamentals",
       "file": "21-networking-fundamentals.md",
-      "status": "Later",
+      "status": "Available",
       "chapter": "21",
-      "sections": []
+      "sections": [
+        {
+          "number": "21.1",
+          "title": "TCP connections",
+          "anchor": "211-tcp-connections",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.2",
+          "title": "Failures and time limits",
+          "anchor": "212-failures-and-time-limits",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.3",
+          "title": "An HTTP client",
+          "anchor": "213-an-http-client",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.4",
+          "title": "An HTTP server",
+          "anchor": "214-an-http-server",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.5",
+          "title": "What the server refuses",
+          "anchor": "215-what-the-server-refuses",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.6",
+          "title": "Reading messages without a connection",
+          "anchor": "216-reading-messages-without-a-connection",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.7",
+          "title": "Where it runs",
+          "anchor": "217-where-it-runs",
+          "status": "Available",
+          "depth": 2
+        }
+      ]
     },
     {
       "slug": "file-system-and-os-interaction",
