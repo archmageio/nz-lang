@@ -112,6 +112,7 @@ import std.collections.List;
 | `Count` | `int Count { get; }` | The number of elements. |
 | `Clear` | `void Clear()` | Removes and drops every element. |
 | `RemoveAt` | `void RemoveAt(int)` | Removes and drops the element at `index`; the ones after it move down. |
+| `TakeAt` | `T TakeAt(int)` | Removes the element at `index` and gives it to the caller; the ones after it move down. An index out of range throws `ArgumentOutOfRangeException`. |
 | `Insert` | `void Insert(int, T)` | Inserts the element at `index` (`0` to `Count`); the list owns it from then on. |
 | `Contains` | `bool Contains(T)` | Whether an element equals `item` (elements of a hash key type only). |
 | `Remove` | `bool Remove(T)` | Removes and drops the first element equal to `item`; `false` when there is none (elements of a hash key type only). |
