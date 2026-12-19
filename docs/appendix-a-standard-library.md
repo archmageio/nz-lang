@@ -112,6 +112,7 @@ import std.collections.List;
 | `Count` | `int Count { get; }` | The number of elements. |
 | `Clear` | `void Clear()` | Removes and drops every element. |
 | `RemoveAt` | `void RemoveAt(int)` | Removes and drops the element at `index`; the ones after it move down. |
+| `TakeAt` | `T TakeAt(int)` | Removes the element at `index` and gives it to the caller; the ones after it move down. An index out of range throws `ArgumentOutOfRangeException`. |
 | `Insert` | `void Insert(int, T)` | Inserts the element at `index` (`0` to `Count`); the list owns it from then on. |
 | `Contains` | `bool Contains(T)` | Whether an element equals `item` (elements of a hash key type only). |
 | `Remove` | `bool Remove(T)` | Removes and drops the first element equal to `item`; `false` when there is none (elements of a hash key type only). |
@@ -579,5 +580,19 @@ import std.BitConverter;
 ### Package `std.result`
 
 `Result<T, E>`, `Ok<T>` and `Err<E>` are written in NZ code and are visible in every program without an `import`; a program's own type of the same name hides them. They are described with the errors chapter, section [6.2](06-exceptions-and-error-handling.md#62-handling-errors).
+
+### `Mem` of package `std.memory`
+
+`Mem` is written in NZ code, like `Result`. It moves a value out of a `ref` place and puts another in at the same moment, so the place never lacks a value; see [Ownership: Moving out of a field](+/Ownership.md#moving-out-of-a-field).
+
+```nz-api
+import std.memory.Mem;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Swap` (static) | `void Swap<T>(ref T a, ref T b)` | Swaps the values of `a` and `b`. |
+| `Replace` (static) | `T Replace<T>(ref T place, T value)` | Puts `value` in `place` and gives back the value it held. |
+| `Take` (static) | `T? Take<T>(ref T? place)` | Leaves `place` null and gives back the value it held. |
 
 Previous: [25. Ecosystem and frameworks](25-ecosystem-and-frameworks.md#25-ecosystem-and-frameworks) · [Contents](README.md) · Next: [Appendix B. Current behavior notes](appendix-b-current-behavior.md#appendix-b-current-behavior-notes)
