@@ -251,7 +251,7 @@ class Tree {
 void Main(string[] args) { }
 ```
 
-A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each element. In the standard library, `Result<T, E>`, `Ok<T>` and `Err<E>` have `[#Clone]`, so they are cloneable when their type arguments are, and so does `IOError`.
+A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each element. In the standard library, `Result<T, E>`, `Ok<T>` and `Err<E>` have `[#Clone]`, so they are cloneable when their type arguments are.
 
 ```nz output="b a failed\n"
 package main;

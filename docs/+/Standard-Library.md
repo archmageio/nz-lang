@@ -4,7 +4,7 @@ This page explains the rules that hold for every member of NZ's standard library
 
 ## Packages
 
-The library is split into packages: `std`, `std.io`, `std.collections`, `std.text`, `std.buffers.binary`, `std.diagnostics`, `std.time` and `std.threading`. `Console` is in `std.io` (`import std.io.Console;`).
+The library is split into packages: `std`, `std.io`, `std.collections`, `std.text`, `std.text.regularexpressions`, `std.buffers.binary`, `std.diagnostics`, `std.time`, `std.threading` and `std.commandline`. `Console` is in `std.io` (`import std.io.Console;`).
 
 | Package | Types |
 |---|---|
@@ -16,14 +16,16 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.diag`, `std.memory` | `Diag`; `Shared<T>`, `Arc<T>`, `WeakReference<T>` |
 | `std.diagnostics` | `Process` |
 | `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
+| `std.text.regularexpressions` | `Regex`, `RegexOptions`, `Match`, `Group`, `RegexParseException` |
+| `std.commandline` | `ArgumentParser`, `ParsedArguments`, `CommandLineException` |
 
-The types of `std.time` and `std.threading` are written in NZ; [chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes them, `Process` and the file and folder members.
+The types of `std.time`, `std.threading`, `std.text.regularexpressions` and `std.commandline` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions.
 
 A type is visible after it is imported (`import std.io.File;`, or a whole package with `import std.collections.*;`). The keyword types (`string`, `char`, `int`, `double`, ...) need no import; their members (`s.Substring(1)`, `int.Parse(s)`, `char.IsDigit(c)`) work.
 
 ## When something fails
 
-A failure that a program can expect is an exception that `catch` takes: the members of `File`, `Directory` and `Path.GetFullPath` throw `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException` or `NotSupportedException`; `Process` throws them and `InvalidOperationException`; `int.Parse` and the other `Parse` members throw `FormatException` and `OverflowException`; `DateTime` throws `ArgumentOutOfRangeException` and `FormatException`. [Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows them.
+A failure that a program can expect is an exception that `catch` takes: the members of `File`, `Directory` and `Path.GetFullPath` throw `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException` or `NotSupportedException`; `Process` throws them and `InvalidOperationException`; `int.Parse` and the other `Parse` members throw `FormatException` and `OverflowException`; `DateTime` throws `ArgumentOutOfRangeException` and `FormatException`; `new Regex` throws `RegexParseException`; `ArgumentParser.Parse` and the typed reads of its values throw `CommandLineException` (both are an `ArgumentException`). [Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows them.
 
 When nothing catches it, or for the other members, a failure stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
 
@@ -41,60 +43,9 @@ nz: ArgumentOutOfRangeException: Index was out of range. Must be non-negative an
 - a culture `StringComparison` value (`CurrentCulture`, `InvariantCulture`, ...), which NZ does not support;
 - `File.ReadAllText`/`ReadAllLines` of a file with a UTF-16 or UTF-32 byte order mark: `nz: NotSupportedException: The file '...' starts with a UTF-16 or UTF-32 byte order mark; File.ReadAllText reads UTF-8 only.`
 
-Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s)`. The members that read a file also have a form with an `out` parameter that returns `false` instead of throwing: `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines` and `TryReadAllBytes`; `DateTime.TryParse(s, out DateTime d)` and `Process.TryStart()` work the same way. The `File` and `Directory` members that a command-line tool needs also have `Try` twins that return a `Result` (next section).
+Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s)`. The members that read a file also have a form with an `out` parameter that returns `false` instead of throwing: `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)` and `Process.TryStart()` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
 
 The `TryX` members return the value as an optional: `int? n = int.TryParse(s);`, `int? v = d.TryGetValue(k);`. The compiler makes you check the optional before you use it.
-
-## Members that return a result: `Try` twins
-
-The throwing members throw, as above. NZ also has `Try`-prefixed twins for the I/O members a tool needs. A twin takes the same arguments, does the same work, and returns a `Result<T, IOError>` (the built-in `Result` of section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide, visible without an import) instead of throwing. With the `?` operator an error is passed on: `string text = File.TryReadAllText(path)?;`.
-
-| Member | Returns | Same work as |
-|---|---|---|
-| `File.TryReadAllText(path)` | `Result<string, IOError>` | `File.ReadAllText` |
-| `File.TryReadAllLines(path)` | `Result<string[], IOError>` | `File.ReadAllLines` |
-| `File.TryReadAllBytes(path)` | `Result<byte[], IOError>` | `File.ReadAllBytes` |
-| `File.TryWriteAllText(path, contents)` | `Result<bool, IOError>` | `File.WriteAllText` |
-| `File.TryWriteAllBytes(path, bytes)` | `Result<bool, IOError>` | `File.WriteAllBytes` |
-| `File.TryAppendAllText(path, contents)` | `Result<bool, IOError>` | `File.AppendAllText` |
-| `File.TryDelete(path)` | `Result<bool, IOError>` | `File.Delete` |
-| `Directory.TryCreateDirectory(path)` | `Result<bool, IOError>` | `Directory.CreateDirectory` |
-| `Directory.TryGetFiles(path)`, `(path, searchPattern)` | `Result<string[], IOError>` | `Directory.GetFiles` |
-| `Directory.TryDelete(path)`, `(path, recursive)` | `Result<bool, IOError>` | `Directory.Delete` |
-
-Deleting a file that is not there is not an error: `File.TryDelete` of a missing file is an `Ok`. A member that returns nothing returns `Result<bool, IOError>` whose `Ok` value is always `true` (there is nothing else to report; use `?` or a `switch` on the `Err`). The result owns its string, array or message like any other result (see "Who owns a result"), and an unused result is dropped at the end of its statement.
-
-`IOError` is a small struct with two fields; both `IOError` and `IOErrorKind` are visible in every file without an import:
-
-| Field | Type | Meaning |
-|---|---|---|
-| `Message` | `string` | exactly the exception's standard message, the text the throwing twin prints after `nz: <ExceptionType>: ` when nothing catches it |
-| `Kind` | `IOErrorKind` | `NotFound` (a missing file, `FileNotFoundException`), `DirectoryNotFound` (a missing folder on the way, `DirectoryNotFoundException`), `AccessDenied` (`UnauthorizedAccessException`: no permission, or a folder where a file is needed), `AlreadyExists` (an `IOException` whose message says the target already exists, such as `CreateDirectory` over a file), `Other` (every other failure: an empty path, a folder that is not empty, a full disk, ...) |
-
-The checks a member makes on its arguments become errors too: `File.TryReadAllText("")` returns an `Err` of kind `Other` holding `The value cannot be an empty string. (Parameter 'path')`, where `File.ReadAllText("")` throws `ArgumentException` with that text. Only a failure the OS reports is caught: running out of memory still stops the program.
-
-```nz output="no such file\n"
-package main;
-
-import std.io.Console;
-import std.io.File;
-
-Result<int, IOError> Count(string path) {
-    string text = File.TryReadAllText(path)?;
-    return new Ok<int>(text.Length);
-}
-
-string Describe(Result<int, IOError> r) => r switch {
-    Ok<int> ok => $"{ok.Value} characters",
-    Err<IOError> e => e.Error.Kind == IOErrorKind.NotFound
-        ? "no such file"
-        : $"failed: {e.Error.Message}",
-};
-
-void Main(string[] args) {
-    Console.WriteLine(Describe(Count("no-such-file-nz-docs.txt")));
-}
-```
 
 ## Who owns a result
 
@@ -181,7 +132,7 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `Console.Error` | only the receiver of `Write`/`WriteLine` | NZ has no `TextWriter` yet |
 | `Encoding.UTF8` | only the receiver of its members | UTF-8 is the only encoding |
 | `Directory.CreateDirectory` | returns nothing | no `DirectoryInfo` yet |
-| `File.ReadAllText` and the other I/O members | they throw exceptions that `catch` takes; the reading members also have an `out` form, and the `Try` twins return `Result<T, IOError>` | see "When something fails" and "Members that return a result" |
+| `File.ReadAllText` and the other I/O members | they throw exceptions that `catch` takes; the reading members also have an `out` form | see "When something fails" |
 | `TryParse`, `TryGetValue` | `int? TryParse(s)`, `TValue? TryGetValue(k)`; `decimal.TryParse` and `DateTime.TryParse` also take an `out` | the optional form came first |
 | `DateTime.UtcNow()`, `TimeSpan.Zero()` and the other fixed values | static methods | static properties are not in the language yet |
 | `DateTime` | always UTC, to the nanosecond; a text may carry a fixed offset | there is no time zone database yet |

@@ -185,7 +185,7 @@ void Main(string[] args) {
 }
 ```
 
-The standard library offers `Try` twins of its file members that return a `Result<T, IOError>` instead of stopping the program, so `?` passes a failed read on (see [Standard Library: members that return a result](+/Standard-Library.md#members-that-return-a-result-try-twins)):
+The standard library itself reports failures with exceptions, and the members that read have a form `bool TryX(..., out T)` that returns `false` instead (see [22.1](22-file-system-and-os-interaction.md#221-files-and-folders)). A function of your own can turn such a form into a `Result`, so that `?` passes the failure on:
 
 ```nz output="no such file\n"
 package main;
@@ -193,20 +193,25 @@ package main;
 import std.io.Console;
 import std.io.File;
 
-Result<int, IOError> Count(string path) {
-    string text = File.TryReadAllText(path)?;
+Result<int, string> Count(string path) {
+    if (!File.TryReadAllText(path, out string text)) {
+        return new Err<string>("no such file");
+    }
     return new Ok<int>(text.Length);
 }
 
+Result<int, string> Twice(string path) {
+    int n = Count(path)?;
+    return new Ok<int>(2 * n);
+}
+
 void Main(string[] args) {
-    switch (Count("no-such-file-nz-readme.txt")) {
+    switch (Twice("no-such-file-nz-readme.txt")) {
         case Ok<int> ok:
             Console.WriteLine($"{ok.Value} characters");
             break;
-        case Err<IOError> e:
-            Console.WriteLine(
-                e.Error.Kind == IOErrorKind.NotFound ? "no such file" : e.Error.Message
-            );
+        case Err<string> e:
+            Console.WriteLine(e.Error);
             break;
     }
 }

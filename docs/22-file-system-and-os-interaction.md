@@ -2,7 +2,7 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-This chapter shows how a program works with files and folders, starts other programs, reads its environment, and measures and writes time. Every member named here is listed in [Appendix A](appendix-a-standard-library.md#appendix-a-standard-library-reference); the rules all members share are in [Standard Library](%2B/Standard-Library.md).
+This chapter shows how a program works with files and folders, starts other programs, reads its environment, measures and writes time, and reads its command-line arguments. Every member named here is listed in [Appendix A](appendix-a-standard-library.md#appendix-a-standard-library-reference); the rules all members share are in [Standard Library](%2B/Standard-Library.md).
 
 ## 22.1 Files and folders
 
@@ -78,7 +78,7 @@ A failure that no `catch` takes stops the program with the exception's name and 
 nz: FileNotFoundException: Could not find file '/home/me/settings.txt'.
 ```
 
-The members that read have a form that returns `bool` and gives the value through an `out` parameter instead of throwing: `File.TryReadAllText(path, out string text)`, `File.TryReadAllLines(path, out string[] lines)` and `File.TryReadAllBytes(path, out byte[] bytes)`. When it returns `false`, the value is empty.
+The members that read have a form that returns `bool` and gives the value through an `out` parameter instead of throwing: `File.TryReadAllText(path, out string text)`, `File.TryReadAllLines(path, out string[] lines)`, `File.TryReadAllBytes(path, out byte[] bytes)` and `Directory.TryGetFiles(path, out string[] files)` (also with a search pattern). When it returns `false`, the value is empty.
 
 ```nz output="defaults\n"
 package main;
@@ -249,5 +249,98 @@ Static properties are not in the language yet, so the values that are fixed or r
 | `Start`, `Stop`, `Reset`, `Restart`, `IsRunning` | control |
 | `Elapsed`, `ElapsedMilliseconds`, `ElapsedNanoseconds` | the time measured |
 | `Stopwatch.GetTimestamp()`, `Stopwatch.Frequency`, `Stopwatch.GetElapsedTime(start)` | the monotonic clock in nanoseconds |
+
+## 22.5 Command-line arguments
+
+`Main(string[] args)` gets the program's arguments, without the program's name; `Environment.GetCommandLineArgs()` gives the name first. `ArgumentParser` in `std.commandline` reads them the way command-line tools do: a program declares its flags, options and positional arguments, parses, and reads each value by its name.
+
+```nz output="level 9, verbose 2, out result.txt, input a.txt, more b.txt c.txt
+"
+package main;
+
+import std.io.Console;
+import std.commandline.ArgumentParser;
+
+void Main() {
+    mut ArgumentParser parser = new ArgumentParser("pack", "Packs files into one.");
+    parser.AddFlag("verbose", "v", "Tell what happens.");
+    parser.AddOption("out", "o", "FILE", "Where to write.");
+    parser.AddOption("level", "l", "N", "How hard to try.");
+    parser.SetDefault("level", "6");
+    parser.AddPositional("input", "The first file.");
+    parser.AddRestPositional("more", "More files.");
+
+    string[] args = ["-vv", "--level=9", "a.txt", "-o", "result.txt", "b.txt", "c.txt"];
+    var parsed = parser.Parse(in args);
+    string more = string.Join(" ", parsed.GetAll("more"));
+    Console.WriteLine($"level {parsed.GetInt("level")}, verbose {parsed.GetCount("verbose")}, out {parsed.GetString("out")}, input {parsed.GetString("input")}, more {more}");
+}
+```
+
+A real program passes its own arguments: `parser.Parse(in args)` in `Main(string[] args)`.
+
+The forms it reads:
+
+| Written | Means |
+|---|---|
+| `--verbose`, `-v` | a flag; given again it counts (`-vvv` is 3) |
+| `-vq` | the flags `-v` and `-q` |
+| `--out file`, `--out=file`, `-o file`, `-ofile`, `-o=file` | an option and its value |
+| `-vofile` | the flag `-v`, then the option `-o` with the value `file` |
+| `--` | the end of the options: every argument after it is positional |
+| `-` | a positional argument (often standard input) |
+| `--help`, `-h` | asks for help, unless the program declares those names itself |
+
+The value of an option is the next argument even when it starts with `-`, so `--level -5` gives `-5`. Options and positional arguments may come in any order.
+
+The declarations:
+
+| Member | Declares |
+|---|---|
+| `AddFlag(name, shortName, help)` | a flag; `shortName` is one letter or digit, or `""` for none |
+| `AddOption(name, shortName, valueName, help)` | an option with one value; given twice, the last value counts |
+| `AddRepeatedOption(name, shortName, valueName, help)` | an option given any number of times |
+| `AddPositional(name, help)` | a positional argument, filled in the order of the declarations; required unless it has a default |
+| `AddRestPositional(name, help)` | the positional arguments after the declared ones, zero or more |
+| `SetDefault(name, value)` | the value an option or a positional argument has when it is not given |
+| `SetRequired(name)` | an option that must be given |
+
+The values, on the `ParsedArguments` that `Parse` returns:
+
+| Member | Gives |
+|---|---|
+| `GetFlag(name)`, `GetCount(name)` | whether a flag was given, and how many times |
+| `GetString(name)` | the value, else the default, else `null` |
+| `GetInt(name)` | the value as an `int` |
+| `GetBool(name)` | for a flag, whether it was given; for an option, `true`, `false`, `yes`, `no`, `on`, `off`, `1` or `0` in any case |
+| `GetAll(name)` | every value in order, as a `List<string>` |
+| `IsSet(name)` | whether it was given (a default does not count) |
+| `HelpRequested` | whether `--help` or `-h` was given; parsing stops there, so no other mistake is reported and required arguments are not checked |
+
+A mistake in the arguments throws `CommandLineException`, an `ArgumentException` with a message for the user and the argument it is about in `Argument`: an unknown option, an option without its value, a flag given a value, an argument too many, a required one missing, and a value `GetInt` or `GetBool` cannot read. `TryParse(in args, out ParsedArguments? parsed, out string error)` returns `false` with the message instead. Reading a value that is neither given nor defaulted with `GetInt` or `GetBool` throws `InvalidOperationException`, and a name that was never declared throws `ArgumentException`: both are mistakes of the program, not of its user.
+
+`Help()` writes the usage line, the description and a line for each argument, and `Usage()` the usage line alone:
+
+```nz output="Usage: pack [options] --out <FILE> <input>\n\nPacks files into one.\n\nArguments:\n  <input>           The first file.\n\nOptions:\n  -o, --out <FILE>  Where to write. (required)\n  -h, --help        Show this help.\nerror: the option '--out' is required\n"
+package main;
+
+import std.io.Console;
+import std.commandline.ArgumentParser;
+import std.commandline.ParsedArguments;
+
+void Main() {
+    mut ArgumentParser parser = new ArgumentParser("pack", "Packs files into one.");
+    parser.AddOption("out", "o", "FILE", "Where to write.");
+    parser.SetRequired("out");
+    parser.AddPositional("input", "The first file.");
+    string[] args = ["a.txt"];
+    if (!parser.TryParse(in args, out ParsedArguments? parsed, out string error)) {
+        Console.Write(parser.Help());
+        Console.WriteLine("error: " + error);
+    }
+}
+```
+
+The parser and the parsed values own copies of every name, help text and value; nothing borrows the arguments after `Parse` returns.
 
 Previous: [21. Networking fundamentals](21-networking-fundamentals.md#21-networking-fundamentals) · [Contents](README.md) · Next: [23. Serialization and interoperability](23-serialization-and-interoperability.md#23-serialization-and-interoperability)

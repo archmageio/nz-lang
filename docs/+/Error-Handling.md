@@ -15,7 +15,7 @@ Section 8 is not checked by any test, because the feature is not available.
 NZ has two kinds of errors.
 
 1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and the failures of the standard library members that do not throw yet (section 8).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error, and the standard library follows it: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. The older `Try` members that return a `Result` (`File.TryReadAllText(path)`) are still there; `Result` stays as an optional library type.
+2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error, and the standard library follows it: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. No member of the standard library returns a `Result`; `Result` stays as an optional library type for a program's own functions.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 
@@ -496,7 +496,7 @@ void Main(string[] args) {
 
 ### `?` as a statement and in loops
 
-`?` may be a whole statement. `Check()?;` runs the call, leaves the function if it is an error, and throws the `Ok` value away. This suits the `Result<bool, IOError>` of the `Try` members (section 5), whose `Ok` value carries nothing. In a loop, the error leaves the function, not just the loop:
+`?` may be a whole statement. `Check()?;` runs the call, leaves the function if it is an error, and throws the `Ok` value away. This suits a `Result<bool, E>` whose `Ok` value carries nothing. In a loop, the error leaves the function, not just the loop:
 
 ```nz output="valid 3\ninvalid: negative\n"
 package main;
@@ -630,72 +630,24 @@ void Main(string[] args) {
 }
 ```
 
-## 5. The Try twins and IOError
+## 5. The `Try` forms with `out`
 
-A standard library member that does I/O stops the program when it fails, as section 2 shows. The members a command-line tool needs also have a `Try` twin. A twin takes the same arguments and does the same work, but returns a `Result<T, IOError>` instead of stopping. The `Try` members are NZ's own.
+The members of `File`, `Directory` and `Process` throw an exception when they fail (section 8). The members that read also have a `Try` form that takes the same arguments, does the same work, and returns `false` instead of throwing, with the value in an `out` parameter:
 
-| Member | Returns | Same work as |
-|---|---|---|
-| `File.TryReadAllText(path)` | `Result<string, IOError>` | `File.ReadAllText` |
-| `File.TryReadAllLines(path)` | `Result<string[], IOError>` | `File.ReadAllLines` |
-| `File.TryReadAllBytes(path)` | `Result<byte[], IOError>` | `File.ReadAllBytes` |
-| `File.TryWriteAllText(path, contents)` | `Result<bool, IOError>` | `File.WriteAllText` |
-| `File.TryWriteAllBytes(path, bytes)` | `Result<bool, IOError>` | `File.WriteAllBytes` |
-| `File.TryAppendAllText(path, contents)` | `Result<bool, IOError>` | `File.AppendAllText` |
-| `File.TryDelete(path)` | `Result<bool, IOError>` | `File.Delete` |
-| `Directory.TryCreateDirectory(path)` | `Result<bool, IOError>` | `Directory.CreateDirectory` |
-| `Directory.TryGetFiles(path)`, `(path, searchPattern)` | `Result<string[], IOError>` | `Directory.GetFiles` |
-| `Directory.TryDelete(path)`, `(path, recursive)` | `Result<bool, IOError>` | `Directory.Delete` |
+| Member | Same work as |
+|---|---|
+| `bool File.TryReadAllText(path, out string text)` | `File.ReadAllText` |
+| `bool File.TryReadAllLines(path, out string[] lines)` | `File.ReadAllLines` |
+| `bool File.TryReadAllBytes(path, out byte[] bytes)` | `File.ReadAllBytes` |
+| `bool Directory.TryGetFiles(path, out string[] files)`, `(path, searchPattern, out files)` | `Directory.GetFiles` |
+| `bool Process.TryStart()` | `Process.Start` |
+| `bool DateTime.TryParse(text, out DateTime value)` | `DateTime.Parse` |
+| `bool Regex.TryCreate(pattern, options, out Regex? regex)` | `new Regex(pattern, options)` |
+| `bool ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)` | `ArgumentParser.Parse` |
 
-A member that returns nothing returns `Result<bool, IOError>` whose `Ok` value is always `true`. Use `?` or a `switch` on the `Err`. Deleting a file that is not there is not an error (`File.TryDelete` of a missing file is `Ok`).
+When a `Try` form returns `false`, its `out` value is empty (an empty string or array, or `null`), never undefined, so it is safe to drop. The failure itself is not kept: a program that needs to know why catches the exception of the throwing member instead.
 
-`IOError` is a small struct. `IOError` and `IOErrorKind` are visible in every file without an import.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `Message` | `string` | exactly the exception's standard message; the stopping member prints it after `nz: <ExceptionName>: ` |
-| `Kind` | `IOErrorKind` | what went wrong, in the table below |
-
-| `IOErrorKind` | When | Exception named by the stopping member |
-|---|---|---|
-| `NotFound` | a file is missing | `FileNotFoundException` |
-| `DirectoryNotFound` | a folder on the way is missing | `DirectoryNotFoundException` |
-| `AccessDenied` | no permission, or a folder where a file is needed | `UnauthorizedAccessException` |
-| `AlreadyExists` | the target already exists, such as `CreateDirectory` over a file | `IOException` |
-| `Other` | everything else: an empty path, a folder that is not empty, a full disk | the other exceptions |
-
-The checks a member makes on its arguments become errors too: `File.TryReadAllText("")` is an `Err` of kind `Other` holding `The value cannot be an empty string. (Parameter 'path')`, where `File.ReadAllText("")` throws `ArgumentException` with that text. Only a failure the operating system reports is returned. Running out of memory still stops the program.
-
-This program shows each kind on a Linux machine. It prints only the kind, because the messages hold full paths:
-
-```nz output="NotFound\nDirectoryNotFound\nOther\nAccessDenied\nAlreadyExists\nok\n"
-package main;
-
-import std.io.Console;
-import std.io.File;
-import std.io.Directory;
-
-string Kind(Result<string, IOError> r) => r switch {
-    Ok<string> ok => "ok",
-    Err<IOError> e => $"{e.Error.Kind}",
-};
-
-string KindOfCreate(Result<bool, IOError> r) => r switch {
-    Ok<bool> ok => "ok",
-    Err<IOError> e => $"{e.Error.Kind}",
-};
-
-void Main(string[] args) {
-    Console.WriteLine(Kind(File.TryReadAllText("no-such-file-nz-guide.txt")));
-    Console.WriteLine(Kind(File.TryReadAllText("no-such-folder-nz-guide/a.txt")));
-    Console.WriteLine(Kind(File.TryReadAllText("")));
-    Console.WriteLine(Kind(File.TryReadAllText("/")));
-    Console.WriteLine(KindOfCreate(Directory.TryCreateDirectory("/etc/passwd")));
-    Console.WriteLine(KindOfCreate(File.TryDelete("no-such-file-nz-guide.txt")));
-}
-```
-
-With `?`, a failed read is passed on, and the caller decides:
+The `Try` members that returned `Result<T, IOError>` (`File.TryReadAllText(path)`, `File.TryDelete(path)` and others) were removed, and with them `IOError` and `IOErrorKind`: the library reports failures by exceptions and the `out` forms only. A function of your own can still return a `Result` and pass it on with `?`:
 
 ```nz output="no such file\nok 5\n"
 package main;
@@ -703,23 +655,23 @@ package main;
 import std.io.Console;
 import std.io.File;
 
-Result<int, IOError> Count(string path) {
-    string text = File.TryReadAllText(path)?;
+Result<int, string> Count(string path) {
+    if (!File.TryReadAllText(path, out string text)) {
+        return new Err<string>("no such file");
+    }
     return new Ok<int>(text.Length);
 }
 
-Result<int, IOError> RoundTrip() {
-    File.TryWriteAllText("nz-error-guide-tmp.txt", "hello")?;
+Result<int, string> RoundTrip() {
+    File.WriteAllText("nz-error-guide-tmp.txt", "hello");
     int n = Count("nz-error-guide-tmp.txt")?;
-    File.TryDelete("nz-error-guide-tmp.txt")?;
+    File.Delete("nz-error-guide-tmp.txt");
     return new Ok<int>(n);
 }
 
-string Describe(Result<int, IOError> r) => r switch {
+string Describe(Result<int, string> r) => r switch {
     Ok<int> ok => $"ok {ok.Value}",
-    Err<IOError> e => e.Error.Kind == IOErrorKind.NotFound
-        ? "no such file"
-        : $"failed: {e.Error.Message}",
+    Err<string> e => e.Error,
 };
 
 void Main(string[] args) {
@@ -944,7 +896,7 @@ An error inside the `try` block that no `catch` of it takes is still a stop: the
 | Index outside a `List<T>` | `nz: index out of range` |
 | `null` | no `null` in a non-optional type: `string s = null;` is an error; `T?` is an optional that the compiler makes you check before use |
 | Using a null reference | cannot happen for a non-optional; an unchecked `T?` is refused when compiling (only `Nullable` `.Value` can stop, as above) |
-| No-throw form of a failing call | errors are values: `File.TryReadAllText` returns `Result<string, IOError>`, with `?` to pass the error on |
+| No-throw form of a failing call | `bool File.TryReadAllText(path, out string text)` and the other `Try` forms (section 5) |
 | `File.ReadAllText` of a missing file | stops the program (section 2) |
 | `?` operator | `x?` leaves the function with the error |
 | `int.TryParse(s)` | `int? n = int.TryParse(s);` returns an optional; there is no `out` yet (planned: `int.TryParse(s, out int n)` returning `bool`) |
@@ -1037,7 +989,7 @@ void Main(string[] args) {
 }
 ```
 
-**What still stops the program.** A failed `Assert`, `Abort`, and the failures of the other standard library members (a missing `Dictionary` key, `"abc".Substring(5)`) stop the program as section 2 shows, even inside a `try`. For a failed `Assert` and such a library member, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `KeyNotFoundException` here: a run-time check or library member in this `try` block can raise it but still stops the program``. For these, use the no-throw form: `d.TryGetValue(k)` and `int.TryParse` returning an optional, and `Result` with the `?` operator.
+**What still stops the program.** A failed `Assert`, `Abort`, and the failures of the other standard library members (a missing `Dictionary` key, `"abc".Substring(5)`) stop the program as section 2 shows, even inside a `try`. For a failed `Assert` and such a library member, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `KeyNotFoundException` here: a run-time check or library member in this `try` block can raise it but still stops the program``. For these, use the no-throw form: `d.TryGetValue(k)` and `int.TryParse` returning an optional, and the `Try` forms with `out` (section 5).
 
 ```nz output="missing\n"
 package main;
@@ -1045,19 +997,11 @@ package main;
 import std.io.Console;
 import std.io.File;
 
-Result<string, IOError> ReadNoThrow(string path) {
-    string text = File.TryReadAllText(path)?;
-    return new Ok<string>(text);
-}
-
 void Main(string[] args) {
-    switch (ReadNoThrow("/no-such-file-nz.txt")) {
-        case Ok<string> ok:
-            Console.WriteLine(ok.Value);
-            break;
-        case Err<IOError>:
-            Console.WriteLine("missing");
-            break;
+    if (File.TryReadAllText("/no-such-file-nz.txt", out string text)) {
+        Console.WriteLine(text);
+    } else {
+        Console.WriteLine("missing");
     }
 }
 ```
