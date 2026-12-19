@@ -348,7 +348,7 @@ void Main(string[] args) { }
 - `string ToJson()`: the compact JSON text of the value, with no spaces.
 - `void WriteJson(ref StringBuilder builder)`: the same text appended to a builder, without making a string for it.
 - `static T FromJson(string json)`: the value of a JSON text. Bad input throws `FormatException`, whose message names the error and its place, such as: missing field `Y` at line 1, column 1 (byte 0).
-- `static T? TryFromJson(string json)`: the value, or null for bad input, as `int.TryParse` gives null.
+- `static T? TryFromJson(string json)`: the value, or null for bad input.
 
 A struct, class or record is a JSON object of its public fields, under their names as written (`Name` stays `Name`), in declaration order. A field that is not public is never written or read. The values are written as follows:
 
