@@ -18,10 +18,10 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
 | `std.text.regularexpressions` | `Regex`, `RegexOptions`, `Match`, `Group`, `RegexParseException` |
 | `std.commandline` | `ArgumentParser`, `ParsedArguments`, `CommandLineException` |
-| `std.net` | `TcpClient`, `TcpListener`, `Dns`, `IPEndPoint`, `SocketException`, `SocketError`, `AddressFamily`, `SocketShutdown` |
+| `std.net` | `TcpClient`, `TcpListener`, `TlsClient`, `Dns`, `IPEndPoint`, `SocketException`, `SocketError`, `TlsException`, `TlsError`, `TlsProtocol`, `AddressFamily`, `SocketShutdown` |
 | `std.net.http` | `HttpClient`, `HttpServer`, `HttpRequest`, `HttpResponse`, `HttpHeaders`, `HttpRequestException`, `HttpRequestError`, `UriFormatException`, `HttpParser`, `HttpLimits`, `HttpHeadResult`, `HttpFraming`, `ChunkedDecoder` |
 
-The types of `std.time`, `std.threading`, `std.text.regularexpressions`, `std.commandline`, `std.net` and `std.net.http` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions; [chapter 21](../21-networking-fundamentals.md#21-networking-fundamentals) describes the sockets and HTTP.
+The types of `std.time`, `std.threading`, `std.text.regularexpressions`, `std.commandline`, `std.net` and `std.net.http` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions; [chapter 21](../21-networking-fundamentals.md#21-networking-fundamentals) describes the sockets, TLS and HTTP.
 
 A type is visible after it is imported (`import std.io.File;`, or a whole package with `import std.collections.*;`). The keyword types (`string`, `char`, `int`, `double`, ...) need no import; their members (`s.Substring(1)`, `int.Parse(s)`, `char.IsDigit(c)`) work.
 
@@ -46,7 +46,8 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `new Regex` | `RegexParseException` |
 | `ArgumentParser.Parse` and the typed reads of its values | `CommandLineException` (both are an `ArgumentException`) |
 | `TcpClient`, `TcpListener`, `Dns` | `SocketException` (an `IOException`) |
-| `HttpClient` | `HttpRequestException` (an `IOException`), `UriFormatException`, `NotSupportedException` for `https://` |
+| `TlsClient` | `TlsException` and `SocketException` (both an `IOException`) |
+| `HttpClient` | `HttpRequestException` (an `IOException`), `UriFormatException`, `NotSupportedException` for a scheme other than `http://` and `https://` |
 
 [Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows the file members. When nothing catches it, a failure stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
 

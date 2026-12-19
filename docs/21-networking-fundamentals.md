@@ -2,7 +2,7 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-`std.net` has TCP connections and name lookup; `std.net.http` has an HTTP/1.1 client, an HTTP/1.1 server and the parser they share. Both work on Linux and macOS. Every call blocks until it is done or its time limit runs out: NZ has no threads or `async` yet, so a server handles one connection at a time.
+`std.net` has TCP connections, encrypted client connections (TLS) and name lookup; `std.net.http` has an HTTP/1.1 client for `http://` and `https://`, an HTTP/1.1 server and the parser they share. Both work on Linux and macOS. Every call blocks until it is done or its time limit runs out: NZ has no threads or `async` yet, so a server handles one connection at a time.
 
 ## 21.1 TCP connections
 
@@ -145,14 +145,87 @@ Failures:
 | The response does not read as HTTP/1.1 | `HttpRequestException` with `InvalidResponse` |
 | The server closes the connection inside the response | `HttpRequestException` with `ResponseEnded` |
 | The response head is larger than `MaxResponseHeadersBytes` (64 KiB), the body larger than `MaxResponseContentBytes` (16 MiB), too many redirects | `HttpRequestException` with `ConfigurationLimitExceeded` |
-| A URL that is not `http://host[:port][/path][?query]` | `UriFormatException` |
-| `https://` or another scheme | `NotSupportedException` |
+| TLS fails for an `https://` URL: a certificate that is refused, a failed handshake | `HttpRequestException` with `SecureConnectionError`, its `InnerException` the `TlsException` |
+| A URL that is not `http://host[:port][/path][?query]` or `https://...` | `UriFormatException` |
+| Another scheme (`ftp://`) | `NotSupportedException` |
 
-`HttpRequestException` is an `IOException`, so one `catch (IOException e)` takes the failures of sockets and of HTTP.
+`HttpRequestException` is an `IOException`, so one `catch (IOException e)` takes the failures of sockets, TLS and HTTP.
 
-`https://` is not supported: it needs TLS, which the standard library does not have.
+An `https://` URL is fetched over TLS (section [21.4](#214-encrypted-connections-tls)): port 443 unless the URL names one, and the server's certificate checked against the root certificates of the system and the host name of the URL. `RootCertificatesFile` names a file of other root certificates (below). A redirect from `https://` to `http://` is refused with `SecureConnectionError`, and a redirect to another server drops `Authorization`, `Proxy-Authorization` and `Cookie`.
 
-## 21.4 An HTTP server
+## 21.4 Encrypted connections (TLS)
+
+`TlsClient` is a TCP connection with TLS 1.2 or TLS 1.3 over it. `Connect(host, port)` makes the connection and the handshake; after that `Read`, `Write`, `WriteText` and `ReadToEnd` work as on a `TcpClient`, with the bytes encrypted on the way.
+
+```nz
+package main;
+
+import std.io.Console;
+import std.text.Encoding;
+import std.net.TlsClient;
+import std.net.TlsException;
+
+void Main() {
+    mut TlsClient client = new TlsClient();
+    client.ConnectTimeout = 10000;
+    client.ReceiveTimeout = 10000;
+    try {
+        client.Connect("example.org", 443);
+        Console.WriteLine($"{client.Protocol} with {client.HostName}");
+        client.WriteText("HEAD / HTTP/1.1\r\nHost: example.org\r\nConnection: close\r\n\r\n");
+        byte[] head = client.ReadToEnd(65536);
+        Console.WriteLine(Encoding.UTF8.GetString(in head));
+    } catch (TlsException e) {
+        Console.WriteLine($"{e.Error}: {e.Message}");
+    }
+}
+```
+
+The server's certificate is checked twice in the handshake: it must lead to a root certificate of the system (on Linux the file of the system's certificate authorities, on macOS its keychain), and it must be for the host name given to `Connect`. A certificate that fails either check ends the handshake with a `TlsException` before any data of the program is sent. There is no setting that turns the checks off. To accept the certificates of a private authority (a test server, a company network), set `RootCertificatesFile` to a PEM file of its root certificates before `Connect`; that file then replaces the system's certificates for this client.
+
+`TlsException` is an `IOException`. Its `Error` says what failed:
+
+| `Error` | What happened |
+|---|---|
+| `CertificateNotVerified` | The certificate does not lead to a known root certificate, or a signature in its chain is wrong (a certificate the server signed itself is refused so) |
+| `HostNameMismatch` | The certificate is for another host name |
+| `CertificateExpired` | A certificate of the chain is expired or not valid yet |
+| `AlertReceived` | The server ended the handshake with an alert (no common protocol version or cipher, for example) |
+| `ProtocolError` | The server sent bytes that do not read as TLS |
+| `Truncated` | The connection ended without the server ending TLS: the data may be cut |
+| `CertificatesUnreadable` | The root certificates could not be read (a `RootCertificatesFile` that is missing) |
+| `HandshakeFailed` | Another failure of the handshake |
+
+A failure of the connection itself (refused, reset, a time limit) is a `SocketException`, as for a `TcpClient`. `ConnectTimeout` limits the connection and the handshake together. A `Read` that runs out of `ReceiveTimeout` leaves the connection usable; a `Write` that runs out of `SendTimeout` ends it, since part of a record may have been sent.
+
+`Read` returns 0 when the server ended TLS. When the connection ends without that, `Read` throws `TlsException` with `Truncated`, so a reader never mistakes a cut stream for a whole one. `HttpClient` reads a body framed by `Content-Length` or chunked without needing it, and refuses a body that ends with the connection when TLS was not ended.
+
+A protocol that starts in plain text and turns to TLS later (a `STARTTLS` command) uses `TlsClient.Over(socket)`, which takes a connected `TcpClient`, and then `AuthenticateAsClient(host)`:
+
+```nz
+package main;
+
+import std.net.TcpClient;
+import std.net.TlsClient;
+
+void Main() {
+    mut TcpClient socket = new TcpClient();
+    socket.Connect("mail.example.org", 587);
+    // ... the plain-text part of the protocol, up to its STARTTLS ...
+    mut TlsClient secure = TlsClient.Over(socket);
+    secure.ConnectTimeout = 10000;
+    secure.AuthenticateAsClient("mail.example.org");
+    secure.WriteText("EHLO client.example.org\r\n");
+}
+```
+
+`Close()` and `Dispose()` end TLS (the client sends `close_notify`), free the session and close the socket. A `TlsClient` owns its `TcpClient`, so there is one value to drop.
+
+There is no TLS server. A server written in NZ speaks plain HTTP and runs behind a proxy or a load balancer that ends TLS (nginx, Caddy, Envoy, or the load balancer of a cloud), the usual setup in production.
+
+The TLS client is the one of the Zig standard library, built into the program by `nzc` (it needs a `zig` at build time: the one `nzc` was built with, or `NZ_ZIG`). A program built where no `zig` is found still builds, with a note, and its `TlsClient` and `https://` requests fail with `TlsError.NotAvailable`.
+
+## 21.5 An HTTP server
 
 `HttpServer` gives the requests one at a time. `ReceiveRequest()` waits for the next request, on the current connection while the client keeps it open, or else on the next connection; `SendResponse(in response)` answers it. `ReceiveRequest()` gives `null` when no connection came within `AcceptTimeout` (0, the default, waits without a limit).
 
@@ -195,7 +268,7 @@ void Main() {
 
 Each answer is sent before the next request is read: the server serves one connection at a time. Serving several at once needs threads, which NZ does not have yet.
 
-## 21.5 What the server refuses
+## 21.6 What the server refuses
 
 A request that does not read is answered by the server itself, with a short text body, and its connection is closed; `ReceiveRequest` never gives it to the program. The parser follows the strict reading of HTTP/1.1, so that a request is never read two ways, by this server and by another program on the path:
 
@@ -217,7 +290,7 @@ A request that does not read is answered by the server itself, with a short text
 
 The limits are properties of `server.Limits` and may be changed before `Start`.
 
-## 21.6 Reading messages without a connection
+## 21.7 Reading messages without a connection
 
 `HttpParser` is the parser both sides use. It reads bytes that are already in memory, so a program can check a message without a network:
 
@@ -260,8 +333,8 @@ void Main() {
 
 `ParseRequestHead` and `ParseResponseHead` read a head and say how its body is framed (`Framing`, `ContentLength`); `ChunkedDecoder` decodes a chunked body as its bytes arrive. A head that is not complete yet asks for more bytes; a refusal is final, whatever bytes come after it.
 
-## 21.7 Where it runs
+## 21.8 Where it runs
 
-`std.net` and `std.net.http` use the POSIX sockets of Linux and macOS. A program that uses them is refused when it is built for Windows, WASI or the browser, and without the runtime (`--no-runtime`, NZ Bare). Every socket is closed when a program starts another one with `Process`, so a child never holds a connection of its parent.
+`std.net` and `std.net.http` use the POSIX sockets of Linux and macOS, and TLS works on both. A program that uses them is refused when it is built for Windows, WASI or the browser, and without the runtime (`--no-runtime`, NZ Bare). Every socket is closed when a program starts another one with `Process`, so a child never holds a connection of its parent.
 
 Previous: [20. Module system and visibility rules](20-module-system-and-visibility.md#20-module-system-and-visibility-rules) · [Contents](README.md) · Next: [22. File system and OS interaction](22-file-system-and-os-interaction.md#22-file-system-and-os-interaction)
