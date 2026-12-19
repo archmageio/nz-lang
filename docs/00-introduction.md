@@ -86,9 +86,12 @@ The `examples/` folder holds more programs that run the same way, for example `.
 | `nzc update [name...] [-C folder]` | Resolve the named dependencies (all when none is named) again, so a tag is read anew, and write `Package.lock`. |
 | `nzc tree [-C folder]` | Print the dependency graph `Package.lock` records: the project, then each package under the one that depends on it, with its source and commit. |
 | `nzc explain <NZxxxx>` | Print what a diagnostic code means: its message, whether it is a rule or a gap ("not supported yet"), and, for the codes that have one, a minimal wrong program and the fix. Exit status 1 for a code the compiler does not have. |
+| `nzc help [command]` | Print an overview of the commands and the options used most. `nzc help <command>`, or `nzc <command> --help` (`-h`), prints the usage of one command, each of its options, its environment variables and examples. `nzc -h` and `nzc --help` are `nzc help`; `nzc` with no argument prints the overview on stderr and exits with 2. |
 <!-- /GEN -->
 
 `nzc test` runs the functions marked `[Test]`; see [11.1](11-testing-and-debugging.md#111-unit-testing).
+
+`nzc help` prints the commands with one line each, and `nzc help <command>` (or `nzc <command> --help`) the options, environment variables and examples of one command; see [Help on the command line](+/Compiler.md#help-on-the-command-line).
 
 **Debug and release builds.** `build`, `run` and `test` make a debug build unless `--release` is given. A debug build compiles the C without optimisation and with debug info (`-g`), and the C carries `#line` directives that name the `.nz` file and line of every statement, so gdb, lldb and sanitizer reports show NZ source: `break main.nz:12` stops on line 12 of `main.nz`. A release build compiles the C with `-O2` (and `-fwrapv -fno-strict-aliasing`, so the optimiser keeps every behaviour of the debug build) and without debug info: it runs faster and prints exactly what the debug build prints. `--release` is accepted by `build`, `run` and `test`.
 

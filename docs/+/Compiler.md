@@ -1,6 +1,6 @@
 # Compiler
 
-`nzc` is the NZ compiler: one command that checks a program, translates it to C and compiles that C to an executable. The commands and their options are listed in [0.2 Toolchain](../00-introduction.md#02-toolchain); this page describes how a run goes and what a tool can rely on.
+`nzc` is the NZ compiler: one command that checks a program, translates it to C and compiles that C to an executable. The commands and their options are listed in [0.2 Toolchain](../00-introduction.md#02-toolchain), and `nzc help` prints them (see "Help on the command line"); this page describes how a run goes and what a tool can rely on.
 
 ## Stages
 
@@ -95,6 +95,41 @@ A document's program is its folder, checked as a package (no `Main` needed), as 
 Positions are counted in UTF-16 units, as the protocol asks, and paths are handled in their POSIX form: Windows paths are not supported yet.
 
 The VS Code extension `vscode-nz` starts the server as `nzc lsp`, with the `nzc` of the setting `nz.compilerPath` (default `nzc`, looked up on the `PATH`). `nz.server.enabled` turns it off, `nz.trace.server` traces the messages, and **NZ: Restart Language Server** restarts it. In Restricted Mode it does not start, and `nz.compilerPath` is read only from the user's settings. The syntax colors, snippets and the Run, Check and Build commands work without the server.
+
+## Help on the command line
+
+`nzc help` (or `nzc -h`, `nzc --help`) prints what `nzc` is, every command with one line, and the options used most. `nzc help <command>`, or `nzc <command> --help` (`-h`), prints the usage of that command, each of its options in one line, the environment variables it reads, and examples:
+
+```text
+$ nzc help fmt
+usage: nzc fmt [--check] <file.nz|file.md|folder>...
+
+Format NZ code in its one official format, in place.
+
+Options:
+  --check  Write nothing; list the files that would change and exit with 1 when there is one.
+  -        Read standard input and write the result to standard output, for editors.
+
+Environment:
+  NZ_DIAG_JSON  When set, print diagnostics as JSON lines, as `--format json` does.
+
+Examples:
+  nzc fmt src
+  nzc fmt --check README.md src
+```
+
+`-h` and `--help` count anywhere after the command up to a `--`; after `--`, and after the file of a script (`nzc app.nz --help`), they are the program's. The help goes to stdout and exits with 0. `nzc` with no argument prints the overview on stderr and exits with 2, as a wrong command line does.
+
+A mistyped command or option gets the closest one the command takes, and the line after the usage says where to read more:
+
+```text
+$ nzc build app.nz --relase
+nzc: unknown option `--relase`; did you mean `--release`?
+usage: nzc <parse|check|build|run|test|docs|fmt|lsp|add|remove|fetch|update|tree|explain|help> <argument>
+run `nzc help build` for the options of `build`
+```
+
+The help, the usage line, the suggestions and the `cli` table of [0.2 Toolchain](../00-introduction.md#02-toolchain) are written from one table inside the compiler, and its tests check that table against the options the command line takes.
 
 ## Version and target
 
