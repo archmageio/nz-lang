@@ -168,7 +168,7 @@ string shown = names?[0] ?? "none";
 Console.WriteLine($"{c == null} {shown.Length - 4}");
 ```
 
-`a?[i]` is a value, not a variable: assigning to it, `++` and passing it to a `ref` parameter are errors, and so is a range (`a?[1..]`). An index that is out of range stops the program, as `a[i]` does.
+`a?[i]` is a value, not a variable: assigning to it, `++` and passing it to a `ref` parameter are errors, and so is a range (`a?[1..]`). An index that is out of range throws `IndexOutOfRangeException`, as `a[i]` does, which a `catch` takes.
 
 ```nz fragment error="cannot assign to a null-conditional element"
 List<int>? l = null;

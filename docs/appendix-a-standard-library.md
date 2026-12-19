@@ -144,7 +144,7 @@ import std.collections.Dictionary;
 | `Remove` | `bool Remove(TKey)` | Removes the key and drops its value; `false` when the key is not present. |
 | `Clear` | `void Clear()` | Removes and drops every pair. |
 | `ContainsKey` | `bool ContainsKey(TKey)` | Whether the key is present. |
-| `TryGetValue` | `TValue? TryGetValue(TKey)` | A copy of the key's value, or null when the key is missing; only for values that are copied. |
+| `TryGetValue` | `bool TryGetValue(TKey, out TValue)` | Whether the key is present, and a copy of its value in `value` (the zero value when it is missing); only for values that are copied and have a zero value. |
 | `GetValueOrDefault` | `TValue GetValueOrDefault(TKey)`<br>`TValue GetValueOrDefault(TKey, TValue)` | A copy of the key's value, or `defaultValue`, or the zero value (`0`, `false`, null); only for values that are copied, and the one-argument form not for `string` values. |
 | `Keys` | `List<TKey> Keys { get; }` | The keys in insertion order, as a new list of copies (a snapshot: later changes of the dictionary do not reach it). |
 | `Values` | `List<TValue> Values { get; }` | The values in insertion order, as a new list of copies (a snapshot); only for values that are copied. |
@@ -196,8 +196,8 @@ import std.collections.Stack;
 | `Push` | `void Push(T)` | Puts the element on top; the stack owns it from then on. |
 | `Pop` | `T Pop()` | Removes the top element and gives it to the caller; an empty stack stops (`InvalidOperationException`: Stack empty.). |
 | `Peek` | `T Peek()` | A copy of the top element (elements that are copied only); an empty stack stops. |
-| `TryPop` | `T? TryPop()` | Removes the top element and gives it to the caller, or null when the stack is empty. |
-| `TryPeek` | `T? TryPeek()` | A copy of the top element, or null when the stack is empty (elements that are copied only). |
+| `TryPop` | `bool TryPop(out T)` | Whether the stack had an element: removes the top element and gives it to the caller in `result` (the zero value when the stack is empty; only for elements that have one). |
+| `TryPeek` | `bool TryPeek(out T)` | Whether the stack has an element, and a copy of the top one in `result` (the zero value when the stack is empty; elements that are copied and have a zero value only). |
 | `Clear` | `void Clear()` | Removes and drops every element. |
 | `Count` | `int Count { get; }` | The number of elements. |
 
@@ -215,8 +215,8 @@ import std.collections.Queue;
 | `Enqueue` | `void Enqueue(T)` | Adds the element at the end; the queue owns it from then on. |
 | `Dequeue` | `T Dequeue()` | Removes the first element and gives it to the caller; an empty queue stops (`InvalidOperationException`: Queue empty.). |
 | `Peek` | `T Peek()` | A copy of the first element (elements that are copied only); an empty queue stops. |
-| `TryDequeue` | `T? TryDequeue()` | Removes the first element and gives it to the caller, or null when the queue is empty. |
-| `TryPeek` | `T? TryPeek()` | A copy of the first element, or null when the queue is empty (elements that are copied only). |
+| `TryDequeue` | `bool TryDequeue(out T)` | Whether the queue had an element: removes the first element and gives it to the caller in `result` (the zero value when the queue is empty; only for elements that have one). |
+| `TryPeek` | `bool TryPeek(out T)` | Whether the queue has an element, and a copy of the first one in `result` (the zero value when the queue is empty; elements that are copied and have a zero value only). |
 | `Clear` | `void Clear()` | Removes and drops every element. |
 | `Count` | `int Count { get; }` | The number of elements. |
 
@@ -323,7 +323,7 @@ import std.memory.WeakReference;
 
 | Member | Signature | Description |
 |---|---|---|
-| `TryGetTarget` | `Shared<T>? TryGetTarget()` | A strong handle to the object while it is alive, otherwise `null`. |
+| `TryGetTarget` | `bool TryGetTarget(out Shared<T>?)` | Whether the object is alive, with a strong handle to it in `target` while it is, otherwise `null`. |
 
 ### Package `std.interop`
 

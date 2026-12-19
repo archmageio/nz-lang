@@ -1563,8 +1563,8 @@ void Main(string[] args) {
     b.V = 5;
     var w = new WeakReference<Node>(a);
     Console.WriteLine($"{a.V} {Shared.StrongCount(a)}");
-    if (w.TryGetTarget() is Shared<Node> s) {
-        Console.WriteLine($"{s.V}");
+    if (w.TryGetTarget(out Shared<Node>? s) && s is Shared<Node> live) {
+        Console.WriteLine($"{live.V}");
     }
 }
 ```

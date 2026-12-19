@@ -77,7 +77,7 @@ Tier 2 lives in `std.memory`:
 - `Arc<T>` shares a read-only object, with atomic counts;
 - `WeakReference<T>` reaches a `Shared<T>` object without keeping it alive.
 
-`new Shared<T>(v)` moves `v` in, and copying a handle shares the object and counts it. The object changes through any handle, whose members, indexer and `foreach` reach the payload. Borrows of its owned parts are checked when the program runs, and a change while one is lent stops the program. `w.TryGetTarget()` gives a `Shared<T>?`, and `Shared.StrongCount(s)` reads the count. Cycles of strong handles leak visibly (live count, `nzc test`); a `WeakReference<T>` back edge breaks them. The rules, with examples, are in [Ownership: Shared objects](+/Ownership.md#shared-objects), and `examples/graph.nz` is a whole program.
+`new Shared<T>(v)` moves `v` in, and copying a handle shares the object and counts it. The object changes through any handle, whose members, indexer and `foreach` reach the payload. Borrows of its owned parts are checked when the program runs, and a change while one is lent stops the program. `w.TryGetTarget(out Shared<T>? s)` says whether the object is alive and puts a handle to it in `s`, and `Shared.StrongCount(s)` reads the count. Cycles of strong handles leak visibly (live count, `nzc test`); a `WeakReference<T>` back edge breaks them. The rules, with examples, are in [Ownership: Shared objects](+/Ownership.md#shared-objects), and `examples/graph.nz` is a whole program.
 
 ## 15.6 Unsafe memory
 
