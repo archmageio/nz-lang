@@ -1099,29 +1099,36 @@
         },
         {
           "number": "21.4",
-          "title": "An HTTP server",
-          "anchor": "214-an-http-server",
+          "title": "Encrypted connections (TLS)",
+          "anchor": "214-encrypted-connections-tls",
           "status": "Available",
           "depth": 2
         },
         {
           "number": "21.5",
-          "title": "What the server refuses",
-          "anchor": "215-what-the-server-refuses",
+          "title": "An HTTP server",
+          "anchor": "215-an-http-server",
           "status": "Available",
           "depth": 2
         },
         {
           "number": "21.6",
-          "title": "Reading messages without a connection",
-          "anchor": "216-reading-messages-without-a-connection",
+          "title": "What the server refuses",
+          "anchor": "216-what-the-server-refuses",
           "status": "Available",
           "depth": 2
         },
         {
           "number": "21.7",
+          "title": "Reading messages without a connection",
+          "anchor": "217-reading-messages-without-a-connection",
+          "status": "Available",
+          "depth": 2
+        },
+        {
+          "number": "21.8",
           "title": "Where it runs",
-          "anchor": "217-where-it-runs",
+          "anchor": "218-where-it-runs",
           "status": "Available",
           "depth": 2
         }
