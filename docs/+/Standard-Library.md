@@ -92,14 +92,15 @@ Some failures have NZ's own text:
 - a culture `StringComparison` value (`CurrentCulture`, `InvariantCulture`, ...), which NZ does not support;
 - `File.ReadAllText`/`ReadAllLines` of a file with a UTF-16 or UTF-32 byte order mark: `nz: NotSupportedException: The file '...' starts with a UTF-16 or UTF-32 byte order mark; File.ReadAllText reads UTF-8 only.`
 
-Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s, out int n)`. The members that read a value also have a form with an `out` parameter that returns `false` instead of throwing: `int.TryParse(s, out int n)` and the same for every number type, `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)` and `Process.TryStart()` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
+Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s, out int n)`. The members that read a value also have a form with an `out` parameter that returns `false` instead of throwing: `int.TryParse(s, out int n)` and the same for every number type, `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)`, `d.TryGetValue(k, out V value)`, `stack.TryPop(out T item)`, `stack.TryPeek(out T item)`, `queue.TryDequeue(out T item)`, `queue.TryPeek(out T item)`, `T.TryFromJson(json, out T? value)` and `Process.TryStart()` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
 
-`d.TryGetValue(k)` returns the value as an optional: `int? v = d.TryGetValue(k);`. The compiler makes you check the optional before you use it.
+`d.TryGetValue(k, out int v)` returns whether the key is present and writes a copy of its value to `v`; for a missing key `v` gets the zero value of the type (`0`, `false`, `""`, null). The `Try` members of `Stack<T>` and `Queue<T>` work the same way. Because a failed call writes the zero value, a type without one (a class, an interface, a collection, or a struct that holds one) is refused: make the element or value type optional (`Queue<Job?>`, then `out Job? job`), or test `Count` or `ContainsKey` first.
 
-```nz output="42\n0\n"
+```nz output="42\n0\n7\nFalse 0\n"
 package main;
 
 import std.io.Console;
+import std.collections.Dictionary;
 
 void Main(string[] args) {
     if (int.TryParse("42", out int n)) {
@@ -108,6 +109,13 @@ void Main(string[] args) {
     if (!int.TryParse("forty-two", out int m)) {
         Console.WriteLine(m);
     }
+    mut var ages = new Dictionary<string, int>();
+    ages["ann"] = 7;
+    if (ages.TryGetValue("ann", out int age)) {
+        Console.WriteLine(age);
+    }
+    bool found = ages.TryGetValue("bob", out int other);
+    Console.WriteLine($"{found} {other}");
 }
 ```
 
@@ -117,7 +125,7 @@ void Main(string[] args) {
 - `StringBuilder.Append` returns the builder itself, so `sb.Append("a").Append(1);` works; the result may be called on again or ignored, not stored (it would be a second owner).
 - A collection owns what it holds. `list.Add(x)` and `d[k] = v` move the value in; `RemoveAt`, `Remove`, `Clear` and replacing a value drop what they take out.
 - `foreach` borrows: the loop variable cannot be moved out, and the collection cannot change while the loop runs (`collection is borrowed by the loop`). Over a `Dictionary` the variable is a `KeyValuePair` that points into the dictionary; read `kv.Key` and `kv.Value` inside the loop.
-- `TryGetValue` and `GetValueOrDefault` copy a value out, so they need values that are copied (numbers, `bool`, `char`, enums, strings, optionals, structs of those). For owned values use `ContainsKey` and the indexer. `GetValueOrDefault(key)` also needs a type whose zero is a value (numbers, `bool`, `char`, `string`, optionals, enums, and structs of those): for a `string` value a missing key gives `""`, because an NZ `string` is never null; a `string?` value gives null. Use `TryGetValue` when you need to tell a missing key from an empty string.
+- `TryGetValue` and `GetValueOrDefault` copy a value out, so they need values that are copied (numbers, `bool`, `char`, enums, strings, optionals, structs of those). For owned values use `ContainsKey` and the indexer. `GetValueOrDefault(key)` also needs a type whose zero is a value (numbers, `bool`, `char`, `string`, optionals, enums, and structs of those): for a `string` value a missing key gives `""`, because an NZ `string` is never null; a `string?` value gives null. Use `TryGetValue`, which returns whether the key is present, when you need to tell a missing key from an empty string.
 - `GetOrAdd(key, value)` gives the key's value and adds the pair first when the key is missing, in one lookup. When it adds the pair, the dictionary keeps a copy of the key and of the value; the caller keeps its own. Read as a value, its result is a copy, so it needs values that are copied, as `TryGetValue` does (see [Get or insert](Ownership.md#get-or-insert-getoradd)).
 - `KeyValuePair` needs no import for `foreach (var kv in d)`; to write the type out (`foreach (KeyValuePair<string, int> kv in d)`) import it.
 
@@ -197,7 +205,6 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `Encoding.UTF8` | only the receiver of its members | UTF-8 is the only encoding |
 | `Directory.CreateDirectory` | returns nothing | no `DirectoryInfo` yet |
 | `File.ReadAllText` and the other I/O members | they throw exceptions that `catch` takes; the reading members also have an `out` form | see "When something fails" |
-| `TryParse`, `TryGetValue` | `bool TryParse(s, out T value)` for every number type and `DateTime`; `TValue? TryGetValue(k)` | a dictionary's optional form came first |
 | `DateTime.UtcNow()`, `TimeSpan.Zero()` and the other fixed values | static methods | static properties are not in the language yet |
 | `DateTime` | always UTC, to the nanosecond; a text may carry a fixed offset | there is no time zone database yet |
 | `BitConverter.ToChar`, `GetBytes(char)` | not offered: `GetBytes('a')` is an error (write `GetBytes((ushort)c)` for two bytes) | an NZ `char` is a Unicode scalar value, not a 16-bit unit |
@@ -208,7 +215,7 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | changing a dictionary inside its `foreach` (`d[k] = v` on an existing key, `Remove`), or `Remove` on a `HashSet` inside its `foreach` | refused when compiling | the loop reads the table in place |
 | `List<string>.Sort()` | orders ordinally (UTF-16 code unit order, as `string.CompareOrdinal`) | see "Culture: always ordinal" |
 | `List<T>.Sort()`, `Remove`, `Contains`, `IndexOf` | `Sort` for an integer type, `char`, `float`, `double` and `string`; `Remove`, `Contains` and `IndexOf` for a hash key type; others are refused when compiling | interfaces are not available yet |
-| `GetValueOrDefault(key)` on `string` values | gives `""` for a missing key | an NZ `string` is never null; its default is the empty string (use `TryGetValue` to get a `null` for a missing key) |
+| `GetValueOrDefault(key)` on `string` values | gives `""` for a missing key | an NZ `string` is never null; its default is the empty string (use `TryGetValue`, which says whether the key is present) |
 | `var r = q;` inside `if (q.HasValue)` | `r` is an `int`, the type `q` is narrowed to, so `r.HasValue` is an error | NZ narrows the variable itself |
 | `ToCharArray()` | one `char` per Unicode scalar value (`"é😀a"` has 3) | an NZ `char` is a Unicode scalar value |
 | `ToString()` of a `[Flags]` enum value | the number (`3`), and `[Flags]` gets the warning ``unknown attribute `Flags` `` | attributes have no effect yet |
@@ -219,4 +226,4 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 - **`Split`** takes a separator `char`, a `string`, a `char[]` or a `string[]` (with an optional `StringSplitOptions`), or nothing. A `char[]` or `string[]` splits at any of its elements (the first element of a `string[]` that matches at a position wins; empty strings never match), and no separator or an empty array splits at white space. `Split(params char[])` has no `params` here: pass an array (`s.Split(new char[] { ',', ';' })`).
 - **`string.Format(format, args...)`** works for a constant format string (a literal or a `const`): `{index}`, `{index,alignment}`, `{index:format}`, `{{` and `}}`. A format is `F`, `D`, `X` or `x` with an optional precision, the formats an interpolation takes (`N`, `C`, `P`, `E`, `G` and custom formats are not supported yet); an alignment pads with spaces to a width in bytes, right-aligned when positive (`{0,3}` of `"é"` pads with one space, because `é` is two bytes). Every argument is evaluated once, in order. An index or a width of 1,000,000 or more is refused. A malformed format string is a compile-time error carrying the `FormatException` message (`Input string was not in a correct format.`, or `Index (zero based) must be greater than or equal to zero and less than the size of the argument list.`); a format string that is not a constant is refused, since NZ has no `object[]` to carry the arguments: use an interpolation `$"..."`.
 - **`Dictionary.Keys` and `Dictionary.Values`** give a new `List` with a copy of each key or value, in insertion order: enumerate it with `foreach`, ask its `Count`, index it. It is a snapshot, so changing the dictionary afterwards does not change it, and the dictionary can change while a `foreach` walks the snapshot. `Values` needs values that are copied (as `TryGetValue` does); for owned values walk the pairs, `foreach (var kv in d)`, and read `kv.Value`.
-- **`Stack<T>`** (`Push`, `Pop`, `Peek`, `TryPop`, `TryPeek`, `Count`, `Clear`) and **`Queue<T>`** (`Enqueue`, `Dequeue`, `Peek`, `TryDequeue`, `TryPeek`, `Count`, `Clear`) own their elements as a list does: `Push` and `Enqueue` move the element in, `Pop` and `Dequeue` hand it to the caller, and dropping the collection drops the rest. `Pop`, `Peek`, `Dequeue` on an empty collection stop with `InvalidOperationException: Stack empty.` or `Queue empty.`; the `Try` members give `T?`. `Peek` and `TryPeek` copy, so they need elements that are copied (use `Pop`/`Dequeue` for owned ones). `Dequeue` is O(1). They have no indexer and cannot be walked with `foreach` yet.
+- **`Stack<T>`** (`Push`, `Pop`, `Peek`, `TryPop`, `TryPeek`, `Count`, `Clear`) and **`Queue<T>`** (`Enqueue`, `Dequeue`, `Peek`, `TryDequeue`, `TryPeek`, `Count`, `Clear`) own their elements as a list does: `Push` and `Enqueue` move the element in, `Pop` and `Dequeue` hand it to the caller, and dropping the collection drops the rest. `Pop`, `Peek`, `Dequeue` on an empty collection throw `InvalidOperationException` (`Stack empty.` or `Queue empty.`); the `Try` members return whether there was an element and write it to their `out` parameter (`stack.TryPop(out int top)`), the zero value when there was none, so they need an element type that has a zero value (for a class, use `Stack<Job?>`). `Peek` and `TryPeek` copy, so they need elements that are copied (use `Pop`/`Dequeue` for owned ones). `Dequeue` is O(1). They have no indexer and cannot be walked with `foreach` yet.

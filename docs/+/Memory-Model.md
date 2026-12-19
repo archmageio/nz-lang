@@ -23,7 +23,7 @@ Library types for data that really has to be shared: `Arc<T>` (atomic, across th
 - `new Shared<T>(v)` moves `v` into a new block. Copying a handle shares the object and increments the count; the last strong handle drops the object. The content of a handle is a class, struct, tuple, list or array; `Shared<int>` is rejected.
 - A `Shared<T>` object can be changed through any handle. Borrows of a part that owns something are checked while the program runs (always on): changing a part that is currently lent stops the program with `nz: shared object changed while it is lent`.
 - An `Arc<T>` object is read-only, and an `Arc<T>` that contains a `Shared` or a `WeakReference` (at any depth) is rejected.
-- `w.TryGetTarget()` returns `Shared<T>?`; `Shared.StrongCount(s)`, `Shared.WeakCount(s)` and `Arc.StrongCount(a)` are static.
+- `w.TryGetTarget(out Shared<T>? s)` returns whether the object is alive, with a handle to it in `s`; `Shared.StrongCount(s)`, `Shared.WeakCount(s)` and `Arc.StrongCount(a)` are static.
 - A cycle of strong handles leaks visibly (`Diag.LiveObjects()`, `nzc test`); break it with `WeakReference<T>` as the back edge.
 - A long chain through a field whose type is the same as its content is dropped in a loop; other shapes (a list of handles, a struct field, alternating types) are dropped recursively and can overflow the C stack if they are too deep.
 - A temporary handle lives until the end of its statement.

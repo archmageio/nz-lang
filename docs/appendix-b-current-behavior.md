@@ -130,7 +130,7 @@ void Main(string[] args) {
 
 **Nesting limits.** Input nested very deeply is refused with a message, never a crash. The parser stops at 1000 levels of parentheses, of prefix operators and casts, or of types (`expression nested too deeply`); the checker stops at 1200 levels of expression (`code is nested too deeply to check`). A third limit is on the C that the compiler writes: every call, parenthesis, cast and block adds to a budget of 2500 units, because clang itself crashes on very deep C. An expression can pass `nzc check` and still be refused by `nzc build` and `nzc run` with `expression nested too deeply to compile`; a cast of a parenthesised value adds the most, so a chain of a few hundred nested casts is over the budget. Split such an expression with local variables. A `defer` statement is written again at every exit of its scope (the end, each `return`, `break` and `continue`), and a `defer` inside a deferred statement multiplies that at every level; a function whose C passes 4 MiB once a deferred statement is about to be written again is refused by `nzc build` and `nzc run` with a message that says so. Move the cleanup into a function or reduce the exits.
 
-**A temporary handle lives until the end of its statement.** A `Shared<T>` made inside a statement and not kept is released when the statement ends, not earlier, so a `WeakReference<T>` made from it can still reach the object within the same statement. Keep the result of `TryGetTarget()` to keep the object alive; after the statement, a weak handle to an object nobody holds gives `null`:
+**A temporary handle lives until the end of its statement.** A `Shared<T>` made inside a statement and not kept is released when the statement ends, not earlier, so a `WeakReference<T>` made from it can still reach the object within the same statement. Keep the handle `TryGetTarget` writes to keep the object alive; after the statement, a weak handle to an object nobody holds gives `null`:
 
 ```nz output="True\nTrue\n"
 package main;
@@ -144,10 +144,10 @@ class Node { int N = 7; }
 Shared<Node> Make() { return new Shared<Node>(new Node()); }
 
 void Main(string[] args) {
-    var t = new WeakReference<Node>(Make()).TryGetTarget();
+    new WeakReference<Node>(Make()).TryGetTarget(out Shared<Node>? t);
     Console.WriteLine($"{t != null}");
     var w = new WeakReference<Node>(Make());
-    Console.WriteLine($"{w.TryGetTarget() == null}");
+    Console.WriteLine($"{!w.TryGetTarget(out Shared<Node>? gone)}");
 }
 ```
 

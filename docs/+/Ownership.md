@@ -207,6 +207,29 @@ void Main(string[] args) {
 
 A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct or union that holds a string, a `Shared<T>` or `Arc<T>` handle or a function value moves too, as one that owns a list or an object does: a copy of it is written `.Clone()`.
 
+Such a copy is the whole value, and nothing in the code shows it. From 256 bytes on, a copy of a struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). An `in` parameter borrows the value instead of copying it:
+
+```nz warning="this argument copies `Block` whole, at least 256 bytes; a parameter declared `in` borrows it instead"
+package main;
+
+import std.io.Console;
+
+struct Block { public long A0; public long A1; public long A2; public long A3; public long A4; public long A5; public long A6; public long A7; public long A8; public long A9; public long A10; public long A11; public long A12; public long A13; public long A14; public long A15; public long A16; public long A17; public long A18; public long A19; public long A20; public long A21; public long A22; public long A23; public long A24; public long A25; public long A26; public long A27; public long A28; public long A29; public long A30; public long A31; }
+
+long First(Block b) {
+    return b.A0;
+}
+
+long Last(in Block b) {
+    return b.A31;
+}
+
+void Main(string[] args) {
+    Block b = new Block();
+    Console.WriteLine(First(b) + Last(in b));
+}
+```
+
 Every other value moves. For an explicit copy, write the macro `[#Clone]` on its own line before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
 
 ```nz output="hi there 2 3 changed x\n"
@@ -348,7 +371,7 @@ void Main(string[] args) { }
 - `string ToJson()`: the compact JSON text of the value, with no spaces.
 - `void WriteJson(ref StringBuilder builder)`: the same text appended to a builder, without making a string for it.
 - `static T FromJson(string json)`: the value of a JSON text. Bad input throws `FormatException`, whose message names the error and its place, such as: missing field `Y` at line 1, column 1 (byte 0).
-- `static T? TryFromJson(string json)`: the value, or null for bad input.
+- `static bool TryFromJson(string json, out T? value)`: whether the text was read, with the value in `value`, or null for bad input.
 
 A struct, class or record is a JSON object of its public fields, under their names as written (`Name` stays `Name`), in declaration order. A field that is not public is never written or read. The values are written as follows:
 
@@ -392,7 +415,7 @@ void Main(string[] args) {
 
 Reading follows the JSON standard strictly: no comments, no trailing commas, no `NaN`, the escapes of the standard (a `\u` surrogate pair becomes one character), no raw control characters in a string, no byte order mark, and nothing but white space after the value. A field the type does not have is skipped, a field written twice is an error, and so is a missing field, unless it has an initializer (it keeps the initializer's value) or is optional (it is null). An integer field takes a number without a fraction or an exponent, within its type's range; a `decimal` field keeps the digits it is given, as `decimal.Parse` does. Arrays and objects nest at most 512 levels deep in a text that is read, so a hostile text cannot exhaust the stack; writing has no such limit.
 
-```nz output="number out of range for `byte` at line 1, column 15 (byte 14)\ntrue\n"
+```nz output="number out of range for `byte` at line 1, column 15 (byte 14)\nnot read\n"
 package main;
 
 import std.io.Console;
@@ -409,7 +432,7 @@ void Main(string[] args) {
     } catch (FormatException e) {
         Console.WriteLine(e.Message);
     }
-    Console.WriteLine(Pixel.TryFromJson("{\"R\": 1}") == null ? "true" : "false");
+    Console.WriteLine(Pixel.TryFromJson("{\"R\": 1}", out Pixel? q) ? "read" : "not read");
 }
 ```
 
@@ -1641,7 +1664,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The object's members, indexer and methods are reached through the handle. A `Shared<T>` object can change through any handle: an `in` parameter holding the handle keeps the handle from being replaced, not the object from changing. `Shared.StrongCount(s)` and `Shared.WeakCount(s)` read the counts. `w.TryGetTarget()` gives a `Shared<T>?` that holds the object, or null once the object is gone:
+The object's members, indexer and methods are reached through the handle. A `Shared<T>` object can change through any handle: an `in` parameter holding the handle keeps the handle from being replaced, not the object from changing. `Shared.StrongCount(s)` and `Shared.WeakCount(s)` read the counts. `w.TryGetTarget(out Shared<T>? s)` returns whether the object is still alive, with a handle that holds it in `s`, or null once the object is gone:
 
 ```nz output="2 2\n2\n-1\n"
 package main;
@@ -1666,13 +1689,16 @@ void Main(string[] args) {
     Console.WriteLine($"{a.N} {Shared.StrongCount(a)}");
     var w = new WeakReference<Counter>(a);
     b = new Shared<Counter>(new Counter());
-    Console.WriteLine($"{w.TryGetTarget()?.N ?? -1}");
+    w.TryGetTarget(out mut Shared<Counter>? held);
+    Console.WriteLine($"{held?.N ?? -1}");
+    held = null;
     a = b;
-    Console.WriteLine($"{w.TryGetTarget()?.N ?? -1}");
+    w.TryGetTarget(out held);
+    Console.WriteLine($"{held?.N ?? -1}");
 }
 ```
 
-`==` on two handles compares identity, not content. A temporary handle, such as the one `TryGetTarget()` returns above, lives until the end of its statement.
+`==` on two handles compares identity, not content. The handle `TryGetTarget` writes keeps the object alive as long as the variable holds it: above, `held` is set to null before `a` is replaced, so the object can go.
 
 ### Lends are checked when the program runs
 
@@ -1752,7 +1778,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `WeakReference<T>` is not iterated: upgrade it with `TryGetTarget()`, check the result against `null` and iterate that.
+A `WeakReference<T>` is not iterated: upgrade it with `TryGetTarget(out Shared<T>? s)`, check `s` against `null` and iterate that.
 
 ### `Arc<T>` is read-only
 
