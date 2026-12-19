@@ -871,7 +871,37 @@ void Main(string[] args) {
 
 An optional value-type `in` parameter (`in int? n`) is still passed as a copy, and an `in string` holds a copy of its own (see [Strings](#strings)).
 
-A borrow can never outlive its owner: a borrow of a local cannot be returned or kept where the caller can reach it, and the error says where the value is dropped while still borrowed. A borrow can also be the type of a local, a return value or a field of a `ref struct` (`in T` and `ref T`, with lifetimes named by `life` and `on`); the compiler checks such programs, and code generation does not support them yet, so `nzc build` reports them as not supported yet.
+A borrow can never outlive its owner: a borrow of a local cannot be returned or kept where the caller can reach it, and the error says where the value is dropped while still borrowed. A borrow can also be the type of a local, a return value or a field of a `ref struct` (`in T` and `ref T`, with lifetimes named by `life` and `on`). A local declared `in` or `ref` reads or writes the place it borrows, as a parameter does, and a function that returns `ref T` gives the caller a place to write. An element of an array or of a list can be borrowed with `in` or `ref`; the borrow holds the whole array or list, so while it is used the list cannot grow and no other borrow can write it:
+
+```nz output="12\n7\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+ref int Last(ref List<int> items) {
+    return ref items[items.Count - 1];
+}
+
+void Bump(ref int n) {
+    n += 1;
+}
+
+void Main(string[] args) {
+    mut var items = new List<int>();
+    items.Add(5);
+    items.Add(10);
+    Bump(ref items[1]);
+    Last(ref items) += 1;
+    ref int first = ref items[0];
+    first = 6;
+    Console.WriteLine(items[1]);
+    in int f = in items[0];
+    Console.WriteLine(f + 1);
+}
+```
+
+A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number or a string is copied into an ordinary optional instead.
 
 ## Views: `ReadOnlySpan<T>`, `Span<T>` and `str`
 
@@ -927,7 +957,7 @@ void Main(string[] args) {
 
 A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
 
-A `str` has `Length` (in bytes), indexing, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. `ToString()` copies it into a new `string`, which has every member of a string.
+A `str` has `Length` (in bytes), indexing by byte offset, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith` and `EndsWith`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
 
 ```nz output="hello\n5\nTrue\n[world]\n"
 package main;
@@ -951,6 +981,36 @@ void Main(string[] args) {
     Console.WriteLine(word == "hello");
     str rest = in text[6..];
     Console.WriteLine($"[{rest}]");
+}
+```
+
+`Split` gives the parts of a `str` one at a time, each a `str` of the same text, as the collection of a `foreach`; it allocates nothing. The parts are those `string.Split` gives: a separator at either end gives an empty part. The separator is a `char` or a `str`. `Split` of a `str` anywhere else is an error that shows this form; `ToString().Split(',')` gives an array of new strings.
+
+```nz output="[name] [ada]\n[lang] [nz]\n2\n"
+package main;
+
+import std.io.Console;
+
+int Fields(str line) {
+    mut int count = 0;
+    foreach (str part in line.Split(',')) {
+        if (part.Trim().Length > 0) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+void Main(string[] args) {
+    string text = " name = ada ; lang = nz ";
+    str all = in text[..];
+    foreach (str pair in all.Split(';')) {
+        int at = pair.IndexOf('=');
+        str key = pair.Substring(0, at).Trim();
+        str value = pair.Substring(at + 1).Trim();
+        Console.WriteLine($"[{key}] [{value}]");
+    }
+    Console.WriteLine(Fields("a, ,b"));
 }
 ```
 
@@ -988,6 +1048,30 @@ void Main(string[] args) {
 ```
 
 The result borrows from `x` only, so it may outlive `b`. The body must keep that promise: returning `y` there is an error that names both parameters. A function with no borrowed input cannot return a borrow or a view.
+
+A signature may name several lifetimes, and a `where` clause may say that one lasts at least as long as another: `where b : a` means that lifetime `b` outlives lifetime `a`. The body may then return a borrow of `b` where one of `a` is promised, and every caller must pass arguments that keep the bound:
+
+```nz output="3\n"
+package main;
+
+import std.io.Console;
+
+ReadOnlySpan<int> on a Wider<life a, life b>(ReadOnlySpan<int> on a x, ReadOnlySpan<int> on b y) where b : a {
+    if (y.Length > x.Length) {
+        return y;
+    }
+    return x;
+}
+
+void Main(string[] args) {
+    int[] a = [1, 2];
+    int[] b = [3, 4, 5];
+    ReadOnlySpan<int> w = Wider(in a[..], in b[..]);
+    Console.WriteLine(w.Length);
+}
+```
+
+Without the bound, `return y;` is an error whose help shows the `where` clause to write.
 
 ### Structs that hold a view
 
@@ -1027,7 +1111,7 @@ void Main(string[] args) {
 }
 ```
 
-A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. Not supported yet: a `ref struct` with more than one lifetime, naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
+A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. A field of a class may outlive the storage a view borrows, and a type argument, an optional, an array or a tuple does not carry the lifetime of that storage; keep the owner (an array, a `List<T>`, a `string`) or a `Range` of it there, and make the view where it is used. Not supported yet: a `ref struct` with more than one lifetime, naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
 
 ## One writer or many readers
 
