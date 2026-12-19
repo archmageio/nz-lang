@@ -46,13 +46,9 @@ import std.io.File;
 | `GetLength` (static) | `long GetLength(string)` | The size of the file in bytes. |
 | `GetLastWriteTimeUtc` (static) | `DateTime GetLastWriteTimeUtc(string)` | When the file or folder was last written, in UTC. |
 | `Copy` (static) | `void Copy(string, string)`<br>`void Copy(string, string, bool)` | Copies the file; an existing destination is an error unless `overwrite` is `true`. |
-| `TryReadAllText` (static) | `Result<string, IOError> TryReadAllText(string)`<br>`bool TryReadAllText(string, out string)` | `File.ReadAllText` without an exception: `Err` with the failure; or, with `out`, whether it read, and the text (empty when it did not). |
-| `TryReadAllLines` (static) | `Result<string[], IOError> TryReadAllLines(string)`<br>`bool TryReadAllLines(string, out string[])` | `File.ReadAllLines` without an exception: `Err` with the failure; or, with `out`, whether it read, and the lines (none when it did not). |
-| `TryReadAllBytes` (static) | `Result<byte[], IOError> TryReadAllBytes(string)`<br>`bool TryReadAllBytes(string, out byte[])` | `File.ReadAllBytes` without an exception: `Err` with the failure; or, with `out`, whether it read, and the bytes (none when it did not). |
-| `TryWriteAllText` (static) | `Result<bool, IOError> TryWriteAllText(string, string?)` | `File.WriteAllText`; `Ok(true)` when it wrote. |
-| `TryWriteAllBytes` (static) | `Result<bool, IOError> TryWriteAllBytes(string, byte[])` | `File.WriteAllBytes`; `Ok(true)` when it wrote. |
-| `TryAppendAllText` (static) | `Result<bool, IOError> TryAppendAllText(string, string?)` | `File.AppendAllText`; `Ok(true)` when it wrote. |
-| `TryDelete` (static) | `Result<bool, IOError> TryDelete(string)` | `File.Delete`; `Ok(true)` when it returned (a missing file is no error). |
+| `TryReadAllText` (static) | `bool TryReadAllText(string, out string)` | `File.ReadAllText` without an exception: whether it read, and the text (empty when it did not). |
+| `TryReadAllLines` (static) | `bool TryReadAllLines(string, out string[])` | `File.ReadAllLines` without an exception: whether it read, and the lines (none when it did not). |
+| `TryReadAllBytes` (static) | `bool TryReadAllBytes(string, out byte[])` | `File.ReadAllBytes` without an exception: whether it read, and the bytes (none when it did not). |
 
 #### `Path`
 
@@ -97,9 +93,7 @@ import std.io.Directory;
 | `Move` (static) | `void Move(string, string)` | Moves or renames the folder on one file system; the destination must not exist. |
 | `SetCurrentDirectory` (static) | `void SetCurrentDirectory(string)` | Makes the folder the current directory of the process. |
 | `GetCurrentDirectory` (static) | `string GetCurrentDirectory()` | The current directory, as a full path. |
-| `TryCreateDirectory` (static) | `Result<bool, IOError> TryCreateDirectory(string)` | `Directory.CreateDirectory`; `Ok(true)` when the folder exists afterwards. |
-| `TryGetFiles` (static) | `Result<string[], IOError> TryGetFiles(string)`<br>`Result<string[], IOError> TryGetFiles(string, string)` | `Directory.GetFiles`, returning `Err` instead of stopping. |
-| `TryDelete` (static) | `Result<bool, IOError> TryDelete(string)`<br>`Result<bool, IOError> TryDelete(string, bool)` | `Directory.Delete`; `Ok(true)` when the folder is gone. |
+| `TryGetFiles` (static) | `bool TryGetFiles(string, out string[])`<br>`bool TryGetFiles(string, string, out string[])` | `Directory.GetFiles` without an exception: whether it listed the folder, and the files (none when it did not). |
 
 ### Package `std.collections`
 
