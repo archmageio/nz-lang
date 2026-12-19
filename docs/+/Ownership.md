@@ -1224,78 +1224,104 @@ void Main(string[] args) {
 
 Returning a captured owned value (a class object, a list, an array, or a variable of a generic type `T`) is a move out of the captured variable and is refused; give the value to the function as a parameter instead.
 
-## Lambdas borrow or copy what they capture
+## Closures borrow or own what they capture
 
-A lambda reads the variables around it. What it does with them depends on where the lambda goes:
+A lambda is a closure: a function together with the variables around it that it uses (its captures). Two questions decide what a closure may do: does it borrow its captures or own them, and what does its body do with them.
 
-- If it is only used while those variables live, the lambda works on the variables themselves. It sees the current value, and it may change them. This is the case for a lambda passed to a function that does not keep it, a lambda that is only called, and a local variable that holds such a lambda.
-- If it is kept (stored in a field, an element, a collection or a tuple, returned, captured by another kept lambda, or passed to a function that keeps its parameter), it holds copies made when the lambda is created, and it changes none of them. NZ refuses the program when those copies could differ from the variables, so in a program that compiles a kept lambda never shows a value that differs from the variable it was copied from.
+### Three kinds of closure
 
-The compiler finds out whether a function keeps a parameter by reading its body: storing it, returning it, capturing it in a kept lambda, or passing it on to a parameter that keeps it. A function it cannot read (an interface member, a call through a function value, a constructor) counts as keeping. A lambda that captures nothing, or a `static` lambda, has no environment and can go anywhere.
+What the body does with its captures gives the closure one of three kinds, and its function type says which:
 
-### A lambda used during a call works on the variables
+| The body | Kind | Function types | Called |
+| --- | --- | --- | --- |
+| only reads its captures | reads | `Func<..., R>`, `Action<...>`, `Predicate<T>`, `Comparison<T>`, `Converter<A, R>`, a `delegate` | many times, through a shared borrow |
+| changes a capture | changes | `FuncMut<..., R>`, `ActionMut<...>`, a `mut delegate` | many times, through a mutable borrow: the variable that holds it is `mut` |
+| gives a capture away (moves it out) | once | `FuncOnce<..., R>`, `ActionOnce<...>` | once: the call uses it up |
 
-```nz
+The compiler finds the kind from the body. A lambda without a target type gets `Func` or `Action` when it only reads, and `FuncMut` or `ActionMut` when it changes a capture. A closure of one kind may be used where a later kind is expected: a `Func` where a `FuncMut` or a `FuncOnce` is asked for, and a `FuncMut` where a `FuncOnce` is asked for, both as a lambda and as a value of the type.
+
+```nz output="2 32 1\n"
 package main;
 
 import std.collections.List;
 import std.io.Console;
 
-int Twice(Func<int> next) {
-    return next() + next();
-}
-
-void Main(string[] args) {
-    mut int calls = 0;
-    int r = Twice(() => {
-        calls += 1;
-        return calls;
-    });
-    mut List<int> seen = [];
-    Action note = () => seen.Add(calls);
-    note();
-    note();
-    Console.WriteLine($"{r} {seen.Count}");
-}
-```
-
-A lambda used during a call borrows every variable it captures from where it is made to its last use: for reading when it only reads it, for writing when it changes it. So a lambda cannot reach what the same call changes or moves, and the code around cannot change a variable the lambda reads while the lambda may still be called:
-
-~~~nz error="cannot borrow `t` for writing"
-package main;
-
-class Total {
-    public int Sum = 0;
-
-    public mut void Run(Func<int> f) {
-        Sum = Sum + f();
+void Repeat(int n, mut FuncMut<int> f) {
+    for (int i = 0; i < n; i++) {
+        f();
     }
 }
 
 void Main(string[] args) {
-    mut Total t = new Total();
-    t.Run(() => t.Sum);
-}
-~~~
-
-A local variable that holds a lambda keeps those borrows while the variable is used, so a captured variable cannot move away before the lambda's last call:
-
-```nz error="while it is borrowed"
-package main;
-
-import std.collections.List;
-
-void Consume(List<int> items) { }
-
-void Main(string[] args) {
-    List<int> items = [1];
-    Func<int> count = () => items.Count;
-    Consume(items);
-    int n = count();
+    mut int count = 0;
+    mut var inc = () => count++;
+    inc();
+    inc();
+    int after_two = count;
+    Repeat(3, () => count += 10);
+    mut List<int> seen = [];
+    mut ActionMut note = () => seen.Add(count);
+    note();
+    Console.WriteLine($"{after_two} {count} {seen.Count}");
 }
 ```
 
-A variable that holds a lambda cannot outlive a variable the lambda captures; that would leave the lambda reading a variable that is gone:
+A lambda that changes a capture cannot be given a type that is called through a shared borrow:
+
+~~~nz error="this lambda changes `count`, so it can only be called through a mutable borrow"
+package main;
+
+void Main(string[] args) {
+    mut int count = 0;
+    Func<int> next = () => count++;
+}
+~~~
+
+A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes):
+
+~~~nz error="cannot borrow `inc` for writing: `inc` is not `mut`"
+package main;
+
+void Main(string[] args) {
+    mut int count = 0;
+    var inc = () => count++;
+    inc();
+}
+~~~
+
+### A closure borrows what it captures
+
+A lambda without `move` borrows each variable it captures: for reading when it only reads it, for writing when it changes it. It sees the variable itself, so it reads the current value. The borrow lasts as long as the closure may still be called, from where the lambda is written to its last call, and the borrow checker treats it as any other borrow: the code around it cannot change a variable the closure reads, or read one it changes, until the closure's last call.
+
+~~~nz error="cannot assign to `x` while it is borrowed"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int x = 1;
+    var show = () => Console.WriteLine(x);
+    x = 2;
+    show();
+}
+~~~
+
+The error points at the lambda: "borrowed for reading here by the lambda, for as long as it may be called". After the closure's last call the variable is free again:
+
+```nz output="2\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int x = 1;
+    mut var inc = () => x++;
+    inc();
+    Console.WriteLine(x);
+}
+```
+
+A closure that borrows cannot outlive what it borrows. A variable that holds it cannot outlive a variable it captures:
 
 ~~~nz error="would outlive `k`"
 package main;
@@ -1310,56 +1336,99 @@ void Main(string[] args) {
 }
 ~~~
 
-A lambda in a method may read `this`, but it cannot change the object (`this` is borrowed read-only inside it). Changing the object from a lambda is not supported in 0.1; do it in the method itself.
+And a closure that borrows cannot be kept: stored in a field, an element or a collection, returned, captured by a kept closure, or passed to a function that keeps its parameter. The compiler finds out whether a function keeps a parameter by reading its body; a function it cannot read (an interface member, a call through a function value, a constructor) counts as keeping. The error says to write `move`:
 
-When a lambda changes a variable (or an object the variable holds), a call that runs the lambda changes it, so the call is checked like the same change written in place: an alias of an element of a list the lambda clears ends, the list a `foreach` iterates over cannot be changed by a lambda called inside the loop, and what the lambda assigns may be null again after the call.
-
-A lambda may change only what the code around it may change: a variable that code owns, a `ref` parameter, or a variable an enclosing lambda may change. What the code around it only reads stays read-only inside the lambda too: an `in` parameter, a variable a local function captures, a parameter of an enclosing lambda, an alias of a collection element, a loop variable and a pattern variable. So a lambda inside a local function cannot change what the local function captures; pass the variable to the local function as a `ref` parameter instead:
-
-```nz error="a lambda cannot change what the code around it may only read"
+~~~nz error="this lambda borrows `k` and is kept"
 package main;
-import std.collections.List;
 
-void Clear(in List<int> l) {
-    Action w = () => l.Clear();
-    w();
+Func<int> Make() {
+    int k = 3;
+    return () => k;
 }
 
-void Main(string[] args) {
-    List<int> l = [1, 2];
-    Clear(in l);
-}
-```
+void Main(string[] args) { }
+~~~
 
-A function value stored in a union is kept, like one stored in a field: it copies what it captures.
+A borrowing closure cannot give a capture away: the variable keeps owning it. A lambda that captures nothing, or a `static` lambda, has no captures at all and can go anywhere.
 
-### A kept lambda copies what it captures
+### A `move` closure owns what it captures
 
-```nz output="0\n1\n2\n"
+`move` before a lambda makes it take its captures over where it is written: a number, a `bool`, a `char`, a struct that owns nothing, a string and a `Shared<T>` handle are copied; an object, a list or an array is moved into the closure, and the variable cannot be used afterwards, as with any move. A `move` closure can be returned, stored and added to a list, and a later change of a copied variable does not reach it.
+
+```nz output="6\n2\n0\n2\n4\n"
 package main;
 
 import std.collections.List;
 import std.io.Console;
 
-List<Func<int>> MakeAll() {
-    mut List<Func<int>> all = [];
-    for (int i = 0; i < 3; i++) {
-        int copy = i;
-        all.Add(() => copy);
-    }
-    return all;
+Func<int, int> Adder(int n) => move (x) => x + n;
+
+FuncMut<int> Counter() {
+    mut int n = 0;
+    return move () => {
+        n++;
+        return n;
+    };
 }
 
 void Main(string[] args) {
-    foreach (var f in MakeAll()) {
-        Console.WriteLine($"{f()}");
+    Func<int, int> add = Adder(5);
+    Console.WriteLine(add(1));
+    mut var c = Counter();
+    c();
+    Console.WriteLine(c());
+    mut List<Func<int>> all = [];
+    for (int i = 0; i < 3; i++) {
+        all.Add(move () => i * 2);
+    }
+    foreach (var f in all) {
+        Console.WriteLine(f());
     }
 }
 ```
 
-A number, a `bool`, a `char` and a struct that owns nothing are copied. A string and a `Shared<T>` handle are retained (counted). An object, a list or an array is moved into the lambda, and the variable cannot be used afterwards, as with any move.
+The counter keeps its own `n` and changes it, so it is a `FuncMut<int>`. Each closure of the loop holds the value `i` had when it was made.
 
-A kept lambda's captures live in an environment that is counted like a string: copying the function value (`Func<int> g = f;`) shares it, and the environment, with the object it owns, is freed when the last copy goes. The environment is a live object, so `Diag.LiveObjects()` counts it:
+A `move` closure that gives a capture away can only be called once, so its type is a `FuncOnce` (or an `ActionOnce`), and a second call is an error:
+
+```nz output="a\nafter\n"
+package main;
+
+import std.io.Console;
+
+class Note {
+    public string Text = "";
+}
+
+Note Take(FuncOnce<Note> f) => f();
+
+void Main(string[] args) {
+    mut Note n = new Note();
+    n.Text = "a";
+    Note back = Take(move () => n);
+    Console.WriteLine(back.Text);
+    Console.WriteLine("after");
+}
+```
+
+~~~nz error="a `FuncOnce<Note>` is used up when it is called or given away"
+package main;
+
+class Note {
+    public string Text = "";
+}
+
+void Main(string[] args) {
+    Note n = new Note();
+    FuncOnce<Note> once = move () => n;
+    Note a = once();
+    Note b = once();
+}
+~~~
+
+A closure of another kind that tries to give a capture away gets an error whose help names the type to write (`FuncOnce<Note>`).
+
+A `move` closure lives in an environment that is a live object, so `Diag.LiveObjects()` counts it. Copies of a `Func` share it; it is freed, with what it owns, when the last copy goes. A `FuncMut` or a `FuncOnce` has one holder: it is freed when that holder goes, a `FuncOnce` right after its call.
 
 ```nz output="42 42 2\n2\n0\n"
 package main;
@@ -1374,7 +1443,7 @@ class Box {
 Func<int> Keep(int n) {
     mut Box b = new Box();
     b.N = n;
-    return () => b.N * 2;
+    return move () => b.N * 2;
 }
 
 void Main(string[] args) {
@@ -1389,64 +1458,53 @@ void Main(string[] args) {
 }
 ```
 
-A kept lambda that captures a `Shared<T>` whose object holds that lambda is a reference cycle and is never freed, as two `Shared<T>` objects that hold each other are; hold the other side with `WeakReference<T>`.
+A `move` closure that captures a `Shared<T>` whose object holds that closure is a reference cycle and is never freed, as two `Shared<T>` objects that hold each other are; hold the other side with `WeakReference<T>`.
 
-A kept lambda would have to show the later changes of the variable it captured; a copy does not. So changing a captured variable after the lambda was made, on any path, is an error that says how to write it. This is also what rejects the well-known loop surprise, where every lambda of a loop shares one counter:
+These cannot be captured by a `move` closure: a `ref` or `in` parameter, an alias of a collection element, a loop or pattern variable that borrows an owned value, and `this`; copy what it needs into a local first.
 
-~~~nz error="cannot change `i`"
-package main;
-
-import std.collections.List;
-
-void Main(string[] args) {
-    mut List<Func<int>> all = [];
-    for (int i = 0; i < 3; i++) {
-        all.Add(() => i);
-    }
-}
-~~~
-
-Copy the variable into a local declared inside the loop body, as above, or keep the state both sides must see in a `Shared<T>`. A `foreach` variable is a new variable for each iteration and needs no copy. A write on a path that never follows the lambda is fine: in `if (b) { all.Add(() => k); } else { k = 2; }` the write does not follow the lambda.
-
-A kept lambda cannot change what it captures either (it would change its own copy):
-
-```nz error="captured by a kept lambda"
-package main;
-
-import std.collections.List;
-
-void Main(string[] args) {
-    mut int total = 0;
-    mut List<Func<int>> all = [];
-    all.Add(() => {
-        total = total + 1;
-        return total;
-    });
-}
-```
-
-These cannot be captured by a kept lambda: a `ref` or `in` parameter, an alias of a collection element, a loop or pattern variable that borrows an owned value, and `this`. A kept lambda inside a lambda or local function that only borrows a variable may copy a number, a string or a `Shared<T>` handle, as long as nothing changes that variable anywhere (`a => () => a + k` with a `k` that is never assigned again); if something does change it, or the variable is an object, copy it into a local of the outer lambda first.
-
-~~~nz error="a kept lambda cannot capture `n`"
+~~~nz error="a `move` lambda cannot capture `n`"
 package main;
 
 import std.collections.List;
 
 void Remember(ref int n, mut List<Func<int>> all) {
-    all.Add(() => n);
+    all.Add(move () => n);
 }
 
 void Main(string[] args) { }
 ~~~
 
+### What the code around a closure may change
+
+A lambda may change only what the code around it may change: a variable that code owns, a `ref` parameter, or a variable an enclosing lambda may change. What the code around it only reads stays read-only inside the lambda too: an `in` parameter, a variable a local function captures, a parameter of an enclosing lambda, an alias of a collection element, a loop variable and a pattern variable. A lambda in a method may read `this`, but it cannot change the object; do that in the method itself.
+
+```nz error="a lambda cannot change what the code around it may only read"
+package main;
+import std.collections.List;
+
+void Clear(in List<int> l) {
+    mut ActionMut w = () => l.Clear();
+    w();
+}
+
+void Main(string[] args) {
+    List<int> l = [1, 2];
+    Clear(in l);
+}
+```
+
+When a lambda changes a variable (or an object the variable holds), a call that runs the lambda changes it, so the call is checked like the same change written in place.
+
+A function value stored in a union is kept, like one stored in a field.
+
 ### Not supported yet
 
 - A static field of function type (`static Func<int, int> G = ...;` is not a constant expression, and `K.G(1)` cannot call a static field), and a function value in an `Arc<T>` (also inside a list, a class or a type argument of one: a function value's count is not atomic).
 - A function value in a program built with `--no-runtime`, or in a C part.
-- A local function that captures variables, used as a value that is kept (`all.Add(add)`): write a lambda that captures copies. Passed to a function that does not keep it, it works like a borrowed lambda.
-- A kept lambda that calls a local function which reads a variable from outside the lambda.
+- A local function that captures variables, used as a value that is kept (`all.Add(add)`): write a `move` lambda. Passed to a function that does not keep it, it works like a borrowing closure.
+- A `move` closure that calls a local function which reads a variable from outside the closure.
 - A lambda that stores itself in a variable it captures (`fact = n => n <= 1 ? 1 : n * fact(n - 1);`): the variable would change under it. Write the recursion as a local function.
-- A function value in an interpolation hole, in `+` with a string, or in `string.Format`: it has no text form; call it. `f == g` and `f != g` between two function values are refused for now (comparing with `null` works): a closure copies what it captures when it is kept, so two closures made from one lambda over the same variable cannot be told apart by what they hold.
+- A function value in an interpolation hole, in `+` with a string, or in `string.Format`: it has no text form; call it. `f == g` and `f != g` between two function values are refused for now (comparing with `null` works): two `move` closures made from one lambda hold copies that cannot be told apart.
 - A generic function named as a value with explicit type arguments (`Id<int>`): write the name alone and let the target type give them (`Func<int, int> a = Id;`). A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
 - An explicit return type before a lambda's parameters (`Token? (x) => ...`) is read as a lambda unless a `:` that belongs to a `?` follows its body (then it was a conditional, `Ready ? () => 1 : () => 2`).
 
