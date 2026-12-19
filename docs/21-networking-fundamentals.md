@@ -86,11 +86,11 @@ void Main() {
 }
 ```
 
-Every time limit is in milliseconds, and 0 means none (the default): `ConnectTimeout` (the name lookup included), `ReceiveTimeout` for each `Read`, `SendTimeout` for each `Write`, and `AcceptTimeout` of a listener. A call that runs out of time throws `SocketException` with `TimedOut`, and the connection stays open. `TryConnect` and `TryAcceptTcpClient` return `false` instead of throwing.
+Every time limit is in milliseconds, and 0 means none (the default): `ConnectTimeout` (after the name is looked up: the lookup itself cannot be cut short), `ReceiveTimeout` for each `Read`, `SendTimeout` for each `Write`, and `AcceptTimeout` of a listener. A call that runs out of time throws `SocketException` with `TimedOut`, and the connection stays open. `TryConnect` and `TryAcceptTcpClient` return `false` instead of throwing.
 
 ## 21.3 An HTTP client
 
-`HttpClient` sends a request and reads the whole response. It keeps the connection to the last server it talked to and sends the next request on it when the server allows that.
+`HttpClient` sends a request and reads the whole response. It keeps the connection to the last server it talked to and sends the next request on it when the server allows that. When such a kept connection turns out closed before any byte of the response came, a `GET`, `HEAD`, `PUT`, `DELETE`, `OPTIONS` or `TRACE` request is sent once more on a new connection; other requests are never sent twice.
 
 ```nz
 package main;
