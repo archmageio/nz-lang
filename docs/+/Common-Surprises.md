@@ -74,7 +74,7 @@ void Main(string[] args) {
 
 ## 3. No stored borrows
 
-A borrow lasts for the call. A method cannot keep an `in` parameter in a field, because the field would outlive the loan:
+The borrow of an argument lasts for the call. A method cannot keep an `in` parameter in a field, because the field would outlive the loan:
 
 ~~~nz error="cannot move out of `in` parameter `b`"
 package main;
