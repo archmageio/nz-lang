@@ -4,7 +4,7 @@ This page explains the rules that hold for every member of NZ's standard library
 
 ## Packages
 
-The library is split into packages: `std`, `std.io`, `std.collections`, `std.text`, `std.text.regularexpressions`, `std.buffers.binary`, `std.diagnostics`, `std.time`, `std.threading` and `std.commandline`. `Console` is in `std.io` (`import std.io.Console;`).
+The library is split into packages: `std`, `std.io`, `std.collections`, `std.text`, `std.text.regularexpressions`, `std.buffers.binary`, `std.diagnostics`, `std.time`, `std.threading`, `std.commandline`, `std.net` and `std.net.http`. `Console` is in `std.io` (`import std.io.Console;`).
 
 | Package | Types |
 |---|---|
@@ -18,8 +18,10 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
 | `std.text.regularexpressions` | `Regex`, `RegexOptions`, `Match`, `Group`, `RegexParseException` |
 | `std.commandline` | `ArgumentParser`, `ParsedArguments`, `CommandLineException` |
+| `std.net` | `TcpClient`, `TcpListener`, `Dns`, `IPEndPoint`, `SocketException`, `SocketError`, `AddressFamily`, `SocketShutdown` |
+| `std.net.http` | `HttpClient`, `HttpServer`, `HttpRequest`, `HttpResponse`, `HttpHeaders`, `HttpRequestException`, `HttpRequestError`, `UriFormatException`, `HttpParser`, `HttpLimits`, `HttpHeadResult`, `HttpFraming`, `ChunkedDecoder` |
 
-The types of `std.time`, `std.threading`, `std.text.regularexpressions` and `std.commandline` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions.
+The types of `std.time`, `std.threading`, `std.text.regularexpressions`, `std.commandline`, `std.net` and `std.net.http` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions; [chapter 21](../21-networking-fundamentals.md#21-networking-fundamentals) describes the sockets and HTTP.
 
 A type is visible after it is imported (`import std.io.File;`, or a whole package with `import std.collections.*;`). The keyword types (`string`, `char`, `int`, `double`, ...) need no import; their members (`s.Substring(1)`, `int.Parse(s)`, `char.IsDigit(c)`) work.
 
@@ -43,6 +45,8 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `DateTime` | `ArgumentOutOfRangeException`, `FormatException` |
 | `new Regex` | `RegexParseException` |
 | `ArgumentParser.Parse` and the typed reads of its values | `CommandLineException` (both are an `ArgumentException`) |
+| `TcpClient`, `TcpListener`, `Dns` | `SocketException` (an `IOException`) |
+| `HttpClient` | `HttpRequestException` (an `IOException`), `UriFormatException`, `NotSupportedException` for `https://` |
 
 [Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows the file members. When nothing catches it, a failure stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
 
@@ -92,7 +96,7 @@ Some failures have NZ's own text:
 - a culture `StringComparison` value (`CurrentCulture`, `InvariantCulture`, ...), which NZ does not support;
 - `File.ReadAllText`/`ReadAllLines` of a file with a UTF-16 or UTF-32 byte order mark: `nz: NotSupportedException: The file '...' starts with a UTF-16 or UTF-32 byte order mark; File.ReadAllText reads UTF-8 only.`
 
-Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s, out int n)`. The members that read a value also have a form with an `out` parameter that returns `false` instead of throwing: `int.TryParse(s, out int n)` and the same for every number type, `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)`, `d.TryGetValue(k, out V value)`, `stack.TryPop(out T item)`, `stack.TryPeek(out T item)`, `queue.TryDequeue(out T item)`, `queue.TryPeek(out T item)`, `T.TryFromJson(json, out T? value)` and `Process.TryStart()` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
+Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s, out int n)`. The members that read a value also have a form with an `out` parameter that returns `false` instead of throwing: `int.TryParse(s, out int n)` and the same for every number type, `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)`, `d.TryGetValue(k, out V value)`, `stack.TryPop(out T item)`, `stack.TryPeek(out T item)`, `queue.TryDequeue(out T item)`, `queue.TryPeek(out T item)`, `T.TryFromJson(json, out T? value)`, `Process.TryStart()`, `TcpClient.TryConnect(host, port, out SocketError error)`, `TcpListener.TryAcceptTcpClient(out TcpClient? client)` and `Dns.TryGetHostAddresses(host, out string[] addresses)` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
 
 `d.TryGetValue(k, out int v)` returns whether the key is present and writes a copy of its value to `v`; for a missing key `v` gets the zero value of the type (`0`, `false`, `""`, null). The `Try` members of `Stack<T>` and `Queue<T>` work the same way. Because a failed call writes the zero value, a type without one (a class, an interface, a collection, or a struct that holds one) is refused: make the element or value type optional (`Queue<Job?>`, then `out Job? job`), or test `Count` or `ContainsKey` first.
 
