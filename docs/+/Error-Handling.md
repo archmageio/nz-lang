@@ -850,9 +850,9 @@ try {
 }
 ~~~
 
-The compiler assumes a `finally` block may run after any part of the `try` block. A value moved anywhere in the `try` block counts as possibly moved in the `finally` block, even if the `try` block gives the variable a new value later:
+The compiler follows the paths that reach a `finally` block: the end of the `try` block, each `return`, `break` and `continue` that leaves it, and each call or check inside it that may throw. A value moved on one of them is moved in the `finally` block on that path. Here `Keep` cannot throw, so the only path gives `b` a new value first:
 
-```nz error="may have been moved"
+```nz output="0\n"
 package main;
 import std.io.Console;
 
