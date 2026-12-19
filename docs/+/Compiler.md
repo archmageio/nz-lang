@@ -104,7 +104,7 @@ The VS Code extension `vscode-nz` starts the server as `nzc lsp`, with the `nzc`
 $ nzc help fmt
 usage: nzc fmt [--check] <file.nz|file.md|folder>...
 
-Format NZ code in its one official format, in place.
+Format NZ code in place, in its one format.
 
 Options:
   --check  Write nothing; list the files that would change and exit with 1 when there is one.
@@ -118,7 +118,7 @@ Examples:
   nzc fmt --check README.md src
 ```
 
-`-h` and `--help` count anywhere after the command up to a `--`; after `--`, and after the file of a script (`nzc app.nz --help`), they are the program's. The help goes to stdout and exits with 0. `nzc` with no argument prints the overview on stderr and exits with 2, as a wrong command line does.
+`-h` and `--help` count anywhere after the command up to a `--`, but as the value of an option (`-o --help`); after `--`, and after the file of a script (`nzc app.nz --help`), they are the program's. The help goes to stdout and exits with 0. `nzc` with no argument prints the overview on stderr and exits with 2, as a wrong command line does.
 
 A mistyped command or option gets the closest one the command takes, and the line after the usage says where to read more:
 
