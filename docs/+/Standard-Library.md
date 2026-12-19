@@ -36,7 +36,7 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `int.Parse` and the other `Parse` members | `FormatException`, `OverflowException` |
 | `Substring`, `IndexOf`, `PadLeft`, `PadRight`, `s[i]`, `s[a..b]`, `^n` | `ArgumentOutOfRangeException`; `s[i]` past the end: `IndexOutOfRangeException` |
 | `Contains`, `StartsWith`, `EndsWith`, `Equals`, `string.Compare` with a `StringComparison`, `Replace`, `Split` | `ArgumentException`, `NotSupportedException` |
-| `List<T>.RemoveAt` and `Insert`; a negative capacity given to `new List<T>`, `new Stack<T>`, `new Queue<T>` or `new StringBuilder` | `ArgumentOutOfRangeException` |
+| `List<T>.RemoveAt`, `TakeAt` and `Insert`; a negative capacity given to `new List<T>`, `new Stack<T>`, `new Queue<T>` or `new StringBuilder` | `ArgumentOutOfRangeException` |
 | `Stack<T>.Pop` and `Peek`, `Queue<T>.Dequeue` and `Peek` of an empty one | `InvalidOperationException` |
 | `d[key]` of a key a `Dictionary` does not hold; `d.Add(key, value)` of a key it holds | `KeyNotFoundException`; `ArgumentException` |
 | `Math.Abs`, `Math.Clamp`, `Math.Sign`, `Math.Round` | `OverflowException`, `ArgumentException`, `ArithmeticException`, `ArgumentOutOfRangeException` |
@@ -127,7 +127,7 @@ void Main(string[] args) {
 
 - A string, array, list or other object a member returns is new: the caller owns it, and changing it never changes the argument (`Substring`, `Split`, `ToArray`, `File.ReadAllBytes`).
 - `StringBuilder.Append` returns the builder itself, so `sb.Append("a").Append(1);` works; the result may be called on again or ignored, not stored (it would be a second owner).
-- A collection owns what it holds. `list.Add(x)` and `d[k] = v` move the value in; `RemoveAt`, `Remove`, `Clear` and replacing a value drop what they take out.
+- A collection owns what it holds. `list.Add(x)` and `d[k] = v` move the value in; `RemoveAt`, `Remove`, `Clear` and replacing a value drop what they take out; `TakeAt(index)` removes an element and gives it to the caller.
 - `foreach` borrows: the loop variable cannot be moved out, and the collection cannot change while the loop runs (`collection is borrowed by the loop`). Over a `Dictionary` the variable is a `KeyValuePair` that points into the dictionary; read `kv.Key` and `kv.Value` inside the loop.
 - `TryGetValue` and `GetValueOrDefault` copy a value out, so they need values that are copied (numbers, `bool`, `char`, enums, strings, optionals, structs of those). For owned values use `ContainsKey` and the indexer. `GetValueOrDefault(key)` also needs a type whose zero is a value (numbers, `bool`, `char`, `string`, optionals, enums, and structs of those): for a `string` value a missing key gives `""`, because an NZ `string` is never null; a `string?` value gives null. Use `TryGetValue`, which returns whether the key is present, when you need to tell a missing key from an empty string.
 - `GetOrAdd(key, value)` gives the key's value and adds the pair first when the key is missing, in one lookup. When it adds the pair, the dictionary keeps a copy of the key and of the value; the caller keeps its own. Read as a value, its result is a copy, so it needs values that are copied, as `TryGetValue` does (see [Get or insert](Ownership.md#get-or-insert-getoradd)).

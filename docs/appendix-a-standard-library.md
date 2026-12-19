@@ -580,4 +580,18 @@ import std.BitConverter;
 
 `Result<T, E>`, `Ok<T>` and `Err<E>` are written in NZ code and are visible in every program without an `import`; a program's own type of the same name hides them. They are described with the errors chapter, section [6.2](06-exceptions-and-error-handling.md#62-handling-errors).
 
+### `Mem` of package `std.memory`
+
+`Mem` is written in NZ code, like `Result`. It moves a value out of a `ref` place and puts another in at the same moment, so the place never lacks a value; see [Ownership: Moving out of a field](+/Ownership.md#moving-out-of-a-field).
+
+```nz-api
+import std.memory.Mem;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Swap` (static) | `void Swap<T>(ref T a, ref T b)` | Swaps the values of `a` and `b`. |
+| `Replace` (static) | `T Replace<T>(ref T place, T value)` | Puts `value` in `place` and gives back the value it held. |
+| `Take` (static) | `T? Take<T>(ref T? place)` | Leaves `place` null and gives back the value it held. |
+
 Previous: [25. Ecosystem and frameworks](25-ecosystem-and-frameworks.md#25-ecosystem-and-frameworks) · [Contents](README.md) · Next: [Appendix B. Current behavior notes](appendix-b-current-behavior.md#appendix-b-current-behavior-notes)

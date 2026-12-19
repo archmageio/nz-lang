@@ -214,7 +214,40 @@ package main;
 
 import std.io.Console;
 
-struct Block { public long A0; public long A1; public long A2; public long A3; public long A4; public long A5; public long A6; public long A7; public long A8; public long A9; public long A10; public long A11; public long A12; public long A13; public long A14; public long A15; public long A16; public long A17; public long A18; public long A19; public long A20; public long A21; public long A22; public long A23; public long A24; public long A25; public long A26; public long A27; public long A28; public long A29; public long A30; public long A31; }
+struct Block {
+    public long A0;
+    public long A1;
+    public long A2;
+    public long A3;
+    public long A4;
+    public long A5;
+    public long A6;
+    public long A7;
+    public long A8;
+    public long A9;
+    public long A10;
+    public long A11;
+    public long A12;
+    public long A13;
+    public long A14;
+    public long A15;
+    public long A16;
+    public long A17;
+    public long A18;
+    public long A19;
+    public long A20;
+    public long A21;
+    public long A22;
+    public long A23;
+    public long A24;
+    public long A25;
+    public long A26;
+    public long A27;
+    public long A28;
+    public long A29;
+    public long A30;
+    public long A31;
+}
 
 long First(Block b) {
     return b.A0;
@@ -477,7 +510,116 @@ void Main(string[] args) {
 }
 ```
 
-What is behind a borrow cannot be moved out (a field of `this` in a method, of an `in` or `ref` parameter, of a pattern variable that borrows), nor a field of a value whose type has a `Dispose` method, which needs the whole value when it is dropped. A list keeps owning its elements, so an element cannot be moved out either:
+A field of `this` can be moved out by a method that changes its object (`mut`), and a field of a `ref` parameter, or the whole value behind it, by any function, when the function puts a value back: the caller still owns the object and gets it back whole. The place must hold a value again before every `return`, and before anything that may throw, since an exception hands the object back to the caller too. Until then the object cannot be used as a whole:
+
+```nz output="3 2 True\n"
+package main;
+
+import std.io.Console;
+
+class Node {
+    public int Value;
+    public Node? Next;
+}
+
+class Stack {
+    public Node? Head;
+
+    public mut void Push(int v) {
+        mut Node n = new Node { Value = v };
+        n.Next = Head;
+        Head = n;
+    }
+
+    public mut Node? Pop() {
+        Node? top = Head;
+        Head = null;
+        if (top is Node t) {
+            mut Node n = t;
+            Head = n.Next;
+            n.Next = null;
+            return n;
+        }
+        return null;
+    }
+}
+
+void Main(string[] args) {
+    mut Stack s = new Stack();
+    s.Push(1);
+    s.Push(2);
+    s.Push(3);
+    Node? top = s.Pop();
+    Console.WriteLine($"{top?.Value} {s.Head?.Value} {top?.Next == null}");
+}
+```
+
+A call that may throw while the field is out is refused:
+
+```nz error="is moved out of a borrowed value while an exception may leave the function"
+package main;
+
+class Node {
+    public int Value;
+}
+
+void Check(int n) {
+    if (n < 0) {
+        throw new Exception("negative");
+    }
+}
+
+class Holder {
+    public Node Body = new Node();
+
+    public mut Node Swap(Node next) {
+        Node old = Body;
+        Check(next.Value);
+        Body = next;
+        return old;
+    }
+}
+
+void Main(string[] args) { }
+```
+
+`Mem` of `std.memory` puts the new value in at the moment it takes the old one: `Mem.Replace(ref place, value)` gives back what `place` held, `Mem.Take(ref place)` leaves an optional place null and gives back what it held, and `Mem.Swap(ref a, ref b)` swaps two places:
+
+```nz output="1 True 2 0\n20 10\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.memory.Mem;
+
+class Node {
+    public int Value;
+}
+
+class Holder {
+    public Node? Head;
+    public List<Node> Items = new List<Node>();
+
+    public mut Node? Pop() => Mem.Take(ref Head);
+
+    public mut List<Node> Drain() => Mem.Replace(ref Items, new List<Node>());
+}
+
+void Main(string[] args) {
+    mut Holder h = new Holder { Head = new Node { Value = 1 } };
+    h.Items.Add(new Node { Value = 2 });
+    h.Items.Add(new Node { Value = 3 });
+    Node? n = h.Pop();
+    List<Node> taken = h.Drain();
+    Console.WriteLine($"{n?.Value} {h.Head == null} {taken.Count} {h.Items.Count}");
+    mut int a = 10;
+    mut int b = 20;
+    Mem.Swap(ref a, ref b);
+    Console.WriteLine($"{a} {b}");
+}
+```
+
+What is behind any other borrow cannot be moved out (a field of `this` in a method that does not change its object, of an `in` parameter, of a pattern variable that borrows), nor a field of a value whose type has a `Dispose` method, which needs the whole value when it is dropped. A list keeps owning its elements, so an element cannot be moved out either:
 
 ```nz error="cannot move out of a collection element"
 package main;
@@ -497,7 +639,30 @@ void Main(string[] args) {
 }
 ```
 
-Lend it with `in`, copy the values you need, or take the object out by replacing it, as `Take` does in `examples/stack.nz` (a `ref` parameter may be moved out of when it is filled again before the function returns).
+Lend it with `in`, copy the values you need, or take it out of the list with `TakeAt`, which removes the element and gives it to the caller (an index out of range throws `ArgumentOutOfRangeException`):
+
+```nz output="1 2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Inner {
+    public int N;
+}
+
+void Take(Inner i) {
+    Console.Write($"{i.N} ");
+}
+
+void Main(string[] args) {
+    mut List<Inner> l = new List<Inner>();
+    l.Add(new Inner { N = 1 });
+    l.Add(new Inner { N = 2 });
+    Take(l.TakeAt(0));
+    Console.WriteLine(l.Count + 1);
+}
+```
 
 ### Reading an element through an alias
 
