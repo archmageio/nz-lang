@@ -315,7 +315,7 @@ The values, on the `ParsedArguments` that `Parse` returns:
 | `GetBool(name)` | for a flag, whether it was given; for an option, `true`, `false`, `yes`, `no`, `on`, `off`, `1` or `0` in any case |
 | `GetAll(name)` | every value in order, as a `List<string>` |
 | `IsSet(name)` | whether it was given (a default does not count) |
-| `HelpRequested` | whether `--help` or `-h` was given; required arguments are not checked then |
+| `HelpRequested` | whether `--help` or `-h` was given; parsing stops there, so no other mistake is reported and required arguments are not checked |
 
 A mistake in the arguments throws `CommandLineException`, an `ArgumentException` with a message for the user and the argument it is about in `Argument`: an unknown option, an option without its value, a flag given a value, an argument too many, a required one missing, and a value `GetInt` or `GetBool` cannot read. `TryParse(in args, out ParsedArguments? parsed, out string error)` returns `false` with the message instead. Reading a value that is neither given nor defaulted with `GetInt` or `GetBool` throws `InvalidOperationException`, and a name that was never declared throws `ArgumentException`: both are mistakes of the program, not of its user.
 
