@@ -645,8 +645,12 @@ The members of the standard library throw an exception when they fail (section 8
 | `bool int.TryParse(text, out int value)`, and the same for every number type | `int.Parse` |
 | `bool Regex.TryCreate(pattern, options, out Regex? regex)` | `new Regex(pattern, options)` |
 | `bool ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)` | `ArgumentParser.Parse` |
+| `bool d.TryGetValue(key, out V value)` | `d[key]` |
+| `bool stack.TryPop(out T item)`, `stack.TryPeek(out T item)` | `stack.Pop()`, `stack.Peek()` |
+| `bool queue.TryDequeue(out T item)`, `queue.TryPeek(out T item)` | `queue.Dequeue()`, `queue.Peek()` |
+| `bool T.TryFromJson(json, out T? value)` (a type with `[#Json]`) | `T.FromJson(json)` |
 
-When a `Try` form returns `false`, its `out` value is empty (zero, an empty string or array, or `null`), never undefined, so it is safe to drop. The failure itself is not kept: a program that needs to know why catches the exception of the throwing member instead.
+When a `Try` form returns `false`, its `out` value is empty (zero, an empty string or array, or `null`), never undefined, so it is safe to drop. A collection's `Try` members therefore need an element or value type that has such a value: for a class, use an optional type (`Queue<Job?>`). The failure itself is not kept: a program that needs to know why catches the exception of the throwing member instead.
 
 The `Try` members that returned `Result<T, IOError>` (`File.TryReadAllText(path)`, `File.TryDelete(path)` and others) were removed, and with them `IOError` and `IOErrorKind`: the library reports failures by exceptions and the `out` forms only. A function of your own can still return a `Result` and pass it on with `?`:
 
@@ -886,7 +890,7 @@ An error inside the `try` block that no `catch` of it takes is still a stop: the
 | `unchecked(...)` | wraps around |
 | Exit code of `Main` | `int Main` returns the process exit code; `void Main` gives 0 |
 | Constant that overflows, constant divided by zero | a compile-time error |
-| `try`, `catch`, `finally`, `throw` | all work (sections 6 and 8); a `catch` takes what `throw`, the run-time checks and the standard library members raise, except a failed `Assert` and two checks of `Index` (section 8) |
+| `try`, `catch`, `finally`, `throw` | all work (sections 6 and 8); a `catch` takes what `throw`, the run-time checks and the standard library members raise, except a failed `Assert` (section 8) |
 | `Exception` and its classes | `Exception` and the classes derived from it exist; a program throws and catches them, and declares its own (section 8) |
 | An uncaught error | prints one line, `nz: <message>` or `nz: <ExceptionName>: <message>`, and exits with 1 |
 | Cleanup when an error ends the program | no cleanup: no drop, no `defer` (section 6) |
@@ -1027,7 +1031,32 @@ void Main(string[] args) {
 }
 ```
 
-**What still stops the program.** A failed `Assert` and `Abort` stop the program as section 3 shows, even inside a `try`, and so do two run-time checks: a negative integer made an `Index` by a declaration, an assignment or a `foreach` (`Index i = n;`), and `a?[i]` outside the array or list. For a failed `Assert` and these checks, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `ArgumentOutOfRangeException` here: a run-time check in this `try` block can raise it but still stops the program``. A program can also check first, or use a no-throw form: `d.TryGetValue(k)` returning an optional, `int.TryParse(s, out int n)`, and the `Try` forms with `out` (section 5).
+**What still stops the program.** A failed `Assert` and `Abort` stop the program as section 3 shows, even inside a `try`. For a failed `Assert`, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `AssertionException` here: a run-time check in this `try` block can raise it but stops the program (a failed `Assert` stops it, and no `catch` takes it)``. Every other run-time check raises an exception a `catch` takes, also a negative integer made an `Index` (`Index i = n;`, an assignment, a `foreach` variable, an argument) and `a?[i]` outside the array or list:
+
+```nz output="ArgumentOutOfRangeException: Non-negative number required. (Parameter 'value')\nIndexOutOfRangeException\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+void Main(string[] args) {
+    int n = args.Length - 1;
+    try {
+        Index i = n;
+        Console.WriteLine($"{i}");
+    } catch (ArgumentOutOfRangeException e) {
+        Console.WriteLine($"{e.ClassName()}: {e.Message}");
+    }
+    List<int>? list = new List<int>();
+    try {
+        Console.WriteLine(list?[3] ?? -1);
+    } catch (IndexOutOfRangeException e) {
+        Console.WriteLine(e.ClassName());
+    }
+}
+```
+
+A program can also check first, or use a no-throw form: `d.TryGetValue(k, out V v)`, `int.TryParse(s, out int n)`, and the other `Try` forms with `out` (section 5).
 
 ```nz output="missing\n"
 package main;
