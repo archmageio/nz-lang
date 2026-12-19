@@ -192,12 +192,12 @@ var x = d + 2.5;
 decimal d = 2.5;
 ~~~
 
-**Parsing and text.** `decimal.Parse(s)` reads the invariant form: white space around, one sign before or after the digits, `,` between the digits before the point, one `.`, and no exponent. A bad text throws `FormatException` and a value out of range `OverflowException`. `decimal.TryParse(s)` gives a `decimal?` that is `null` when `s` does not parse, and `decimal.TryParse(s, out decimal d)` gives whether it parsed and sets `d` (to zero when it did not). `ToString()` and an interpolation hole write the shortest text that keeps the scale, with `.` as the point.
+**Parsing and text.** `decimal.Parse(s)` reads the invariant form: white space around, one sign before or after the digits, `,` between the digits before the point, one `.`, and no exponent. A bad text throws `FormatException` and a value out of range `OverflowException`. `decimal.TryParse(s, out decimal d)` gives whether it parsed and sets `d` (to zero when it did not). `ToString()` and an interpolation hole write the shortest text that keeps the scale, with `.` as the point.
 
-```nz fragment output="1.50 1000.5 -5 True 39.80\n"
-decimal? none = decimal.TryParse("1e5");
+```nz fragment output="1.50 1000.5 -5 False 39.80\n"
+bool parsed = decimal.TryParse("1e5", out decimal none);
 if (decimal.TryParse("19.90", out decimal price)) {
-    Console.WriteLine($"{decimal.Parse("1.50")} {decimal.Parse("1,000.5")} {decimal.Parse(" 5- ")} {none == null} {price * 2}");
+    Console.WriteLine($"{decimal.Parse("1.50")} {decimal.Parse("1,000.5")} {decimal.Parse(" 5- ")} {parsed} {price * 2}");
 }
 ```
 

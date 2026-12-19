@@ -1538,7 +1538,7 @@ Console.WriteLine($"{Square(2)}");
 
 ## 5.19 `try`, `catch` and `finally`
 
-`try { ... } finally { ... }` works: the `finally` block runs on every way out of the `try` block (its end, `return`, `break`, `continue`, `?`). `throw new E(...)` raises an exception, an object of `Exception` or a class derived from it; `catch (E e)` takes one of class `E`, `catch (E e) when (cond)` only when `cond` holds, and the `finally` block runs after a `catch` block too. Besides `throw`, a `catch` takes integer overflow and division by zero, a failed checked conversion, `int.Parse` of text that is no number, an index outside an array or a list, `.Value` and `x!` of `null`, and a `switch` expression with no matching arm. A failed `Assert`, `Abort` and the failures of the other library members still stop the program, and `nzc build` refuses a `catch` that such a failure could reach; an exception nothing catches stops the program too. See [Error Handling](Error-Handling.md#8-exceptions). The no-throw way stays available: `Try`-prefixed members and `Result` with `?`.
+`try { ... } finally { ... }` works: the `finally` block runs on every way out of the `try` block (its end, `return`, `break`, `continue`, `?`). `throw new E(...)` raises an exception, an object of `Exception` or a class derived from it; `catch (E e)` takes one of class `E`, `catch (E e) when (cond)` only when `cond` holds, and the `finally` block runs after a `catch` block too. Besides `throw`, a `catch` takes integer overflow and division by zero, a failed checked conversion, an index outside an array, a list or a string, `.Value` and `x!` of `null`, a `switch` expression with no matching arm, and the failure of every standard library member (`int.Parse` of text that is no number, `Substring`, a missing `Dictionary` key, `Pop` of an empty `Stack`, a file that is not there). A failed `Assert`, `Abort`, a negative integer made an `Index` by a declaration, an assignment or a `foreach`, and `a?[i]` outside the array still stop the program, and `nzc build` refuses a `catch` that such a failure could reach; an exception nothing catches stops the program too. See [Error Handling](Error-Handling.md#8-exceptions). The no-throw way stays available: `Try`-prefixed members and `Result` with `?`.
 
 ```nz output="caught: division by zero\ndone\n"
 package main;
@@ -1566,7 +1566,7 @@ try {
 }
 ```
 
-- `throw`, `catch` and `finally` work; a failed `Assert`, `Abort` and the failures of most library members still stop the program.
+- `throw`, `catch` and `finally` work; a failed `Assert` and `Abort` still stop the program.
 
 ## 5.22 Deconstruction statement
 

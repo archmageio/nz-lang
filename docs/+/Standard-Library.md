@@ -25,9 +25,26 @@ A type is visible after it is imported (`import std.io.File;`, or a whole packag
 
 ## When something fails
 
-A failure that a program can expect is an exception that `catch` takes: the members of `File`, `Directory` and `Path.GetFullPath` throw `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException` or `NotSupportedException`; `Process` throws them and `InvalidOperationException`; `int.Parse` and the other `Parse` members throw `FormatException` and `OverflowException`; `DateTime` throws `ArgumentOutOfRangeException` and `FormatException`; `new Regex` throws `RegexParseException`; `ArgumentParser.Parse` and the typed reads of its values throw `CommandLineException` (both are an `ArgumentException`). [Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows them.
+A failure that a program can expect is an exception that `catch` takes. Every member of the standard library that can fail throws one:
 
-When nothing catches it, or for the other members, a failure stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
+| Members | Exceptions |
+|---|---|
+| `File`, `Directory`, `Path.GetFullPath` | `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException`, `NotSupportedException` |
+| `Process` | the same, and `InvalidOperationException` |
+| `int.Parse` and the other `Parse` members | `FormatException`, `OverflowException` |
+| `Substring`, `IndexOf`, `PadLeft`, `PadRight`, `s[i]`, `s[a..b]`, `^n` | `ArgumentOutOfRangeException`; `s[i]` past the end: `IndexOutOfRangeException` |
+| `Contains`, `StartsWith`, `EndsWith`, `Equals`, `string.Compare` with a `StringComparison`, `Replace`, `Split` | `ArgumentException`, `NotSupportedException` |
+| `List<T>.RemoveAt` and `Insert`; a negative capacity given to `new List<T>`, `new Stack<T>`, `new Queue<T>` or `new StringBuilder` | `ArgumentOutOfRangeException` |
+| `Stack<T>.Pop` and `Peek`, `Queue<T>.Dequeue` and `Peek` of an empty one | `InvalidOperationException` |
+| `d[key]` of a key a `Dictionary` does not hold; `d.Add(key, value)` of a key it holds | `KeyNotFoundException`; `ArgumentException` |
+| `Math.Abs`, `Math.Clamp`, `Math.Sign`, `Math.Round` | `OverflowException`, `ArgumentException`, `ArithmeticException`, `ArgumentOutOfRangeException` |
+| `Encoding.UTF8.GetString`, `BitConverter` | `ArgumentOutOfRangeException`, `ArgumentException` |
+| `new T[n]` with a negative `n` | `OverflowException` |
+| `DateTime` | `ArgumentOutOfRangeException`, `FormatException` |
+| `new Regex` | `RegexParseException` |
+| `ArgumentParser.Parse` and the typed reads of its values | `CommandLineException` (both are an `ArgumentException`) |
+
+[Chapter 22](../22-file-system-and-os-interaction.md#failures-are-exceptions) shows the file members. When nothing catches it, a failure stops the program: it writes `nz: <ExceptionType>: <the exception's standard message>` to standard error and exits with status 1, as `Abort` does (no drops, no `defer`). For example:
 
 ```
 nz: FileNotFoundException: Could not find file '/home/me/data.txt'.
@@ -35,17 +52,64 @@ nz: KeyNotFoundException: The given key 'x' was not present in the dictionary.
 nz: ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
 ```
 
-(the last from `list.RemoveAt(9)`). Some failures have NZ's own text:
+(the last from `list.RemoveAt(9)`). A `catch` takes the same exception with the same message:
+
+```nz output="Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')\nThe given key 'x' was not present in the dictionary.\nStack empty.\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.collections.Dictionary;
+import std.collections.Stack;
+
+void Main(string[] args) {
+    mut var list = new List<int>();
+    try {
+        list.RemoveAt(9);
+    } catch (ArgumentOutOfRangeException e) {
+        Console.WriteLine(e.Message);
+    }
+    var d = new Dictionary<string, int>();
+    try {
+        Console.WriteLine(d["x"]);
+    } catch (KeyNotFoundException e) {
+        Console.WriteLine(e.Message);
+    }
+    mut var stack = new Stack<string>();
+    try {
+        Console.WriteLine(stack.Pop());
+    } catch (InvalidOperationException e) {
+        Console.WriteLine(e.Message);
+    }
+}
+```
+
+Some failures have NZ's own text:
 
 - the indexer of an array or a list (`xs[9]`, `list[9]`): `nz: index out of range`;
 - a string position inside a multi-byte character: `nz: ArgumentOutOfRangeException: Index is inside a UTF-8 sequence. (Parameter 'startIndex')` (or the member's own parameter);
-- the indexer of a string (`s[9]`) stops with `IndexOutOfRangeException` and its standard text: `nz: IndexOutOfRangeException: Index was outside the bounds of the array.`;
+- the indexer of a string (`s[9]`) throws `IndexOutOfRangeException` with its standard text: `nz: IndexOutOfRangeException: Index was outside the bounds of the array.`;
 - a culture `StringComparison` value (`CurrentCulture`, `InvariantCulture`, ...), which NZ does not support;
 - `File.ReadAllText`/`ReadAllLines` of a file with a UTF-16 or UTF-32 byte order mark: `nz: NotSupportedException: The file '...' starts with a UTF-16 or UTF-32 byte order mark; File.ReadAllText reads UTF-8 only.`
 
-Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s)`. The members that read a file also have a form with an `out` parameter that returns `false` instead of throwing: `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)` and `Process.TryStart()` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
+Messages name full paths: a relative path in the program shows as the full path from the working directory, so a documented example that prints such a message uses an absolute path. A program avoids the stop by catching the exception, or by checking first: `File.Exists(path)`, `d.ContainsKey(k)`, `int.TryParse(s, out int n)`. The members that read a value also have a form with an `out` parameter that returns `false` instead of throwing: `int.TryParse(s, out int n)` and the same for every number type, `File.TryReadAllText(path, out string text)`, and the same for `TryReadAllLines`, `TryReadAllBytes` and `Directory.TryGetFiles`; `DateTime.TryParse(s, out DateTime d)`, `Regex.TryCreate(pattern, options, out Regex? regex)`, `ArgumentParser.TryParse(in args, out ParsedArguments? parsed, out string error)` and `Process.TryStart()` work the same way. No member of the standard library returns a `Result`: `Result`, `Ok` and `Err` are a library type for a program's own functions (section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors) of the guide).
 
-The `TryX` members return the value as an optional: `int? n = int.TryParse(s);`, `int? v = d.TryGetValue(k);`. The compiler makes you check the optional before you use it.
+`d.TryGetValue(k)` returns the value as an optional: `int? v = d.TryGetValue(k);`. The compiler makes you check the optional before you use it.
+
+```nz output="42\n0\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    if (int.TryParse("42", out int n)) {
+        Console.WriteLine(n);
+    }
+    if (!int.TryParse("forty-two", out int m)) {
+        Console.WriteLine(m);
+    }
+}
+```
 
 ## Who owns a result
 
@@ -133,7 +197,7 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `Encoding.UTF8` | only the receiver of its members | UTF-8 is the only encoding |
 | `Directory.CreateDirectory` | returns nothing | no `DirectoryInfo` yet |
 | `File.ReadAllText` and the other I/O members | they throw exceptions that `catch` takes; the reading members also have an `out` form | see "When something fails" |
-| `TryParse`, `TryGetValue` | `int? TryParse(s)`, `TValue? TryGetValue(k)`; `decimal.TryParse` and `DateTime.TryParse` also take an `out` | the optional form came first |
+| `TryParse`, `TryGetValue` | `bool TryParse(s, out T value)` for every number type and `DateTime`; `TValue? TryGetValue(k)` | a dictionary's optional form came first |
 | `DateTime.UtcNow()`, `TimeSpan.Zero()` and the other fixed values | static methods | static properties are not in the language yet |
 | `DateTime` | always UTC, to the nanosecond; a text may carry a fixed offset | there is no time zone database yet |
 | `BitConverter.ToChar`, `GetBytes(char)` | not offered: `GetBytes('a')` is an error (write `GetBytes((ushort)c)` for two bytes) | an NZ `char` is a Unicode scalar value, not a 16-bit unit |
