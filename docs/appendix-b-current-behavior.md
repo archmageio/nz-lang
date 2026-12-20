@@ -38,7 +38,7 @@ void Main(string[] args) {
 }
 ```
 
-**A list element cannot be passed by `ref`**: a `List<T>` element is read and written through the list's indexer, so it is not a variable. An array element is a variable and can be passed by `ref`. To let a function change a list element, copy it into a variable, pass the variable and store it back. The NZ code below swaps an array element with a list element that way:
+**A list element can be passed by `ref`**: the borrow holds the whole list for writing while it is used, as a borrow of an array element holds the array, so the list cannot grow under it and no other borrow can write it. The NZ code below swaps an array element with a list element:
 
 ```nz output="3 2 1\n"
 package main;
@@ -58,26 +58,29 @@ void Main(string[] args) {
     xs[1] = 2;
     mut List<int> ys = new List<int>();
     ys.Add(3);
-    mut int y = ys[0];
-    Swap(ref xs[0], ref y);
-    ys[0] = y;
+    Swap(ref xs[0], ref ys[0]);
     Console.WriteLine($"{xs[0]} {xs[1]} {ys[0]}");
 }
 ```
 
-```nz error="is an element of a list, read through its indexer, not a variable"
+Two elements of one list are two borrows of the list, so they cannot both be passed by `ref` to one call; copy one of them into a variable:
+
+```nz error="for writing twice at a time"
 package main;
 
 import std.collections.List;
 
-void Bump(ref int x) {
-    x++;
+void Swap(ref int a, ref int b) {
+    int t = a;
+    a = b;
+    b = t;
 }
 
 void Main(string[] args) {
-    List<int> ys = new List<int>();
+    mut List<int> ys = new List<int>();
     ys.Add(3);
-    Bump(ref ys[0]);
+    ys.Add(4);
+    Swap(ref ys[0], ref ys[1]);
 }
 ```
 
