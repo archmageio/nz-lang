@@ -418,6 +418,32 @@ Outline:
 
 A class may derive from one base class, written first after the colon, before any interfaces (`class Dog : Animal, IPet`). The derived class has every field and method of its base except the private ones and the constructors. A member marked `virtual` or `abstract` may be replaced in a derived class with `override`; a call then runs the method of the object's real class, whatever the type of the variable holding it. `abstract` members have no body and live in `abstract` classes, which cannot be created with `new`; a class that is not abstract must override every abstract member it inherits. `sealed` on a class stops further derivation, and `sealed override` stops further overriding. `base.M()` calls the base class's method directly, and `base.X` reads its field. A member declared again without `override` hides the inherited one (write `new` to say so; without it the compiler warns); a hidden member is chosen by the static type. A `protected` member is visible in its class and in derived classes.
 
+A class that lists an interface maps each member of the interface to one of its members, declared or inherited, and a call through the interface runs that member. A derived class inherits the mapping. A member it hides with `new` hides the base's member from calls on the derived class only: a call through the interface still runs the member of the class that lists the interface (when that member is virtual, its override in the object's class). To map the interface to its own members, the derived class lists the interface again. A member that implements nothing may have another signature, or be `mut` where the interface member is not; once the class lists the interface again, its member must match the interface member and cannot be `mut` when that one is not. The same holds for a default member of the interface that the base takes: a derived class that declares a member of that name and does not list the interface again leaves the default body in place.
+
+```nz output="A Lists A Hides\n"
+package main;
+
+import std.io.Console;
+
+interface IShape { string Name(); }
+
+class A : IShape { public string Name() => "A"; }
+
+class Hides : A { public new string Name() => "Hides"; }
+
+class Lists : A, IShape { public new string Name() => "Lists"; }
+
+string Call(in IShape s) => s.Name();
+
+void Main(string[] args) {
+    IShape h = new Hides();
+    IShape l = new Lists();
+    A a = new Hides();
+    Hides own = new Hides();
+    Console.WriteLine($"{Call(in h)} {Call(in l)} {a.Name()} {own.Name()}");
+}
+```
+
 A derived class converts to each of its ancestors: `Animal a = new Dog();` moves the object into `a`, an `in Animal` parameter borrows a `Dog`, and a `ref Animal` parameter takes only an `Animal` variable. An object is always dropped as its real class: dropping `a` above frees the `Dog` and everything it owns. Along a chain, each class that implements `IDisposable` runs the `Dispose` that implements it, the most derived first: the one it declares, or the one it inherits when it lists `IDisposable` without declaring its own (a `Dispose` that two levels share runs once). The values those `Dispose` methods release wait in one queue for the whole object. The object's fields are dropped first, the base class's first, and the object is freed; then the queued values are dropped in the order they were released, whichever level released them.
 
 Constructors run in this order: the derived class's field initializers, then the arguments of `: base(...)`, then the base class's field initializers and constructor body, then the derived constructor body. A constructor without `: base(...)` calls the base's parameterless constructor. After a primary constructor, the base arguments go in the base list: `class Puppy(string name) : Animal(name)`.
@@ -505,7 +531,41 @@ void Main(string[] args) {
 }
 ~~~
 
-`x is T` and `x is T v` test the real class of an object (`T` a class related to the type of `x`, or a class that implements the interface of an interface value); `v` borrows the object. `x is not T` is the negation, and `x is not T v` binds `v` where the test fails: after `if (x is not Dog d) return;` the variable `d` is in scope and assigned for the rest of the block, as it is in the other branch of the `if` and in the right operand of `||` (it is not after an `if` whose branch can complete, nor after `&&`, and a loop condition's variable ends with the loop). Inside a generic function the test is judged at each call, with the call's type arguments: `IsDog(5)` for `bool IsDog<U>(in U u) { return u is Dog; }` is an error at the call (an `int` can never be a `Dog`), and a union value tested through a type parameter is not supported yet. A `switch` or a combined pattern (`or`, `and`, a property pattern) over classes is refused with a message that says to write the tests with `is` instead. Not supported yet: `as`, casts between classes (`(Dog)a`), `is` with an interface as the target, virtual properties and indexers, generic virtual methods, `private protected`, and hiding a member that implements an interface for the base class, also when the base takes the member from an interface's default body (list the interface again in the derived class instead). Also not supported yet: an explicit upcast `(Animal)d`, `foreach (Animal a in dogs)` over a list of a derived class, `Dog? ?? Animal`, a tuple converted element by element to a tuple of base classes, static members of a base class reached from a derived class (by bare name or as `Derived.Member`, `protected static` included), a type nested in a base class used by its bare name from a derived class (write `Base.Inner`), `abstract override`, covariant return types, `base.M()` inside a local function, `is not T` and `is T or U` and `is not T and ...` on classes, overriding `ToString`, and a class chain of more than 2000 levels (code generation refuses it: the C compiler runs out of stack on the nested base structs somewhere past 4000). A base class that uses itself with ever larger type arguments (`class A<T> : B<A<A<T>>>`) is stopped by code generation, not by the check, and an `Arc<B>` that could hold an object of a generic derived class with a `Shared<_>` or `WeakReference<_>` inside (`D<Shared<B>>`) is refused by code generation too.
+`x is T` and `x is T v` test the real class of an object (`T` a class related to the type of `x`, or a class that implements the interface of an interface value); `v` borrows the object. `x is not T` is the negation, and `x is not T v` binds `v` where the test fails: after `if (x is not Dog d) return;` the variable `d` is in scope and assigned for the rest of the block, as it is in the other branch of the `if` and in the right operand of `||` (it is not after an `if` whose branch can complete, nor after `&&`, and a loop condition's variable ends with the loop). Inside a generic function the test is judged at each call, with the call's type arguments: `IsDog(5)` for `bool IsDog<U>(in U u) { return u is Dog; }` is an error at the call (an `int` can never be a `Dog`), and a union value tested through a type parameter is not supported yet. A type pattern on a class works wherever a pattern stands: in a `switch` arm (`Dog d =>`, `case Cat:`), under `or`, `and` and `not` (`a is Dog or Cat`, `a is not Dog and not Cat`), and as the type of a property pattern (`Dog { Age: > 2 } d`); a variable of it borrows the object, as `x is T v` does. The classes a program declares can grow, so a `switch` expression over classes needs `_` (or an arm of the tested type itself) to cover every object, and an arm for a class derived from the class of an earlier arm is an error, since the earlier arm takes its objects. Not supported yet: `as`, casts between classes (`(Dog)a`), `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. Also not supported yet: an explicit upcast `(Animal)d`, `foreach (Animal a in dogs)` over a list of a derived class, `Dog? ?? Animal`, a tuple converted element by element to a tuple of base classes, static members of a base class reached from a derived class (by bare name or as `Derived.Member`, `protected static` included), `abstract override`, covariant return types, `base.M()` inside a local function, overriding `ToString`, and a class chain of more than 2000 levels (code generation refuses it: the C compiler runs out of stack on the nested base structs somewhere past 4000). A base class that uses itself with ever larger type arguments (`class A<T> : B<A<A<T>>>`) is stopped by code generation, not by the check, and an `Arc<B>` that could hold an object of a generic derived class with a `Shared<_>` or `WeakReference<_>` inside (`D<Shared<B>>`) is refused by code generation too.
+
+```nz output="old dog rex\ncat or fish\nanimal\nTrue\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Animal { public string Name = ""; public int Age; }
+
+class Dog : Animal { }
+
+class Cat : Animal { }
+
+class Fish : Animal { }
+
+class Bird : Animal { }
+
+string Describe(in Animal a) => a switch {
+    Dog { Age: > 2 } d => $"old dog {d.Name}",
+    Dog => "young dog",
+    Cat or Fish => "cat or fish",
+    _ => "animal",
+};
+
+void Main(string[] args) {
+    mut List<Animal> all = new List<Animal>();
+    all.Add(new Dog { Name = "rex", Age = 3 });
+    all.Add(new Fish());
+    all.Add(new Bird());
+    foreach (var a in all) Console.WriteLine(Describe(in a));
+    Animal b = new Bird();
+    Console.WriteLine(b is not Dog and not Cat);
+}
+```
 
 ## 5.10 Abstract
 
@@ -885,6 +945,30 @@ void Main(string[] args) {
     var p = new Shape().Origin();
     Shape.Point q = p;
     Console.WriteLine($"{q.X} {q.Y}");
+}
+```
+
+A nested type is a member of its class, so a derived class inherits it: inside the derived class its bare name is enough, and from outside `Derived.Inner` names the same type as `Base.Inner`. A name is looked up in the class's own nested types first, then in those of its bases, nearest first, then in the types around the class. A private nested type of a base is not inherited, and a type nested in a generic base is not supported yet through a derived class (write `Base<int>.Inner`).
+
+```nz output="7 1\n"
+package main;
+
+import std.io.Console;
+
+class Shape {
+    public enum Kind { Round, Square }
+    public class Tag { public int Id = 7; }
+}
+
+class Circle : Shape {
+    public Kind KindOf() => Kind.Square;
+    public Tag Label = new Tag();
+}
+
+void Main(string[] args) {
+    var c = new Circle();
+    Circle.Tag t = new Circle.Tag();
+    Console.WriteLine($"{t.Id} {(int)c.KindOf()}");
 }
 ```
 
