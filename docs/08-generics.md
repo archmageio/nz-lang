@@ -79,7 +79,7 @@ package main;
 import std.io.Console;
 
 interface IShape {
-    readonly int Area();
+    int Area();
 }
 
 class Square : IShape {

@@ -775,7 +775,7 @@ void Main(string[] args) {
 }
 ```
 
-A method of an interface, and a default member a type takes from one, changes its object unless it is `readonly`. A change made through a `Shared<T>` or `Arc<T>` handle is checked when the program runs, by the handle's lend.
+A method of an interface, and a default member a type takes from one, changes its object when it is written `mut`. A change made through a `Shared<T>` or `Arc<T>` handle is checked when the program runs, by the handle's lend.
 
 It is read-only, as an `in` parameter: `t.Kind = 1`, `t.Kind++`, a method that changes `t`, `ref` of `t` or of its parts, and assigning `t` are refused (change the element through the collection after the last use of `t`). The same holds for a variable that reads the element through `t`: a pattern variable (`t is Token x`, a `switch` case), or the variable of a `foreach` over a part of `t`. It cannot be moved either (`return t`, `other = t`, `l.Add(t)`, a by-value argument); pass it with `in`. Returning an element (`Token Cur(in List<Token> l, int i) { return l[i]; }`) stays refused: use the alias inside the function, or return a copy of the values you need.
 
@@ -2025,14 +2025,14 @@ void Main(string[] args) {
 
 An interface value owns its object, exactly as a class variable does: converting a class value to an interface moves it (a fresh object is simply owned by the interface value), assigning or passing an interface value without a modifier moves it, and dropping it drops the object through the object's own drop code, whatever its class. Converting to an inherited interface moves too. An `in` argument converted to an interface borrows: the callee sees the object and the caller keeps it.
 
-A call through an interface cannot see which method runs, so the receiver rule reads the interface's marker: a `readonly` member borrows the receiver for reading, any other member borrows it for writing (so, as for a class method that changes the object, it cannot be called through an `in` parameter). A class implementing a `readonly` member must not change the object in it, and a `readonly` default member calls only `readonly` members. A call on a value of a type parameter follows the marker of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule.
+A call through an interface cannot see which method runs, so the signature of the member decides what the call borrows, as for any method: a member written `mut` borrows the receiver for writing (so it cannot be called through an `in` parameter), and any other member borrows it for reading (`in this`). A method that implements a member without `mut` cannot be `mut` (NZ2881) and must not change the object in it (NZ2380), and a default member without `mut` calls no `mut` member of its object (NZ2381). An implementation without `mut` of a `mut` member is fine. A call on a value of a type parameter follows the signature of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule. `readonly` on a member is accepted and means the same as writing nothing.
 
 ~~~nz error="`Bump` on `c`, which it changes"
 package main;
 
 interface ICounter {
-    readonly int Peek();
-    void Bump();
+    int Peek();
+    mut void Bump();
 }
 
 void Show(in ICounter c) {
@@ -2046,7 +2046,7 @@ void Main(string[] args) { }
 
 A derived object converted to one of its base classes is the same object: `Animal a = dog;` moves it, an `in Animal` argument borrows it, and a `ref Animal` parameter takes only an `Animal` variable (the callee could store another kind of animal in it). A `List<Dog>` does not convert to a `List<Animal>`. Whatever the type of the variable, list or field holding it, an object is dropped as its real class: everything a `Dog` owns is freed when an `Animal` variable holding it ends. The drop of an object runs the `Dispose` that each class of its chain declares, the most derived first, then frees the object and drops its fields, the base class's fields first, each class's in declaration order.
 
-A call of a `virtual`, `abstract` or `override` member may run any override, so the receiver rule reads the member's marker, as for interfaces: a `readonly virtual` (or `readonly abstract`) member borrows the receiver for reading, any other one borrows it for writing. An override of a `readonly` member is `readonly` too and must not change the object. A `sealed` member, a member of a class with no derived class, and `base.M()` run one known body, so their own inference decides. An inherited method keeps the inference of its body in the class that declares it.
+A call of a `virtual`, `abstract` or `override` member may run any override, so the signature of the member decides, as for interfaces: a member written `mut` borrows the receiver for writing, any other one borrows it for reading. An override cannot be `mut` when the member it overrides is not (NZ2880), and an override without `mut` must not change the object (NZ2580), also through an object the object holds; an override without `mut` of a `mut` member is fine. A `sealed` member, a member of a class with no derived class, and `base.M()` run one known body, so their own inference decides. An inherited method keeps the inference of its body in the class that declares it.
 
 A base class's constructor runs before the derived constructor assigns its fields. A constructor of a class with derived classes may therefore not call, on `this`, a member that could reach an override (directly, or through other methods it calls), and may not use `this` as a value. Calls of members that reach no override, and reads and writes of its own fields, are fine.
 
@@ -2055,8 +2055,8 @@ package main;
 
 class Counter {
     int N;
-    readonly virtual int Peek() { return N; }
-    virtual void Bump() { }
+    virtual int Peek() { return N; }
+    mut virtual void Bump() { }
 }
 
 class Loud : Counter {
