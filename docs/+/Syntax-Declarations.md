@@ -427,7 +427,7 @@ Extension methods are declared as top-level functions, not inside a static class
 
 ### 3.11 Nested types
 
-A `class`, `struct`, `record`, `enum` or `union` may be declared inside a class, struct, record or union. From outside it is written `Outer.Inner`. A nested type is private to its enclosing type unless it is `public`.
+A `class`, `struct`, `record`, `enum` or `union` may be declared inside a class, struct, record or union. From outside it is written `Outer.Inner`. A nested type is private to its enclosing type unless it is `public`. A derived class inherits the nested types of its base that are not private: inside it they have their bare names, and `Derived.Inner` names `Base.Inner`.
 
 ```nz output="1 2 Low\n"
 package main;
