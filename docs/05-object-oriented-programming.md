@@ -801,7 +801,7 @@ void Main(string[] args) {
 
 These rules also refuse some safe code. The fix is the same each time: compute the value in a statement of its own first.
 
-```nz error="before the value is stored"
+```nz error="may replace static `head` while a borrow of it is still used"
 package main;
 
 class Node {

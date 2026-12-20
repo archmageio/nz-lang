@@ -1085,7 +1085,7 @@ package main;
 import std.io.Console;
 
 interface IShape {
-    readonly int Area();
+    int Area();
 }
 
 class Square : IShape {
@@ -1111,7 +1111,7 @@ package main;
 import std.io.Console;
 
 interface IShape {
-    readonly string Name() => "shape";
+    string Name() => "shape";
 }
 
 class Dot : IShape { }
@@ -1128,9 +1128,9 @@ Two different defaults inherited for one member must be resolved by declaring th
 
 `interface IB : IA { ... }`. A type that implements `IB` also implements `IA`. Redeclaring an inherited member in the derived interface is refused.
 
-### 8.5 `readonly` interface members (NZ only)
+### 8.5 `mut` interface members (NZ only)
 
-`readonly int Size();` in an interface: only `readonly` members can be called through an `in` interface value, and an implementation must not change the object. NZ needs the marker to know which calls a read-only borrow allows.
+`mut void Grow();` in an interface borrows the object for writing at each call; a member without `mut` (`int Size();`) borrows it only for reading, and only such members can be called through an `in` interface value. A method that implements a member without `mut` cannot be `mut` and must not change the object; one without `mut` may implement a `mut` member. `readonly` on a member is accepted and means the same as writing nothing. The signature is what lets the compiler check borrows through an interface without knowing which method runs.
 
 ---
 
@@ -1721,7 +1721,7 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | Default interface members | [8.3](#83-default-interface-members) |
 | Interface inheritance | [8.4](#84-interface-inheritance) |
 | Class inheritance, `virtual`, `override`, `abstract`, `sealed`, `base` | [9](#9-inheritance) |
-| `readonly` interface members | [8.5](#85-readonly-interface-members-nz-only) |
+| `mut` interface members | [8.5](#85-mut-interface-members-nz-only) |
 | Local functions | [10.1](#101-local-functions) |
 | Attribute syntax | [11.1](#111-attribute-syntax) |
 | `[Test]` | [11.2](#112-test) |
