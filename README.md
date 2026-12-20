@@ -36,7 +36,7 @@ NZ has two tiers in one language. A program may mix them per type, and there is 
 - **Lifetimes are inferred.** When a name is needed it is written with `life` and `on`, never with a quote mark such as `'a`.
 - **Immutable by default.** A variable that changes is declared `mut`.
 - **Deterministic cleanup.** `IDisposable`, `using` and `defer` run at a fixed point tied to ownership, so cleanup cannot be forgotten.
-- **Explicit allocators.** Arenas and allocators can be chosen and passed explicitly, with a per-request arena as the main pattern for servers.
+- **Arenas.** An `Arena` owns the values moved into it and drops them all together at the end of its block; a value of an arena is a borrow of it, so it cannot outlive it. One arena per request is the main pattern for servers.
 - **No surprise nulls.** `null` is valid only for optional types (`T?`), and a `T?` must be checked before use.
 
 ARC is never the default: it is used only where it is written, so a hot path never pays for reference counting it did not ask for.

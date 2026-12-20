@@ -998,6 +998,13 @@
           "anchor": "1512-boxes-boxt",
           "status": "Available",
           "depth": 2
+        },
+        {
+          "number": "15.13",
+          "title": "Arenas (`Arena`)",
+          "anchor": "1513-arenas-arena",
+          "status": "Available",
+          "depth": 2
         }
       ]
     },

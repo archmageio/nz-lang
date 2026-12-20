@@ -141,6 +141,7 @@
   - [15.10 How NZ frees memory](15-memory-management.md#1510-how-nz-frees-memory)
   - [15.11 Tables and ids (`Table<T>`, `Id<T>`)](15-memory-management.md#1511-tables-and-ids-tablet-idt)
   - [15.12 Boxes (`Box<T>`)](15-memory-management.md#1512-boxes-boxt)
+  - [15.13 Arenas (`Arena`)](15-memory-management.md#1513-arenas-arena)
 - [16. Performance engineering](16-performance-engineering.md#16-performance-engineering)
 - [17. Monitoring and diagnostics](17-monitoring-and-diagnostics.md#17-monitoring-and-diagnostics)
 - [18. Build system and project architecture](18-build-system-and-project-architecture.md#18-build-system-and-project-architecture)
