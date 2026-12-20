@@ -1931,12 +1931,12 @@ void Main(string[] args) {
 
 **Lambdas**
 
-Lambdas are written `x => e`, `(int x, int y) => { ... }`, `int (int x) => e` (an explicit result type, `void` included), `static x => e`, and may be cast to a function type, `(Func<int, int>)(x => x + 1)`. A lambda that is kept (stored, returned, or passed to a function that keeps it) holds copies of what it captures and cannot change them; see [Lambdas borrow or copy what they capture](Ownership.md#lambdas-borrow-or-copy-what-they-capture):
+Lambdas are written `x => e`, `(int x, int y) => { ... }`, `int (int x) => e` (an explicit result type, `void` included), `static x => e`, `move x => e` (the closure owns what it captures), and may be cast to a function type, `(Func<int, int>)(x => x + 1)`. The function types are `Func<..., R>` and `Action<...>` (called through a shared borrow), `FuncMut<..., R>` and `ActionMut<...>` (may change what they capture), and `FuncOnce<..., R>` and `ActionOnce<...>` (called once). A lambda that is kept (stored, returned, or passed to a function that keeps it) must be written `move`; see [Closures borrow or own what they capture](Ownership.md#closures-borrow-or-own-what-they-capture):
 
-```nz fragment error="captured by a kept lambda"
-mut int total = 0;
-mut List<Action<int>> handlers = [];
-handlers.Add(x => total += x);
+```nz fragment error="this lambda borrows `step` and is kept"
+int step = 2;
+mut List<Func<int, int>> handlers = [];
+handlers.Add(x => x + step);
 ```
 
 **`await`**
