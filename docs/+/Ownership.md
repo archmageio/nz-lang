@@ -1101,6 +1101,30 @@ void Main(string[] args) {
 }
 ```
 
+A range of an array or a list needs the borrow word, so that nothing is copied unless the code says so: `a[1..3]` alone is an error that shows both forms, `in a[1..3]` for a view of the elements and `a[1..3].ToArray()` for a new array with copies of them. `ToArray()` copies any view the same way (`middle.ToArray()`); elements that own something cannot be copied so.
+
+```nz output="2 20\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    int[] a = [1, 2, 3, 4, 5];
+    mut int[] copy = a[1..3].ToArray();
+    copy[1] = 20;
+    Console.WriteLine($"{copy.Length} {copy[1]}");
+}
+```
+
+```nz error="`a[1..3]` needs a borrow word: write `in a[1..3]` for a view of the elements, with no copy, or `a[1..3].ToArray()` for a new array with copies of them"
+package main;
+
+void Main(string[] args) {
+    int[] a = [1, 2, 3, 4, 5];
+    var middle = a[1..3];
+}
+```
+
 As an argument, an array is lent to a `Span<T>` or `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter, without a borrow word: `Sum(a)`. Anywhere else the borrow is written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
 
 **A view is a borrow.** It follows every rule of [Borrowing](#borrowing-in-and-ref): while a `ReadOnlySpan<T>` of a list is in use the list cannot change, while a `Span<T>` of an array is in use nothing else reads or writes the array, and a view cannot outlive what it views.
@@ -1146,6 +1170,27 @@ void Main(string[] args) {
     Console.WriteLine(word == "hello");
     str rest = in text[6..];
     Console.WriteLine($"[{rest}]");
+}
+```
+
+A `str` also matches string literals and string constants in a `switch` and with `is`, comparing its bytes as `==` does, so a lookup of a word allocates nothing:
+
+```nz output="1 2 0\nTrue\n"
+package main;
+
+import std.io.Console;
+
+int Keyword(str w) => w switch {
+    "if" => 1,
+    "else" => 2,
+    _ => 0,
+};
+
+void Main(string[] args) {
+    string text = "if else x";
+    Console.WriteLine($"{Keyword(in text[..2])} {Keyword(in text[3..7])} {Keyword(in text[8..])}");
+    str last = in text[8..];
+    Console.WriteLine(last is "x");
 }
 ```
 
@@ -1298,6 +1343,38 @@ void Main(string[] args) {
     Two(ref x, in x);
 }
 ```
+
+A `ref` argument that has other arguments after it is only reserved until the call: the address is taken where it is written, and the borrow starts when the call runs. So a later argument may read the variable, and may change it or what lies inside it, also through a `ref` of its own or a method that changes it; the call then sees the new value, in the order the code is written. A method's receiver that the method changes is reserved the same way: `c.Set(c.Bump())`, and `WriteIndent(LineIndent(j))` inside a class whose `LineIndent` is `mut`, are fine.
+
+```nz output="4 8\n"
+package main;
+
+import std.io.Console;
+
+class Counter {
+    public int N;
+}
+
+int Next(ref Counter c) {
+    c.N += 1;
+    return c.N;
+}
+
+void Add(ref Counter c, int k) {
+    c.N += k;
+}
+
+void Main(string[] args) {
+    mut Counter c = new Counter();
+    c.N = 1;
+    Add(ref c, Next(ref c));
+    int first = c.N;
+    Add(ref c, c.N);
+    Console.WriteLine($"{first} {c.N}");
+}
+```
+
+A later argument may not replace what holds the reserved place (assign the object whose field is passed by `ref`, add to the list whose element is passed, assign a receiver or pass it by `ref`), move it, or keep a borrow of it that lives into the call: the reserved address could then point into freed memory or at a moved value. Two writing borrows of one place in one call (`Two(ref a, ref a)`) are still refused.
 
 The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
 
