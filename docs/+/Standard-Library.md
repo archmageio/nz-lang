@@ -13,7 +13,7 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.collections` | `List<T>`, `Dictionary<TKey,TValue>`, `KeyValuePair<TKey,TValue>`, `HashSet<T>`, `Stack<T>`, `Queue<T>` |
 | `std.text` | `StringBuilder`, `Encoding` |
 | `std.buffers.binary` | `BinaryPrimitives` |
-| `std.diag`, `std.memory` | `Diag`; `Shared<T>`, `Arc<T>`, `WeakReference<T>` |
+| `std.diag`, `std.memory` | `Diag`; `Shared<T>`, `Arc<T>`, `WeakReference<T>`, `Cell<T>`, `RefCell<T>`, `Mem` |
 | `std.diagnostics` | `Process` |
 | `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
 | `std.text.regularexpressions` | `Regex`, `RegexOptions`, `Match`, `Group`, `RegexParseException` |
