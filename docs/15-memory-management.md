@@ -11,7 +11,7 @@ NZ uses two memory tiers layered on top of one shared core, not global modes:
 | Tier | Form | Used for |
 |---|---|---|
 | 1. Ownership | ownership and borrowing | kernels, game loops, hot paths |
-| 2. ARC | `Arc<T>`, `Shared<T>`, `WeakReference<T>` | shared structures, graphs |
+| 2. ARC | `Arc<T>`, `Shared<T>`, `WeakReference<T>`, `Cell<T>`, `RefCell<T>` | shared structures, graphs |
 
 The explanation and the design reasons are in [Memory Model](+/Memory-Model.md).
 
@@ -75,9 +75,10 @@ The full rules are in [Ownership: Shared objects](+/Ownership.md#shared-objects)
 Tier 2 lives in `std.memory`:
 - `Shared<T>` shares an object on one thread;
 - `Arc<T>` shares a read-only object, with atomic counts;
-- `WeakReference<T>` reaches a `Shared<T>` object without keeping it alive.
+- `WeakReference<T>` reaches a `Shared<T>` object without keeping it alive;
+- `Cell<T>` and `RefCell<T>` let a value change through a read-only path (an `in` parameter, a getter, the object of a handle): `Cell<T>` copies plain data in and out, `RefCell<T>` lends its value with `Borrow()` and `BorrowMut()` and checks those borrows when the program runs.
 
-`new Shared<T>(v)` moves `v` in, and copying a handle shares the object and counts it. The object changes through any handle, whose members, indexer and `foreach` reach the payload. Borrows of its owned parts are checked when the program runs, and a change while one is lent stops the program. `w.TryGetTarget(out Shared<T>? s)` says whether the object is alive and puts a handle to it in `s`, and `Shared.StrongCount(s)` reads the count. Cycles of strong handles leak visibly (live count, `nzc test`); a `WeakReference<T>` back edge breaks them. The rules, with examples, are in [Ownership: Shared objects](+/Ownership.md#shared-objects), and `examples/graph.nz` is a whole program.
+`new Shared<T>(v)` moves `v` in, and copying a handle shares the object and counts it. The object changes through any handle, whose members, indexer and `foreach` reach the payload. Borrows of its owned parts are checked when the program runs, and a change while one is lent stops the program. `w.TryGetTarget(out Shared<T>? s)` says whether the object is alive and puts a handle to it in `s`, and `Shared.StrongCount(s)` reads the count. A `mut` method or a setter called through a handle needs no `mut` on the variable that holds it. Cycles of strong handles leak visibly (live count, `nzc test`); a `WeakReference<T>` back edge breaks them. See [Ownership: Changing a value through a read-only path](+/Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt). The rules, with examples, are in [Ownership: Shared objects](+/Ownership.md#shared-objects), and `examples/graph.nz` is a whole program.
 
 ## 15.6 Unsafe memory
 
