@@ -161,12 +161,12 @@ var n = s != null ? s.Length : 0;
 The same tests narrow a field of a local variable, of a parameter or of `this`, and a field reached from one of them through other fields: `this.Head`, `Head` written without `this.`, `h.Head`, `h.Head.Next`. The field stays narrowed until something in between may write it:
 
 - an assignment to the field or to what holds it (`h.Head = ...`, `h = ...`);
-- a call of a `mut` method on what holds it, or of a virtual method that is not `readonly` (an override may be `mut`); such a call ends what is below its receiver, so `h.Head.Cut()` keeps `h.Head` and ends `h.Head.Next`;
+- a call of a `mut` method (or `Dispose()`) on what holds it; such a call ends what is below its receiver, so `h.Head.Cut()` keeps `h.Head` and ends `h.Head.Next`;
 - `ref` or `out` of the field or of what holds it, and a `ref` borrow of them;
 - a call that may run a lambda or a local function that writes it;
 - any assignment or call inside `unsafe`.
 
-A method without `mut` only reads its object, and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share. An assignment or a `??=` does not narrow a field.
+A method without `mut` only reads its object, also a virtual or interface method (no override or implementation of it may be `mut`), and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share. An assignment or a `??=` does not narrow a field.
 
 ```nz output="3\n5\n"
 package main;
