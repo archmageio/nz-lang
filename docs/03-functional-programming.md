@@ -37,7 +37,29 @@ void Main(string[] args) {
 
 A lambda, a function or a method named as a value, or `null` for an optional `Op?`, converts to a delegate. A delegate is a type of its own: a `Func<int, int, int>` value does not convert to `Op`, and neither does a value of another delegate with the same parameters. Write a lambda that calls it, `Op g = (a, b) => f(a, b);`.
 
-A delegate value is a function value, so it follows the rules of [Lambdas borrow or copy what they capture](+/Ownership.md#lambdas-borrow-or-copy-what-they-capture): a copy shares what the function captured, a lambda that is kept holds copies of what it captures and owns the objects it captures, and an owned argument is lent to the function.
+A delegate value is a function value, so it follows the rules of [Closures borrow or own what they capture](+/Ownership.md#closures-borrow-or-own-what-they-capture): a lambda borrows what it captures unless it is written `move`, a closure that is kept must be a `move` closure, which owns what it captures, and an owned argument is lent to the function.
+
+A `delegate` is called through a shared borrow, so a lambda given to it may only read what it captures. A `mut delegate` is called through a mutable borrow: a lambda given to it may change what it captures, and a variable that holds one is `mut`:
+
+```nz output="3\n"
+package main;
+
+import std.io.Console;
+
+mut delegate void Step();
+
+void Run(int n, mut Step s) {
+    for (int i = 0; i < n; i++) {
+        s();
+    }
+}
+
+void Main(string[] args) {
+    mut int count = 0;
+    Run(3, () => count++);
+    Console.WriteLine(count);
+}
+```
 
 A delegate may have type parameters. Each instance, such as `Map<int>` or `Map<string>`, is a function type of its own, and a generic function can take one:
 
@@ -116,7 +138,7 @@ A raise is a statement of its own, `OnSaved(version);`, or the whole body of a m
 
 A raise reads each argument once, before the first handler runs. An owned argument, such as a class object, is lent to every handler, and the caller keeps it.
 
-**Ownership.** An event is a list that its object owns, and a handler is a kept function value: it holds copies of what it captures, and owns the objects it captures. Such an object is dropped once, when its handler is removed with `-=` and no copy of the handler is left, or when the object that holds the event is dropped. Nothing is collected in the background.
+**Ownership.** An event is a list that its object owns, and a handler is a kept function value: a handler that captures something is a `move` lambda, which holds copies of what it captures and owns the objects it captures. Such an object is dropped once, when its handler is removed with `-=` and no copy of the handler is left, or when the object that holds the event is dropped. Nothing is collected in the background.
 
 ```nz output="tick timer\nremoved\ndrop timer\n"
 package main;
@@ -137,7 +159,7 @@ class Clock {
 void Main(string[] args) {
     mut Clock clock = new Clock();
     Timer timer = new Timer("timer");
-    Action handler = () => Console.WriteLine("tick " + timer.Name);
+    Action handler = move () => Console.WriteLine("tick " + timer.Name);
     clock.OnTick += handler;
     clock.Tick();
     clock.OnTick -= handler;
@@ -145,7 +167,7 @@ void Main(string[] args) {
 }
 ```
 
-A handler cannot change what it captures (it would change its own copy), and it cannot borrow the object that raises it. To let a handler reach shared state, capture a `Shared<T>`. A handler that throws ends the raise: the exception leaves the raising statement, and the handlers after it are not called.
+A raise calls each handler through a shared borrow, so the type of an event is a `delegate` or a `Func` or `Action` type, not a `mut delegate`, and a handler cannot change what it captures; it cannot borrow the object that raises it either. To let a handler reach shared state, capture a `Shared<T>`. A handler that throws ends the raise: the exception leaves the raising statement, and the handlers after it are not called.
 
 **Static events.** A `static event` belongs to its class, not to an object: one list of handlers for the whole program, empty when the program starts and dropped when it ends. It is a mutable static, so adding a handler, removing one and raising the event happen inside `unsafe`, as every use of a mutable static does. A raise of a static event reads the handlers one at a time, so a handler that adds or removes handlers does not stop the program; the raise goes on over the list as it is then: a handler added during the raise runs in it, and a handler that removes itself makes the next one be skipped. A static event is raised through its class (`Changed(...)` or `Settings.Changed(...)`), never through an object.
 
@@ -685,6 +707,6 @@ void Main(string[] args) {
 }
 ```
 
-- **Not supported yet.** A generic local function (`int f<T>(T x) { ... }`) is reported as "not supported yet". A local function that captures variables and is kept as a value (stored or returned) is refused too; see [Lambdas borrow or copy what they capture](+/Ownership.md#lambdas-borrow-or-copy-what-they-capture). The type parameters of the enclosing function or class can be used inside a local function.
+- **Not supported yet.** A generic local function (`int f<T>(T x) { ... }`) is reported as "not supported yet". A local function that captures variables and is kept as a value (stored or returned) is refused too (write a `move` lambda instead); see [Closures borrow or own what they capture](+/Ownership.md#closures-borrow-or-own-what-they-capture). The type parameters of the enclosing function or class can be used inside a local function.
 
 Previous: [2. Programming paradigms](02-programming-paradigms.md#2-programming-paradigms) · [Contents](README.md) · Next: [4. Struct](04-struct.md#4-struct)
