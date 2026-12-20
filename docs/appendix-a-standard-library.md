@@ -326,6 +326,21 @@ import std.memory.WeakReference;
 |---|---|---|
 | `TryGetTarget` | `bool TryGetTarget(out Shared<T>?)` | Whether the object is alive, with a strong handle to it in `target` while it is, otherwise `null`. |
 
+#### `Arena`
+
+Owns the values moved into it and drops them all together when it is dropped.
+
+```nz-api
+import std.memory.Arena;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new Arena()`<br>`new Arena(long limit)` | An empty arena, which takes no memory until a value is moved in; with a limit, the most bytes it may take from the system (`ArgumentOutOfRangeException` when negative). |
+| `Alloc` | `ref T Alloc(T)` | Moves the value into the arena and gives a borrow of it for writing, usable while the arena is; the arena drops it when it is dropped. `OutOfMemoryException` when the limit leaves no room. |
+| `Used` | `long Used { get; }` | The bytes the values in the arena take, with their alignment and the records of their drops. |
+| `Reserved` | `long Reserved { get; }` | The bytes the arena has taken from the system. |
+
 ### Package `std.interop`
 
 #### `NativeMemory`

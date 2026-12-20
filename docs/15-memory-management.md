@@ -505,4 +505,136 @@ A struct that holds itself (`struct Tree { Tree? Left; }`) is refused when the p
 
 **Large structs.** A struct or union is copied whole each time it moves. When one of 1024 bytes or more is held by value in a local, a parameter taken by value or a return value, the compiler warns and suggests a `class` or a `Box<T>`; an `in` parameter lends it without a copy and draws no warning. A value of more than 1 MiB held by value is refused.
 
+## 15.13 Arenas (`Arena`)
+
+An **arena** owns many values and drops them all together when it ends, instead of one at a time. It suits work whose values all live for the same stretch: the data of one request, one frame, one file being read. `Arena` is in `std.memory`.
+
+- **Made empty.** `new Arena()` makes an arena that holds nothing and has taken no memory yet. `using (var arena = new Arena()) { ... }` drops it at the end of the block, by any way out of it.
+- **`Alloc` moves a value in.** `arena.Alloc(value)` moves the value into the arena and gives a borrow of it for writing, `ref T`: `ref Request r = ref arena.Alloc(new Request());`. The arena owns the value; the code that called `Alloc` only borrows it.
+- **A value lives as long as its arena.** Using the value is using a borrow of the arena, so the borrow checker refuses every use after the arena is dropped, a value returned past its arena, and moving, replacing or dropping the arena while one of its values is still used. A function that takes the arena as `in Arena` may return a value of it (`ref Request Parse(in Arena arena, string text)`); the caller's arena stays borrowed while that value is used.
+- **Dropped together.** When the arena is dropped it drops its values, the last one placed first, each completely: its `Dispose` runs when its type implements `IDisposable`, then what it owns is dropped. A string, a list or an object a value owns is dropped with it.
+- **Moving a value out.** A value that owns something does not move out of its arena by assignment, because the code only borrows it: `Mem.Replace(ref r, other)` takes it and leaves `other` in its place, for the arena to drop. A plain value (a number, a struct of plain data) copies out.
+- **Memory.** The arena takes memory from the system in blocks when a value does not fit: 4 KiB first, each next block twice the one before, at most 1 MiB. `new Arena(limit)` bounds the bytes of all its blocks; `Alloc` of a value that does not fit raises `OutOfMemoryException`, and the value is dropped. `arena.Used` is the bytes the values take and `arena.Reserved` the bytes of the blocks.
+- **Where an arena may be.** An arena is an owned value: a local, a parameter, a field, an element. A `Shared<T>`, `Arc<T>` or `WeakReference<T>` cannot hold one, at any depth, and `Alloc` on an arena in a static is refused: another handle or another function could replace such an arena while a value of it is still used, where the compiler cannot see it.
+
+One arena per request: every value made for the request is dropped when its block ends, also when the handler throws.
+
+```nz output="GET /a\nHost=x\nPOST /b\nfailed: no path in `POST`\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+import std.memory.Arena;
+
+struct Header {
+    public string Name;
+    public string Value;
+}
+
+class Request {
+    public string Method = "";
+    public string Path = "";
+    public List<Header> Headers = new List<Header>();
+}
+
+ref Request Parse(in Arena arena, string text) {
+    ref Request r = ref arena.Alloc(new Request());
+    string[] lines = text.Split('\n');
+    string[] first = lines[0].Split(' ');
+    r.Method = first[0];
+    if (first.Length < 2) {
+        throw new FormatException($"no path in `{r.Method}`");
+    }
+    r.Path = first[1];
+    for (int i = 1; i < lines.Length; i++) {
+        int colon = lines[i].IndexOf(':');
+        r.Headers.Add(new Header { Name = lines[i].Substring(0, colon), Value = lines[i].Substring(colon + 1).Trim() });
+    }
+    return ref r;
+}
+
+void Handle(string text) {
+    using (var arena = new Arena()) {
+        ref Request r = ref Parse(in arena, text);
+        ref List<string> log = ref arena.Alloc(new List<string>());
+        log.Add($"{r.Method} {r.Path}");
+        foreach (Header h in r.Headers) {
+            log.Add($"{h.Name}={h.Value}");
+        }
+        foreach (string line in log) {
+            Console.WriteLine(line);
+        }
+    }
+}
+
+void Main(string[] args) {
+    string[] requests = ["GET /a HTTP/1.1\nHost: x", "POST /b", "POST"];
+    foreach (string text in requests) {
+        try {
+            Handle(text);
+        } catch (FormatException e) {
+            Console.WriteLine("failed: " + e.Message);
+        }
+    }
+}
+```
+
+A value of an arena cannot be kept after the arena ends:
+
+```nz error="does not live long enough"
+package main;
+
+import std.io.Console;
+import std.memory.Arena;
+
+ref struct Holder {
+    ref int N;
+}
+
+void Main(string[] args) {
+    mut int start = 0;
+    mut Holder h = new Holder { N = ref start };
+    using (var arena = new Arena()) {
+        h = new Holder { N = ref arena.Alloc(7) };
+    }
+    Console.WriteLine(h.N);
+}
+```
+
+The values are dropped last first, `Mem.Replace` takes one out, and a limit bounds the memory:
+
+```nz output="full: the arena has reached its limit of 200 bytes\nkeep 2\ndrop 2\ndrop 1\ndrop 0\ndrop x\n"
+package main;
+
+import std.io.Console;
+import std.memory.Arena;
+import std.memory.Mem;
+
+class Noisy : IDisposable {
+    public string Name;
+    Noisy(string n) { Name = n; }
+    public void Dispose() { Console.WriteLine("drop " + Name); }
+}
+
+void Main(string[] args) {
+    mut Noisy? kept = null;
+    using (var arena = new Arena(200)) {
+        ref Noisy a = ref arena.Alloc(new Noisy("0"));
+        ref Noisy b = ref arena.Alloc(new Noisy("1"));
+        ref Noisy c = ref arena.Alloc(new Noisy("x"));
+        kept = Mem.Replace(ref c, new Noisy("2"));
+        try {
+            for (int i = 0; i < 100; i++) {
+                arena.Alloc(i);
+            }
+        } catch (OutOfMemoryException e) {
+            Console.WriteLine("full: " + e.Message);
+        }
+        Console.WriteLine("keep " + c.Name);
+    }
+}
+```
+
+Not supported yet: placing the object of a class, the bytes of a string or the storage of a list in the arena's own memory (the arena holds the value, and what the value owns is allocated as anywhere else), reusing an arena's memory for the next request, an arena shared between threads, and values of one arena that hold borrows of each other.
+
 Previous: [14. Preprocessor directives](14-preprocessor-directives.md#14-preprocessor-directives) · [Contents](README.md) · Next: [16. Performance engineering](16-performance-engineering.md#16-performance-engineering)

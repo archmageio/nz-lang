@@ -38,7 +38,7 @@ void Main(string[] args) {
 }
 ```
 
-**A list element cannot be passed by `ref`**: a `List<T>` element is read and written through the list's indexer, so it is not a variable. An array element is a variable and can be passed by `ref`. To let a function change a list element, copy it into a variable, pass the variable and store it back. The NZ code below swaps an array element with a list element that way:
+**A list element can be passed by `ref`**: the borrow holds the whole list for writing while it is used, as a borrow of an array element holds the array, so the list cannot grow under it and no other borrow can write it. The NZ code below swaps an array element with a list element:
 
 ```nz output="3 2 1\n"
 package main;
@@ -58,26 +58,29 @@ void Main(string[] args) {
     xs[1] = 2;
     mut List<int> ys = new List<int>();
     ys.Add(3);
-    mut int y = ys[0];
-    Swap(ref xs[0], ref y);
-    ys[0] = y;
+    Swap(ref xs[0], ref ys[0]);
     Console.WriteLine($"{xs[0]} {xs[1]} {ys[0]}");
 }
 ```
 
-```nz error="is an element of a list, read through its indexer, not a variable"
+Two elements of one list are two borrows of the list, so they cannot both be passed by `ref` to one call; copy one of them into a variable:
+
+```nz error="for writing twice at a time"
 package main;
 
 import std.collections.List;
 
-void Bump(ref int x) {
-    x++;
+void Swap(ref int a, ref int b) {
+    int t = a;
+    a = b;
+    b = t;
 }
 
 void Main(string[] args) {
-    List<int> ys = new List<int>();
+    mut List<int> ys = new List<int>();
     ys.Add(3);
-    Bump(ref ys[0]);
+    ys.Add(4);
+    Swap(ref ys[0], ref ys[1]);
 }
 ```
 
@@ -126,7 +129,9 @@ void Main(string[] args) {
 }
 ```
 
-**Deep recursion in a compiled program crashes** with a stack overflow and no NZ message. When standard output is piped it is fully buffered, so output printed before the crash can be lost too.
+**Deep recursion stops the program with `nz: stack overflow`** and status 1 on Linux and macOS: the program runs on a thread whose stack has a guard below it, and running into the guard is that stop, after what the program printed is written out. No `catch` takes it. The stack is the stack limit of the process (`ulimit -s`, else 8M) unless the program asks for another size: `StackSize` in `Package.nz` (see [20.3](20-module-system-and-visibility.md)) or `--stack-size` (`nzc build`, `run` and `test`), as bytes or with `K`, `M` or `G`, 64K to 1T. A recursion a million calls deep, such as `int Depth(int n) => n == 0 ? 0 : 1 + Depth(n - 1);` called with 1000000, overflows the default 8M in a debug build and runs with `nzc run --stack-size 256M app.nz`.
+
+On Windows the size is the stack size of the executable (16M by default), and an overflow ends the program without the NZ message.
 
 **Nesting limits.** Input nested very deeply is refused with a message, never a crash. The parser stops at 1000 levels of parentheses, of prefix operators and casts, or of types (`expression nested too deeply`); the checker stops at 1200 levels of expression (`code is nested too deeply to check`). A third limit is on the C that the compiler writes: every call, parenthesis, cast and block adds to a budget of 2500 units, because clang itself crashes on very deep C. An expression can pass `nzc check` and still be refused by `nzc build` and `nzc run` with `expression nested too deeply to compile`; a cast of a parenthesised value adds the most, so a chain of a few hundred nested casts is over the budget. Split such an expression with local variables. A `defer` statement is written again at every exit of its scope (the end, each `return`, `break` and `continue`), and a `defer` inside a deferred statement multiplies that at every level; a function whose C passes 4 MiB once a deferred statement is about to be written again is refused by `nzc build` and `nzc run` with a message that says so. Move the cleanup into a function or reduce the exits.
 

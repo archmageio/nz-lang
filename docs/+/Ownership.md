@@ -207,7 +207,7 @@ void Main(string[] args) {
 
 A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct or union that holds a string, a `Shared<T>` or `Arc<T>` handle or a function value moves too, as one that owns a list or an object does: a copy of it is written `.Clone()`.
 
-Such a copy is the whole value, and nothing in the code shows it. From 256 bytes on, a copy of a struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). An `in` parameter borrows the value instead of copying it:
+Such a copy is the whole value, and nothing in the code shows it. From 256 bytes on, a copy of a struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter, an arm of `?:` that is such a place, an element of an array, collection or tuple literal that is one (`[a, b]`, `(a, 1)`), and the variable of a `foreach` over an array, a view, a `List<T>` or a `Table<T>`, which gets each element as a copy. An argument of a library member (`list.Add(a)`) gets a hint of its own, as its parameter cannot be changed. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). An `in` parameter borrows the value instead of copying it:
 
 ```nz warning="this argument copies `Block` whole, at least 256 bytes; a parameter declared `in` borrows it instead"
 package main;
@@ -775,7 +775,7 @@ void Main(string[] args) {
 }
 ```
 
-A method of an interface, and a default member a type takes from one, changes its object unless it is `readonly`. A change made through a `Shared<T>` or `Arc<T>` handle is checked when the program runs, by the handle's lend.
+A method of an interface, and a default member a type takes from one, changes its object when it is written `mut`. A change made through a `Shared<T>` or `Arc<T>` handle is checked when the program runs, by the handle's lend.
 
 It is read-only, as an `in` parameter: `t.Kind = 1`, `t.Kind++`, a method that changes `t`, `ref` of `t` or of its parts, and assigning `t` are refused (change the element through the collection after the last use of `t`). The same holds for a variable that reads the element through `t`: a pattern variable (`t is Token x`, a `switch` case), or the variable of a `foreach` over a part of `t`. It cannot be moved either (`return t`, `other = t`, `l.Add(t)`, a by-value argument); pass it with `in`. Returning an element (`Token Cur(in List<Token> l, int i) { return l[i]; }`) stays refused: use the alias inside the function, or return a copy of the values you need.
 
@@ -1036,7 +1036,37 @@ void Main(string[] args) {
 
 An optional value-type `in` parameter (`in int? n`) is still passed as a copy, and an `in string` holds a copy of its own (see [Strings](#strings)).
 
-A borrow can never outlive its owner: a borrow of a local cannot be returned or kept where the caller can reach it, and the error says where the value is dropped while still borrowed. A borrow can also be the type of a local, a return value or a field of a `ref struct` (`in T` and `ref T`, with lifetimes named by `life` and `on`); the compiler checks such programs, and code generation does not support them yet, so `nzc build` reports them as not supported yet.
+A borrow can never outlive its owner: a borrow of a local cannot be returned or kept where the caller can reach it, and the error says where the value is dropped while still borrowed. A borrow can also be the type of a local, a return value or a field of a `ref struct` (`in T` and `ref T`, with lifetimes named by `life` and `on`). A local declared `in` or `ref` reads or writes the place it borrows, as a parameter does, and a function that returns `ref T` gives the caller a place to write. An element of an array or of a list can be borrowed with `in` or `ref`; the borrow holds the whole array or list, so while it is used the list cannot grow and no other borrow can write it:
+
+```nz output="12\n7\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+ref int Last(ref List<int> items) {
+    return ref items[items.Count - 1];
+}
+
+void Bump(ref int n) {
+    n += 1;
+}
+
+void Main(string[] args) {
+    mut var items = new List<int>();
+    items.Add(5);
+    items.Add(10);
+    Bump(ref items[1]);
+    Last(ref items) += 1;
+    ref int first = ref items[0];
+    first = 6;
+    Console.WriteLine(items[1]);
+    in int f = in items[0];
+    Console.WriteLine(f + 1);
+}
+```
+
+A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number or a string is copied into an ordinary optional instead.
 
 ## Views: `ReadOnlySpan<T>`, `Span<T>` and `str`
 
@@ -1092,7 +1122,7 @@ void Main(string[] args) {
 
 A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
 
-A `str` has `Length` (in bytes), indexing, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. `ToString()` copies it into a new `string`, which has every member of a string.
+A `str` has `Length` (in bytes), indexing by byte offset, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith`, `EndsWith` and `ByteAt`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
 
 ```nz output="hello\n5\nTrue\n[world]\n"
 package main;
@@ -1116,6 +1146,36 @@ void Main(string[] args) {
     Console.WriteLine(word == "hello");
     str rest = in text[6..];
     Console.WriteLine($"[{rest}]");
+}
+```
+
+`Split` gives the parts of a `str` one at a time, each a `str` of the same text, as the collection of a `foreach`; it allocates nothing. The parts are those `string.Split` gives: a separator at either end gives an empty part. The separator is a `char` or a `str`. `Split` of a `str` anywhere else is an error that shows this form; `ToString().Split(',')` gives an array of new strings.
+
+```nz output="[name] [ada]\n[lang] [nz]\n2\n"
+package main;
+
+import std.io.Console;
+
+int Fields(str line) {
+    mut int count = 0;
+    foreach (str part in line.Split(',')) {
+        if (part.Trim().Length > 0) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+void Main(string[] args) {
+    string text = " name = ada ; lang = nz ";
+    str all = in text[..];
+    foreach (str pair in all.Split(';')) {
+        int at = pair.IndexOf('=');
+        str key = pair.Substring(0, at).Trim();
+        str value = pair.Substring(at + 1).Trim();
+        Console.WriteLine($"[{key}] [{value}]");
+    }
+    Console.WriteLine(Fields("a, ,b"));
 }
 ```
 
@@ -1153,6 +1213,30 @@ void Main(string[] args) {
 ```
 
 The result borrows from `x` only, so it may outlive `b`. The body must keep that promise: returning `y` there is an error that names both parameters. A function with no borrowed input cannot return a borrow or a view.
+
+A signature may name several lifetimes, and a `where` clause may say that one lasts at least as long as another: `where b : a` means that lifetime `b` outlives lifetime `a`. The body may then return a borrow of `b` where one of `a` is promised, and every caller must pass arguments that keep the bound:
+
+```nz output="3\n"
+package main;
+
+import std.io.Console;
+
+ReadOnlySpan<int> on a Wider<life a, life b>(ReadOnlySpan<int> on a x, ReadOnlySpan<int> on b y) where b : a {
+    if (y.Length > x.Length) {
+        return y;
+    }
+    return x;
+}
+
+void Main(string[] args) {
+    int[] a = [1, 2];
+    int[] b = [3, 4, 5];
+    ReadOnlySpan<int> w = Wider(in a[..], in b[..]);
+    Console.WriteLine(w.Length);
+}
+```
+
+Without the bound, `return y;` is an error whose help shows the `where` clause to write.
 
 ### Structs that hold a view
 
@@ -1192,7 +1276,7 @@ void Main(string[] args) {
 }
 ```
 
-A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. Not supported yet: a `ref struct` with more than one lifetime, naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
+A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. A field of a class may outlive the storage a view borrows, and a type argument, an optional, an array or a tuple does not carry the lifetime of that storage; keep the owner (an array, a `List<T>`, a `string`) or a `Range` of it there, and make the view where it is used. Not supported yet: a `ref struct` with more than one lifetime, naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
 
 ## One writer or many readers
 
@@ -1941,14 +2025,14 @@ void Main(string[] args) {
 
 An interface value owns its object, exactly as a class variable does: converting a class value to an interface moves it (a fresh object is simply owned by the interface value), assigning or passing an interface value without a modifier moves it, and dropping it drops the object through the object's own drop code, whatever its class. Converting to an inherited interface moves too. An `in` argument converted to an interface borrows: the callee sees the object and the caller keeps it.
 
-A call through an interface cannot see which method runs, so the receiver rule reads the interface's marker: a `readonly` member borrows the receiver for reading, any other member borrows it for writing (so, as for a class method that changes the object, it cannot be called through an `in` parameter). A class implementing a `readonly` member must not change the object in it, and a `readonly` default member calls only `readonly` members. A call on a value of a type parameter follows the marker of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule.
+A call through an interface cannot see which method runs, so the signature of the member decides what the call borrows, as for any method: a member written `mut` borrows the receiver for writing (so it cannot be called through an `in` parameter), and any other member borrows it for reading (`in this`). A method that implements a member without `mut` cannot be `mut` (NZ2881) and must not change the object in it (NZ2380), and a default member without `mut` calls no `mut` member of its object (NZ2381). An implementation without `mut` of a `mut` member is fine. A call on a value of a type parameter follows the signature of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule. `readonly` on a member is accepted and means the same as writing nothing.
 
 ~~~nz error="`Bump` on `c`, which it changes"
 package main;
 
 interface ICounter {
-    readonly int Peek();
-    void Bump();
+    int Peek();
+    mut void Bump();
 }
 
 void Show(in ICounter c) {
@@ -1962,7 +2046,7 @@ void Main(string[] args) { }
 
 A derived object converted to one of its base classes is the same object: `Animal a = dog;` moves it, an `in Animal` argument borrows it, and a `ref Animal` parameter takes only an `Animal` variable (the callee could store another kind of animal in it). A `List<Dog>` does not convert to a `List<Animal>`. Whatever the type of the variable, list or field holding it, an object is dropped as its real class: everything a `Dog` owns is freed when an `Animal` variable holding it ends. The drop of an object runs the `Dispose` that each class of its chain declares, the most derived first, then frees the object and drops its fields, the base class's fields first, each class's in declaration order.
 
-A call of a `virtual`, `abstract` or `override` member may run any override, so the receiver rule reads the member's marker, as for interfaces: a `readonly virtual` (or `readonly abstract`) member borrows the receiver for reading, any other one borrows it for writing. An override of a `readonly` member is `readonly` too and must not change the object. A `sealed` member, a member of a class with no derived class, and `base.M()` run one known body, so their own inference decides. An inherited method keeps the inference of its body in the class that declares it.
+A call of a `virtual`, `abstract` or `override` member may run any override, so the signature of the member decides, as for interfaces: a member written `mut` borrows the receiver for writing, any other one borrows it for reading. An override cannot be `mut` when the member it overrides is not (NZ2880), and an override without `mut` must not change the object (NZ2580), also through an object the object holds; an override without `mut` of a `mut` member is fine. A `sealed` member, a member of a class with no derived class, and `base.M()` run one known body, so their own inference decides. An inherited method keeps the inference of its body in the class that declares it.
 
 A base class's constructor runs before the derived constructor assigns its fields. A constructor of a class with derived classes may therefore not call, on `this`, a member that could reach an override (directly, or through other methods it calls), and may not use `this` as a value. Calls of members that reach no override, and reads and writes of its own fields, are fine.
 
@@ -1971,8 +2055,8 @@ package main;
 
 class Counter {
     int N;
-    readonly virtual int Peek() { return N; }
-    virtual void Bump() { }
+    virtual int Peek() { return N; }
+    mut virtual void Bump() { }
 }
 
 class Loud : Counter {
