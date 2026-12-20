@@ -211,8 +211,9 @@ PackageManifest Package = new PackageManifest {
 | `Source` | the folder of the packages, below the root, as `src` or `src/app`: folder names joined by `/`, without `.`, `..`, `\`, a leading `/` or a drive (`C:`); the root itself when left out |
 | `Dependencies` | the packages the project depends on, each `new PackageDependency { Name = "json", ... }` with its source: `Git` with `Tag` or `Commit`, `Path`, or `Url` with `Hash` (see [10.1](10-package-manager.md#101-packages-and-dependencies)) |
 | `CInclude` | folders below the root where `import c` looks for C headers: `["include", "vendor/sqlite"]` (see [23.1](23-serialization-and-interoperability.md#importing-c-headers-import-c)) |
+| `StackSize` | the stack the program runs on, in bytes, an integer literal from 65536 (64K) to 1099511627776 (1T): `268435456` for 256M; `--stack-size` of `nzc build`, `run` and `test` comes first (see [Appendix B](appendix-b-current-behavior.md)) |
 
-`nzc` reads the manifest by parsing it, never by running it, so a tool can read it safely. Every value is a string literal: a call, a name, an interpolated string or an operator is refused (``the value of `Name` in `Package.nz` must be a string literal: nzc reads the file without running it``), and so is anything else in the file: a `package` line, an import, a second declaration, a function. The file has no `package` line, so it is a script that checks, and the folder's packages never see it.
+`nzc` reads the manifest by parsing it, never by running it, so a tool can read it safely. Every value is a string literal (`StackSize` an integer literal): a call, a name, an interpolated string or an operator is refused (``the value of `Name` in `Package.nz` must be a string literal: nzc reads the file without running it``), and so is anything else in the file: a `package` line, an import, a second declaration, a function. The file has no `package` line, so it is a script that checks, and the folder's packages never see it.
 
 `nzc check`, `build`, `run` and `test` on the project's folder (`nzc run hello`) read the manifest first:
 

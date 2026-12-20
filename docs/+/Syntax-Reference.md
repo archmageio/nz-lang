@@ -478,7 +478,7 @@ Span<int> s = a;
 
 ## 2.10 `Index` and `Range`
 
-`^n` is an index counted from the end, and `a..b` is a range (both ends optional, the end excluded). They have the types `Index` and `Range`.
+`^n` is an index counted from the end, and `a..b` is a range (both ends optional, the end excluded). They have the types `Index` and `Range`. These names, and `Span`, `ReadOnlySpan` and `str`, are no keywords: a program that declares or imports a type of one of these names gets its own type where it writes the name, as for the library's `Box`, and `^n` and `a..b` keep their built-in types.
 
 ```nz fragment output="4 1..^1\n"
 int[] a = [1, 2, 3, 4, 5];
