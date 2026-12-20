@@ -6,7 +6,7 @@ Every statement in sections 1 to 7 is checked by tests:
 
 - Every `nz` block runs through the docs test (see [Compiler](Compiler.md)): a block with `output="..."` is built and run and must print exactly that; a block with `error="..."` must be refused with that message.
 - A block that stops the program cannot be an `output` block, because the docs test wants exit code 0. These blocks carry `stderr="..."` (and sometimes `exit="..."` and `stdout="..."`). A second test builds and runs them and compares what the program printed on standard error, its exit code and its standard output with the text in the block.
-- Three rows of the table in section 2 are marked with a dagger. They need a huge memory size or a deep call stack, so no test runs them. They were run by hand.
+- Two rows of the table in section 2 are marked with a dagger. They need a huge memory size, so no test runs them. They were run by hand.
 
 Section 8 is not checked by any test, because the feature is not available.
 
@@ -62,7 +62,7 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 | A shared object changed while a part of it is lent | `nz: shared object changed while it is lent` | adding to a list through one `Shared` handle while a `foreach` walks it through another | 1 |
 | Not enough memory (dagger) | `nz: out of memory` | `new long[2000000000]` on a machine that refuses 16 GB | 1 |
 | A string longer than 2,147,483,647 bytes made by an operator (dagger) | `nz: string too long` | `s = s + s` 31 times | 1 |
-| Calls nested too deep (dagger) | nothing: the process crashes with a segmentation fault | a function that calls itself forever | the shell shows 139 (the process is killed by a signal, it does not exit with 1) |
+| Calls nested too deep (a stack overflow) | `nz: stack overflow` | a function that calls itself forever; on Linux and macOS (on Windows the process ends without the line) | 1 |
 | `Abort(message)` | `nz: <message>` | section 3 | 1 |
 | A failed `Assert(c, message)` | `nz: assertion failed: <message>` | section 3 | 1 |
 
@@ -251,6 +251,25 @@ l.RemoveAt(9);
 ```nz fragment stderr="nz: IndexOutOfRangeException: Index was outside the bounds of the array."
 string s = "abc";
 Console.WriteLine($"{s[5 + args.Length]}");
+```
+
+A stack overflow is no exception: the `catch` below never runs, and what the program printed before is written out. A program that needs a deeper stack asks for one with `StackSize` in `Package.nz` or `--stack-size` (see Appendix B of the guide).
+
+```nz stderr="nz: stack overflow" stdout="start\n"
+package main;
+
+import std.io.Console;
+
+int Down(int n) => Down(n + 1) + 1;
+
+void Main(string[] args) {
+    Console.WriteLine("start");
+    try {
+        Console.WriteLine(Down(0));
+    } catch (Exception e) {
+        Console.WriteLine("never");
+    }
+}
 ```
 
 ```nz stderr="nz: FileNotFoundException: Could not find file '/no-such-file-nz.txt'."

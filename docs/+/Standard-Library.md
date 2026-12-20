@@ -136,7 +136,22 @@ void Main(string[] args) {
 
 ## Strings: positions are bytes
 
-NZ strings are UTF-8. Every position counts bytes: `Length`, `IndexOf`, `Substring`, `s[i]`, `PadLeft`, `PadRight`. For ASCII text a position is a character count; for other text a character can take several bytes (`"été".PadRight(8)` adds 3 spaces, because the string is 5 bytes long), as `examples/pe_info` shows for a non-ASCII section name. `s[i]` gives the `char` (a Unicode scalar value) that starts at byte `i`; a position inside a multi-byte character stops the program. `foreach (char c in s)` visits characters. Invalid UTF-8 from outside (files, arguments, standard input) becomes U+FFFD.
+NZ strings are UTF-8. Every position counts bytes: `Length`, `IndexOf`, `Substring`, `s[i]`, `PadLeft`, `PadRight`. For ASCII text a position is a character count; for other text a character can take several bytes (`"été".PadRight(8)` adds 3 spaces, because the string is 5 bytes long), as `examples/pe_info` shows for a non-ASCII section name. `s[i]` gives the `char` (a Unicode scalar value) that starts at byte `i`; a position inside a multi-byte character throws `ArgumentOutOfRangeException`. `c.Utf8SequenceLength` is the number of bytes the `char` takes (1 to 4, as .NET's `Rune.Utf8SequenceLength`), so `i += s[i].Utf8SequenceLength` walks the text character by character, and `s.ByteAt(i)` reads the byte at any position, also inside a character. `foreach (char c in s)` visits characters.
+
+```nz fragment output="0 a 1
+1 é 2
+3 € 3
+"
+string s = "aé€";
+mut int i = 0;
+while (i < s.Length) {
+    char c = s[i];
+    Console.WriteLine($"{i} {c} {c.Utf8SequenceLength}");
+    i += c.Utf8SequenceLength;
+}
+```
+
+`Trim`, `TrimStart` and `TrimEnd` take white space, one `char`, or a `char[]` whose chars are all trimmed (with `char[] signs = ['+', '-'];`, `"+-5".TrimStart(signs)` is `"5"`; an empty array trims white space, as in .NET). Invalid UTF-8 from outside (files, arguments, standard input) becomes U+FFFD.
 
 ## Culture: always ordinal
 
