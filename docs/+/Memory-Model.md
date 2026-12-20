@@ -14,7 +14,7 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 - Deterministic cleanup through `defer` and `using`.
 - Objects that point at each other live in one `Table<T>`, which owns them, and refer to each other by `Id<T>`, a copyable id that throws when its element was removed (see [15.11 Tables and ids](../15-memory-management.md#1511-tables-and-ids-tablet-idt)).
 - A struct that holds itself, or a large struct that should move as one pointer, lives in a `Box<T>`: one value on the heap with one owner, built in place by `new Box<T>(new T(...))` (see [15.12 Boxes](../15-memory-management.md#1512-boxes-boxt)).
-- Explicit allocators, and *arena per request* as the main pattern for backends.
+- An `Arena` (`std.memory`) owns the values moved into it with `Alloc` and drops them all together when it is dropped: one arena per request is the main pattern for backends. A value of an arena is a borrow of it, so the borrow checker refuses any use after the arena ends (see [15.13 Arenas](../15-memory-management.md#1513-arenas-arena)). Allocators passed explicitly to allocating calls do not exist yet.
 
 ## Tier 2: ARC
 
