@@ -105,14 +105,14 @@ import std.io.Console;
 import std.collections.List;
 
 interface IAnimal {
-    readonly string Speak();
-    readonly string Describe() {
+    string Speak();
+    string Describe() {
         return $"I say {Speak()}";
     }
 }
 
 interface IPet : IAnimal {
-    readonly string Name();
+    string Name();
 }
 
 class Dog : IPet {
@@ -141,14 +141,14 @@ void Main(string[] args) {
 }
 ```
 
-**`readonly` members.** A call through an interface cannot see which method runs, so the interface says whether a member changes the object: a member written `readonly` promises not to, and only `readonly` members can be called through an `in` interface parameter (or a `readonly` default member). An implementing method of a `readonly` member must not change the object (it reads fields, and calls only `readonly` members or methods that change nothing). The marker is NZ's own: it is what lets the compiler check borrows through an interface.
+**`mut` members.** A call through an interface cannot see which method runs, so the signature of the interface member decides what the call borrows, as it does for any method: a member written `mut` borrows the object for writing, and any other member borrows it only for reading (`in this`). So only members without `mut` can be called through an `in` interface parameter. A method that implements a member without `mut` cannot be `mut` and must not change the object; a method without `mut` may implement a `mut` member, since it changes less. `readonly` on a member is accepted and means the same as writing nothing.
 
 ~~~nz error="cannot call `Bump` on `c`, which it changes: `c` is an `in` parameter"
 package main;
 
 interface ICounter {
-    readonly int Peek();
-    void Bump();
+    int Peek();
+    mut void Bump();
 }
 
 class Counter : ICounter {
@@ -164,13 +164,30 @@ void Show(in ICounter c) {
 void Main(string[] args) { }
 ~~~
 
+An implementation that is `mut` while the interface member is not is refused: a call through the interface would borrow the object only for reading while the method changes it.
+
+~~~nz error="`Counter.Bump` cannot be `mut`: it implements `ICounter.Bump`, which is not `mut`"
+package main;
+
+interface ICounter {
+    void Bump();
+}
+
+class Counter : ICounter {
+    int n;
+    mut void Bump() { n++; }
+}
+
+void Main(string[] args) { }
+~~~
+
 **Structs** implement interfaces too, but a struct is never held in an interface-typed variable (that would need boxing): it reaches an interface's members through a generic constraint, which calls the struct's method directly (see [8.5 Constraints](08-generics.md#85-constraints)). Comparing two interface values with `==` or `!=` is refused (there is no reference identity); `x == null` on an `I?` works.
 
 ```nz error="a struct cannot be held in an interface-typed variable"
 package main;
 
 interface IShape {
-    readonly int Area();
+    int Area();
 }
 
 struct Square : IShape {
@@ -187,7 +204,7 @@ void Main(string[] args) {
 package main;
 
 interface IShape {
-    readonly int Area();
+    int Area();
 }
 
 class Square : IShape {
