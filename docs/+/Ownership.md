@@ -113,7 +113,7 @@ void Main(string[] args) {
 }
 ```
 
-A field written through a `Shared<T>` handle, a pointer or a span is not part of the variable that holds the handle, pointer or span, so that variable needs no `mut` for it: those lend storage held elsewhere. A `mut` method or a `set` accessor called through a handle still needs a `mut` variable.
+A field written through a `Shared<T>` handle, a pointer or a span is not part of the variable that holds the handle, pointer or span, so that variable needs no `mut` for it: those lend storage held elsewhere. The same holds for a `mut` method or a `set` accessor called through a handle, or through the `BorrowMut()` of a [`RefCell<T>`](#changing-a-value-through-a-read-only-path-cellt-and-refcellt): the call changes the shared object, not the variable.
 
 ### Parameters
 
@@ -2203,6 +2203,8 @@ void Main(string[] args) {
 
 Any holder can change a shared object, so the compiler cannot see every borrow of it. Borrows of the parts of a shared object that own something (a list field, an object field) take a **lend** that the program checks when it runs, always. Replacing or changing such a part while it is lent stops the program with `nz: shared object changed while it is lent`. Lending a part for writing (`ref`, or a method that changes it) while the object is lent in any other way stops it with `nz: shared object lent for writing while a part of it is lent for reading`; this is also what `RefRef(s.Items, t.Items)` prints when `s` and `t` reach the same object, because every lend is first taken for reading where its argument is evaluated. For example, iterating over `node.Children` with `foreach` while the loop body adds to the same list, through another handle to the same node, stops the program instead of reading freed memory. Lends are counted per object, so a `ref` of one part and an `in` of another part of the same object also stop the program. Parts that own nothing, such as an `int` field, take no lend.
 
+Such a lend lasts while the call runs, so a borrow of a part of a shared object is not kept beyond it: `in List<string> r = in s.Items;`, a function that returns an `in` borrow of a part it was lent through a handle, and `return in h.Items` are refused (`not supported yet`). Copy what you need, or reach the part through the handle where it is used.
+
 ### `foreach` through a handle
 
 A `foreach` over a `Shared<T>` or an `Arc<T>` whose payload is a list or an array walks the payload. The loop variable borrows each element, as over a plain list, and the handle the loop walks is frozen like any collection: adding to the list through it in the body, assigning one of its elements or replacing the handle is an error.
@@ -2348,7 +2350,210 @@ A `WeakReference` to an `Arc<T>` is not supported yet.
 
 ### Cycles leak; break them with a weak reference
 
-Two shared objects that hold strong handles to each other keep each other alive, so neither is ever freed. Such a leak is not silent: the objects stay in `Diag.LiveObjects()` and `nzc test` reports them. The fix is the usual one: make the back edge, such as a child's link to its parent, a `WeakReference<T>`. `examples/graph.nz` builds a small graph this way and ends with no live objects.
+Two shared objects that hold strong handles to each other keep each other alive, so neither is ever freed. Such a leak is not silent: the objects stay in `Diag.LiveObjects()` and `nzc test` reports them. The fix is the usual one: make the back edge, such as a child's link to its parent, a `WeakReference<T>`. `examples/graph.nz` builds a small graph this way and ends with no live objects. Below, every child holds a weak link to its parent; when the last outside handle goes, each node is dropped once, parents first, and each weak link outlives its object safely:
+
+```nz output="a 3 1\ndrop root\ndrop a\ndrop b\nend\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.memory.Shared;
+import std.memory.WeakReference;
+
+public class Node : IDisposable {
+    public string Name;
+    public WeakReference<Node>? Parent;
+    public List<Shared<Node>> Children = new List<Shared<Node>>();
+
+    public Node(string name) {
+        Name = name;
+    }
+
+    public void Dispose() {
+        Console.WriteLine("drop " + Name);
+    }
+}
+
+Shared<Node> Child(in Shared<Node> parent, string name) {
+    var c = new Shared<Node>(new Node(name));
+    c.Parent = new WeakReference<Node>(parent);
+    parent.Children.Add(c);
+    return c;
+}
+
+void Main(string[] args) {
+    {
+        var root = new Shared<Node>(new Node("root"));
+        var a = Child(in root, "a");
+        var b = Child(in a, "b");
+        mut Shared<Node>? up = null;
+        if (b.Parent!.TryGetTarget(out up) && up != null) {
+            Console.WriteLine($"{up!.Name} {Shared.StrongCount(a)} {Shared.WeakCount(a)}");
+        }
+    }
+    Console.WriteLine("end");
+}
+```
+
+`a` has three strong handles while `up` is alive (`a` itself, the list of `root` and `up`) and one weak one (the link of `b`).
+
+### Changing a value through a read-only path: `Cell<T>` and `RefCell<T>`
+
+A value reached through a read-only path, such as an `in` parameter, `this` in a getter or in a method without `mut`, or a `readonly` field, cannot change: that is what keeps a borrow of it valid. Some values must change anyway, such as a counter, a cache filled on first read, or a list that several owners add to. `std.memory` has two cells for them. Each holds its value inline, with no allocation of its own, and lets it change through a read-only path, with a rule that keeps borrows safe:
+
+- `Cell<T>` holds plain data (numbers, `bool`, `char`, enums, pointers and structs of those). It never lends the value inside: `Get()` copies it out, `Set(v)` copies a new one in, and `Replace(v)` does both. Nothing borrows the value, so nothing is checked when the program runs.
+- `RefCell<T>` holds any other value, such as a list, an object or a string. `Borrow()` reaches it for reading and `BorrowMut()` for writing, as a `Shared<T>` handle reaches its object, and `Replace(v)` takes it out and puts `v` in. Its borrows are counted when the program runs, as the lends of a shared object are.
+
+Every member of both takes the cell by `in`, so a cell changes through any path:
+
+```nz output="1 2\n13 0\n"
+package main;
+
+import std.io.Console;
+import std.memory.Cell;
+
+class Hits {
+    readonly Cell<int> count = new Cell<int>(0);
+
+    public int Next {
+        get {
+            count.Set(count.Get() + 1);
+            return count.Get();
+        }
+    }
+}
+
+void Bump(in Cell<int> c) {
+    c.Set(c.Get() + 10);
+}
+
+void Main(string[] args) {
+    var h = new Hits();
+    Console.WriteLine($"{h.Next} {h.Next}");
+    var c = new Cell<int>(1);
+    Bump(in c);
+    Action inc = () => c.Set(c.Get() + 1);
+    inc();
+    inc();
+    Console.WriteLine($"{c.Replace(0)} {c.Get()}");
+}
+```
+
+A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A value that owns something is refused, since `Get()` would have to copy it:
+
+~~~nz error="`Cell<string>` holds plain data only"
+package main;
+
+import std.memory.Cell;
+
+void Main(string[] args) {
+    var name = new Cell<string>("a");
+}
+~~~
+
+A borrow of a `RefCell<T>` lasts while the expression it is written in runs: the call it is lent to, the method it is the receiver of, the `foreach` that walks it. It is used where it is written, as `log.BorrowMut().Add(s)`, `foreach (var s in log.Borrow())` or `Total(in log.Borrow())`:
+
+```nz output="ab\ncde\n2 5\n2 0\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.memory.RefCell;
+
+class Log {
+    public RefCell<List<string>> Lines = new RefCell<List<string>>(new List<string>());
+}
+
+void Note(in Log log, string s) {
+    log.Lines.BorrowMut().Add(s);
+}
+
+int Total(in List<string> lines) {
+    mut int n = 0;
+    foreach (var s in lines) {
+        n += s.Length;
+    }
+    return n;
+}
+
+void Main(string[] args) {
+    var log = new Log();
+    Note(in log, "ab");
+    Note(in log, "cde");
+    foreach (var s in log.Lines.Borrow()) {
+        Console.WriteLine(s);
+    }
+    Console.WriteLine($"{log.Lines.Borrow().Count} {Total(in log.Lines.Borrow())}");
+    var old = log.Lines.Replace(new List<string>());
+    Console.WriteLine($"{old.Count} {log.Lines.Borrow().Count}");
+}
+```
+
+The value of `Borrow()` or `BorrowMut()` cannot be kept in a variable, a field or a return value, and nothing changes through `Borrow()`:
+
+~~~nz error="cannot change the `List<string>` of a `RefCell<List<string>>` through `Borrow()`, which reaches it for reading; use `BorrowMut()`"
+package main;
+
+import std.collections.List;
+import std.memory.RefCell;
+
+void Main(string[] args) {
+    var log = new RefCell<List<string>>(new List<string>());
+    log.Borrow().Add("start");
+}
+~~~
+
+When the program runs, a borrow of a part of the value that owns something (an `in` or `ref` argument, a receiver, a `foreach`) lends the cell until the call returns or the loop is left, and replacing or changing such a part needs the cell unlent. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
+
+```nz stderr="nz: RefCell changed while it is borrowed" exit="1" stdout="1\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.memory.RefCell;
+
+void Main(string[] args) {
+    var r = new RefCell<List<int>>(new List<int>());
+    r.BorrowMut().Add(1);
+    foreach (var x in r.Borrow()) {
+        Console.WriteLine(x);
+        r.BorrowMut().Add(x);
+    }
+}
+```
+
+Parts that own nothing, such as an `int` field, are read and written without a lend: no borrow of them can be left dangling. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
+
+Shared objects that change hold a cell. A `Shared<RefCell<T>>` is an object that every handle may change under these checks, and a `Shared<Cell<int>>` a counter:
+
+```nz output="5 2\n10 2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.memory.Cell;
+import std.memory.RefCell;
+import std.memory.Shared;
+
+class Item {
+    public int N;
+}
+
+void Main(string[] args) {
+    var s = new Shared<RefCell<List<Item>>>(new RefCell<List<Item>>(new List<Item>()));
+    var t = s;
+    s.BorrowMut().Add(new Item());
+    t.BorrowMut()[0].N = 5;
+    Console.WriteLine($"{s.Borrow()[0].N} {Shared.StrongCount(s)}");
+    var a = new Shared<Cell<int>>(new Cell<int>(0));
+    var b = a;
+    b.Set(b.Get() + 5);
+    a.Set(a.Get() * 2);
+    Console.WriteLine($"{b.Get()} {Shared.StrongCount(a)}");
+}
+```
+
+An `Arc<T>` cannot hold a `Cell<T>` or a `RefCell<T>` at any depth: the object of an `Arc<T>` never changes.
 
 Dropping shared objects needs a bounded C stack whatever their shape, as for owned classes: a chain through a field of the payload's own type (`Shared<Node>? Next` in `Node`), a list of handles on each step, alternating types or `Arc<T>` links can be as long as memory allows.
 
