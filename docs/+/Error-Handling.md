@@ -59,7 +59,7 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 | `Value` of an optional that holds `null` | `nz: InvalidOperationException: Nullable object must have a value.` | `n.Value` on an `int?` that is `null` | 1 |
 | `x!` of an optional that holds `null` | `nz: NullReferenceException: Object reference not set to an instance of an object.` | `s!.Length` on a `string?` that is `null` | 1 |
 | A `switch` expression where no arm matches | `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.` | `x switch { 1 => "a", 2 => "b" }` with `x` = 3 | 1 |
-| A shared object changed while a part of it is lent | `nz: shared object changed while it is lent` | adding to a list through one `Shared` handle while a `foreach` walks it through another | 1 |
+| A `RefCell<T>` changed while it is borrowed | `nz: RefCell changed while it is borrowed` | adding to the list of a `RefCell<List<int>>` through `BorrowMut()` while a `foreach` walks it through `Borrow()` | 1 |
 | Not enough memory (dagger) | `nz: out of memory` | `new long[2000000000]` on a machine that refuses 16 GB | 1 |
 | A string longer than 2,147,483,647 bytes made by an operator (dagger) | `nz: string too long` | `s = s + s` 31 times | 1 |
 | Calls nested too deep (a stack overflow) | `nz: stack overflow` | a function that calls itself forever; on Linux and macOS (on Windows the process ends without the line) | 1 |
@@ -164,29 +164,30 @@ string s = x switch { 1 => "a", 2 => "b" };
 Console.WriteLine(s);
 ```
 
-```nz stderr="nz: shared object changed while it is lent" stdout="1\n"
+```nz stderr="nz: RefCell changed while it is borrowed" stdout="1\n"
 package main;
 
 import std.io.Console;
 import std.collections.List;
+import std.memory.RefCell;
 import std.memory.Shared;
 
 class Node {
-    List<int> Items = new List<int>();
+    public RefCell<List<int>> Items = new RefCell<List<int>>(new List<int>());
 }
 
 void Main(string[] args) {
     var a = new Shared<Node>(new Node());
     var b = a;
-    a.Items.Add(1);
-    foreach (var x in a.Items) {
+    a.Items.BorrowMut().Add(1);
+    foreach (var x in a.Items.Borrow()) {
         Console.WriteLine($"{x}");
-        b.Items.Add(2);
+        b.Items.BorrowMut().Add(2);
     }
 }
 ```
 
-The other lend messages (`shared object lent for writing while a part of it is lent for reading` and its relatives) are in [Ownership](Ownership.md#lends-are-checked-when-the-program-runs).
+The other `RefCell<T>` messages (`nz: RefCell borrowed for writing while it is borrowed for reading` and `nz: RefCell borrowed for reading while it is borrowed for writing`) are in [Ownership](Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt).
 
 ### Errors of the standard library
 
