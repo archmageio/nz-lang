@@ -31,7 +31,7 @@ Here `a[0]` is `""` and `b[0]` is `null`. NZ has no `null` in a non-optional typ
 
 ## What makes a `T?` safe to use (narrowing)
 
-The compiler tracks, syntactically, the local variables and parameters (except `ref` parameters) that are certainly not `null` at a given point.
+The compiler tracks, syntactically, the local variables and parameters (except `ref` parameters) that are certainly not `null` at a given point, and the fields reached from them through other fields (section [Fields](#fields)).
 
 | Form | Safe in |
 |---|---|
@@ -154,6 +154,71 @@ string? s = null;
 bool ok = s != null && s.Length > 0;
 bool empty = s == null || s.Length == 0;
 var n = s != null ? s.Length : 0;
+```
+
+### Fields
+
+The same tests narrow a field of a local variable, of a parameter or of `this`, and a field reached from one of them through other fields: `this.Head`, `Head` written without `this.`, `h.Head`, `h.Head.Next`. The field stays narrowed until something in between may write it:
+
+- an assignment to the field or to what holds it (`h.Head = ...`, `h = ...`);
+- a call of a `mut` method on what holds it, or of a virtual method that is not `readonly` (an override may be `mut`); such a call ends what is below its receiver, so `h.Head.Cut()` keeps `h.Head` and ends `h.Head.Next`;
+- `ref` or `out` of the field or of what holds it, and a `ref` borrow of them;
+- a call that may run a lambda or a local function that writes it;
+- any assignment or call inside `unsafe`.
+
+A method without `mut` only reads its object, and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share. An assignment or a `??=` does not narrow a field.
+
+```nz output="3\n5\n"
+package main;
+
+import std.io.Console;
+
+public class Node {
+    public int V;
+    public Node? Next;
+    public Node(int v) { V = v; }
+}
+
+public class List2 {
+    public Node? Head;
+
+    public int First() {
+        if (Head == null) { return 0; }
+        return Head.V;
+    }
+}
+
+void Main(string[] args) {
+    mut var l = new List2();
+    l.Head = new Node(3);
+    Console.WriteLine(l.First());
+    if (l.Head != null && l.Head.Next == null) {
+        l.Head.Next = new Node(5);
+        if (l.Head.Next != null) { Console.WriteLine(l.Head.Next.V); }
+    }
+}
+```
+
+```nz error="possibly null"
+package main;
+
+public class Node {
+    public int V;
+    public Node(int v) { V = v; }
+}
+
+public class Holder {
+    public Node? Head;
+    public mut void Clear() { Head = null; }
+}
+
+void Main(string[] args) {
+    mut var h = new Holder();
+    if (h.Head != null) {
+        h.Clear();
+        int v = h.Head.V;
+    }
+}
 ```
 
 ## Null-conditional indexing `?[`
@@ -329,7 +394,7 @@ Console.WriteLine($"[{s + "x"}] [{t}] [{u + "b" + s}]");
 `x!` is the value of `x`, an optional of a reference type: a `string?`, a class or interface, an array, a collection, a `Shared<T>` or `Arc<T>` handle, or a function value. Its type is `T`. The check runs where the `!` is written: when `x` is null, `x!` throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, and nothing after it in the expression runs. A `catch` can take the exception; uncaught, it stops the program with `nz: NullReferenceException: Object reference not set to an instance of an object.` and exit status 1.
 
 - In a chain, each `!` checks the value on its left: `a!.Next!.V` throws at the first null.
-- `x!` works where a check cannot narrow: on a field, on a `ref` parameter, on an element, on a call result.
+- `x!` works where a check cannot narrow: on a property, a static, a field reached through a handle, a `ref` parameter, an element, a call result.
 - `x!` is the place `x`: `x!.M()` and `F(in x!)` borrow `x`, and `var y = x!;` or a by-value argument `F(x!)` moves the value out of `x`, so a later use of `x` is a use of a moved value. On a call result, `F()!.M()` uses the temporary, which is dropped at the end of the statement, and `var y = F()!;` takes it over.
 - On a local declared `T?` that a test narrowed, `!` checks nothing more.
 - On an optional value type (`int?`, a struct, an enum, a tuple), `!` is an error: `.Value` (which throws `InvalidOperationException`) and `??` are the ways to read it.
@@ -375,7 +440,7 @@ Console.WriteLine(none.Value);   // stops the program
 
 ## Current limits
 
-- **Fields are never narrowed**, only local variables and parameters. Copy to a local variable first, or read the field with `!`.
+- **A property, a static and a field reached through a handle are never narrowed** (section [Fields](#fields)). Copy to a local variable first, or read the value with `!`.
 - **`ref` parameters are never narrowed either**, because they can alias a field or another `ref` argument that is written in the middle of the block. Use `?.`, `??`, or copy to a local variable first.
 
 ```nz error="possibly null"
