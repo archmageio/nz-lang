@@ -164,6 +164,8 @@ The same tests narrow a field of a local variable, of a parameter or of `this`, 
 - a call of a `mut` method (or `Dispose()`) on what holds it; such a call ends what is below its receiver, so `h.Head.Cut()` keeps `h.Head` and ends `h.Head.Next`;
 - `ref` or `out` of the field or of what holds it, and a `ref` borrow of them;
 - a call that may run a lambda or a local function that writes it;
+- a write or a `mut` call through a variable a pattern binds (`h is Holder q`, a `case` or a `switch` arm): it may name the same object as the field's path, so it ends every narrowed field; a write of a number, a `bool`, a `char` or a string through it ends none;
+- a write or a `mut` call through a cast or a choice of objects (`((Holder)h).Head = null;`, `(b ? h : g).Clear();`), which also ends every narrowed field;
 - any assignment or call inside `unsafe`.
 
 A method without `mut` only reads its object, also a virtual or interface method (no override or implementation of it may be `mut`), and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share. An assignment or a `??=` does not narrow a field.
