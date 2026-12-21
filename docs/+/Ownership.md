@@ -1359,6 +1359,52 @@ void Main(string[] args) {
 
 `r = t.First();` in its place is an error, because `brief` ends with the block. A field of such a struct that holds a borrow and names no lifetime is an error that says which to write; a field whose type is another `ref struct` or a function value cannot name one yet, so it is not supported in a struct with several lifetimes. A function that takes the struct by value, such as `Sum`, sees one lifetime that both groups outlive, so its result borrows from all of them.
 
+### Structs that hold a borrow
+
+A field of a `ref struct` may also be a borrow, `in T` or `ref T`. Such a field is a borrow kept in a value: the struct does not own what the field reaches, and every use of the field reads or writes the place it borrows, as a local declared `ref` does. Building the struct is the borrow (`Value = ref a`), so the borrow checker keeps `a` borrowed while the struct is used, and dropping the struct drops none of what its borrows reach. A field that is a borrow is not rebound; build a new value of the struct instead.
+
+A local declared `mut ref T` or `mut in T` may be rebound: `r = ref b;` makes it borrow `b` from then on, and the place it borrowed before keeps its value.
+
+```nz output="22\n7\n2\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+ref struct Tally {
+    ref int Total;
+    in List<int> Items;
+
+    mut void Add() {
+        foreach (var x in Items) {
+            Total += x;
+        }
+    }
+}
+
+void Main(string[] args) {
+    mut int sum = 1;
+    mut var items = new List<int>();
+    items.Add(3);
+    items.Add(4);
+    {
+        mut var t = new Tally { Total = ref sum, Items = in items };
+        t.Add();
+        t.Add();
+        t.Total += 7;
+    }
+    Console.WriteLine(sum);
+    mut int a = 0;
+    mut int b = 0;
+    mut ref int r = ref a;
+    r = 7;
+    r = ref b;
+    r = 2;
+    Console.WriteLine(a);
+    Console.WriteLine(b);
+}
+```
+
 ## One writer or many readers
 
 At every point of a function a value has either one borrow for writing in use, or any number of borrows for reading. Within one call every argument is borrowed until the call returns, so an argument passed by `ref`, a moved argument, or a receiver that a method changes cannot share storage with any other argument or receiver of that call. Several `in` borrows of the same value are fine. Passing the same variable twice, once by `ref`, is rejected:
