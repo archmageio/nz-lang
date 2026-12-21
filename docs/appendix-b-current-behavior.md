@@ -84,9 +84,9 @@ void Main(string[] args) {
 }
 ```
 
-**A struct in a `List<T>`**: assigning a field, `l[0].X = v`, writes into the list. Calling a method, `l[0].M()`, depends on the struct. A struct of plain data (numbers, `bool`, `char`, enums, such structs) is copied, and the method runs on the copy, so what it changes is lost:
+**A struct in a `List<T>`**: assigning a field, `l[0].X = v`, writes into the list, and so does a `mut` method: `l[0].M()` changes the element where the list keeps it. The same holds for an element of an array or a `Dictionary`, for a field of an element (`l[0].Inner.M()`), for a compound assignment or `++` on a field of an element, and for `x?.M()` on an optional struct. Whether the struct holds a `string` or other owned data makes no difference:
 
-```nz output="5\n"
+```nz output="6\n"
 package main;
 
 import std.io.Console;
@@ -106,28 +106,24 @@ void Main(string[] args) {
 }
 ```
 
-A struct that owns something (a `string`, a class object, a list, an array, or a struct that does) is move-only: it cannot be copied, so the method runs on the value stored in the list and its changes stay. The same holds for such a struct reached through `x?.M()`, a `foreach` variable or a pattern variable:
+A `mut` method needs a place it can change. On a value that no variable holds (the result of a call, `new`, a cast, `?:`, the copy that a `get` accessor or an indexer returns, `x.Value` of an optional) the change would be lost, so the call is refused:
 
-```nz output="6\n"
+```nz error="it changes its object, which is the result of a call, not a variable"
 package main;
 
-import std.io.Console;
-import std.collections.List;
-
-struct Q {
+struct P {
     int X;
-    List<int> Log = new List<int>();
     mut void Bump() { X = X + 1; }
 }
 
+P Make() { return new P(); }
+
 void Main(string[] args) {
-    mut List<Q> qs = new List<Q>();
-    qs.Add(new Q());
-    qs[0].X = 5;
-    qs[0].Bump();
-    Console.WriteLine($"{qs[0].X}");
+    Make().Bump();
 }
 ```
+
+A `readonly` field outside the constructors of its type, a `foreach` variable and a pattern variable without `mut` cannot be changed either, so a `mut` method on one of them is refused too. Store the value in a `mut` variable, call the method there, and use that variable.
 
 **Deep recursion stops the program with `nz: stack overflow`** and status 1 on Linux and macOS: the program runs on a thread whose stack has a guard below it, and running into the guard is that stop, after what the program printed is written out. No `catch` takes it. The stack is the stack limit of the process (`ulimit -s`, else 8M) unless the program asks for another size: `StackSize` in `Package.nz` (see [20.3](20-module-system-and-visibility.md)) or `--stack-size` (`nzc build`, `run` and `test`), as bytes or with `K`, `M` or `G`, 64K to 1T. A recursion a million calls deep, such as `int Depth(int n) => n == 0 ? 0 : 1 + Depth(n - 1);` called with 1000000, overflows the default 8M in a debug build and runs with `nzc run --stack-size 256M app.nz`.
 

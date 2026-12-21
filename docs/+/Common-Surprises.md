@@ -214,7 +214,7 @@ class P {
 void Main(string[] args) { }
 ~~~
 
-Write `[#Format]` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. So does `ToString()` of an `object` that holds the class ([24.2](../24-reflection-and-meta-programming.md#object)): `object` is not a base class, and no `override` is written. Without either, an interpolation hole holding a class value is not supported yet (`nzc build` stops with `codegen: converting `P` to a string is not yet supported`, code NZ9001), so write a method with a name of your own and interpolate what it returns:
+Write `[#Format]` before the class for a generated `ToString()`, or write `string ToString()` yourself and implement `IFormattable` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)); an interpolation hole, a `+` with a string and `Console.WriteLine` then use it. So does `ToString()` of an `object` that holds the class ([24.2](../24-reflection-and-meta-programming.md#object)): `object` is not a base class, and no `override` is written. Without either, a class value has no text form, and `nzc check` refuses it in an interpolation hole or in a `+` with a string (``` `P` has no text form: give it `[#Format]`, or implement `IFormattable` with a `ToString()` method ```), so write a method with a name of your own and interpolate what it returns:
 
 ```nz output="P(3)\n"
 package main;
