@@ -48,7 +48,9 @@ The report goes to stdout; the exit code is 0 when every test passes, and 1 when
 
 `nzc test --leaks` is accepted and changes nothing, since the report is always read; `nzc test --sanitize` builds the tests with the sanitizers (below), and a sanitizer report fails its test.
 
-Limits: no filter by test name, no time limit per test (a test that does not stop hangs `nzc test`), no parallel test runs, and the temporary folder is left behind when `nzc` is killed.
+`nzc test --filter <text>` runs only the tests whose name holds the text (the option may be given more than once, and a test runs when its name holds one of the texts); the report counts only those. When no test matches, `nzc: no test matches the filter` goes to stderr and the exit code is 1, so a misspelled filter does not pass unnoticed. `nzc test --list` checks the package and prints the name of each test that would run, one per line, without building anything.
+
+Limits: no time limit per test (a test that does not stop hangs `nzc test`), no parallel test runs, and the temporary folder is left behind when `nzc` is killed.
 
 ## `nzc fmt`
 
@@ -127,15 +129,47 @@ A mistyped command or option gets the closest one the command takes, and the lin
 ```text
 $ nzc build app.nz --relase
 nzc: unknown option `--relase`; did you mean `--release`?
-usage: nzc <parse|check|build|run|test|docs|fmt|lsp|add|remove|fetch|update|tree|explain|help> <argument>
+usage: nzc <new|init|check|build|run|test|install|clean|fmt|docs|lsp|add|remove|fetch|update|tree|explain|targets|env|completions|parse|help> <argument>
 run `nzc help build` for the options of `build`
 ```
 
-The help, the usage line, the suggestions and the `cli` table of [0.2 Toolchain](../00-introduction.md#02-toolchain) are written from one table inside the compiler, and its tests check that table against the options the command line takes.
+The help, the usage line, the suggestions, the shell completions, the `cli` table of [0.2 Toolchain](../00-introduction.md#02-toolchain) and the command reference below are written from one table inside the compiler, and its tests check that table against the options the command line takes.
+
+## A project from start to end
+
+```text
+nzc new hello             create hello/ with Package.nz, src/Program.nz, src/ProgramTest.nz and .gitignore
+nzc run hello             build in a temporary folder and run
+nzc test hello            run the [Test] functions
+nzc build hello           write hello/bin/hello
+nzc install hello         build with --release and copy the program into ~/.local/bin
+nzc clean hello           remove what build wrote in hello/bin
+```
+
+**`nzc new <folder>`** creates the folder (it must not exist, or be empty) with a project named after it: `Package.nz` with `Name`, `Version = "0.1.0"` and `Source = "src"`, a `src/Program.nz` whose `Main` prints a greeting, a `src/ProgramTest.nz` with one `[Test]`, and a `.gitignore` that leaves out `bin/`, the folder `nzc build` writes to (`Package.lock` is kept). The folder's name must be a package name: a letter or `_`, then letters, digits or `_`. **`nzc init [folder]`** writes the same files into a folder that exists, the current one by default. Neither writes over a file: when one of the files exists, `init` stops before it writes anything and names it. With `--script`, both write one script `<name>.nz` instead, which starts with `#!/usr/bin/env nzc` and is marked executable on Linux and macOS. The files of a new project are in the format of `nzc fmt`.
+
+**`nzc install <file.nz|folder>`** builds the program as `nzc build --release` does, for this machine, in a temporary folder, and copies the executable into `--to <folder>`, else `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows), creating the folder when it is missing. A program of that name there is replaced in one step, so a failed build leaves it as it was. `nzc` writes nothing outside that folder and asks for no other rights. It prints `installed <path>`, and a note on stderr when the folder is not on the `PATH`.
+
+**`nzc clean [folder]`** removes from `<folder>/bin` the executables `nzc build` names after the folder (`<name>`, and `<name>-<short name>` from `--all-targets`, with each target's suffix), the loader and the page of a `--target browser` build when `nzc` wrote them, and then `bin` itself when it is empty; any other file stays. Each path removed is printed. `nzc clean --cache` also removes the object cache, the C header cache and the cache of `zig` in the cache folder (see "Build units and the object cache"), but keeps the package store, which `--offline` builds read.
+
+**`nzc build --emit-c <folder>`** builds as usual and also writes the C files of the program into the folder: the runtime unit as `nz_runtime.c` when the build is in units, and each unit under the name its `#line` directives use, to read or to debug the generated C.
+
+## Tools and machine
+
+**`nzc env`** shows what `nzc` works with: its version, commit and build date, its own path, the runtime folder, the cache folder and the package store, the C compiler (`NZ_CC`, else `clang`), TCC and `zig` with the path found and the first line of their version, or `not found`, and the `NZ_` variables that are set. It changes nothing and exits with 0. **`nzc targets`** lists the targets `--target` takes, with their short names, triples and whether a program built for them runs on this machine. Both take `--format json` for one JSON object.
+
+**`nzc completions <bash|zsh|fish|powershell>`** prints a completion script for the shell: the commands, the options of each command, the values of `--format`, `--cc` and `--target`, and the commands after `help`. Load it from the shell's start file:
+
+```text
+source <(nzc completions bash)                          in ~/.bashrc
+source <(nzc completions zsh)                           in ~/.zshrc, after compinit
+nzc completions fish | source                           in ~/.config/fish/config.fish
+nzc completions powershell | Out-String | Invoke-Expression   in the PowerShell profile
+```
 
 ## Version and target
 
-`nzc --version` (or `-V`) prints `nzc <version> (<commit hash> <build date>)` and exits 0. The hash and the date are the ones given when `nzc` is built, and `unknown` when none was given. While NZ is in development the version is a development version `0.0.x-dev`, marked on the main branch without a git tag; the versions and what each contains are listed in the compiler's `CHANGELOG.md`. There is no release pipeline.
+`nzc --version` (or `-V`) prints `nzc <version> (<commit hash> <build date>)` and exits 0. The hash and the date are the commit `nzc` was built from and the date of that commit, read from git when `nzc` is built from a checkout (or given to `zig build` as `-Dgit-hash` and `-Dbuild-date`), and `unknown` when neither is known. While NZ is in development the version is a development version `0.0.x-dev`, marked on the main branch without a git tag; the versions and what each contains are listed in the compiler's `CHANGELOG.md`. There is no release pipeline.
 
 `nzc build` and `nzc check` take `--target <triple>`; the triples it accepts are listed with the commands in [0.2 Toolchain](../00-introduction.md#02-toolchain), and any other triple is an error. Each triple but `x86_64-pc-windows-msvc` also has a short name, which means exactly that triple:
 
@@ -424,4 +458,463 @@ The generators available:
 | `keywords` | the keyword list |
 | `precedence` | operator precedence |
 | `cli` | the `nzc` commands |
+| `cli-reference` | each `nzc` command with its usage, options, environment and examples |
 | `std` | built-in types and their members |
+
+## Command reference
+
+Every command with its usage, its options, the environment variables it reads and examples, as `nzc help <command>` prints them; written from the compiler's table.
+
+<!-- GEN:cli-reference -->
+### `nzc new`
+
+```text
+nzc new <folder> [--script]
+```
+
+Create a project in a new folder: `Package.nz`, a program and a test.
+
+| Option | Meaning |
+|---|---|
+| `--script` | Write one script file `<name>.nz` that runs on its own, instead of a project. |
+
+```text
+nzc new hello
+nzc new tool --script
+```
+
+### `nzc init`
+
+```text
+nzc init [folder] [--script]
+```
+
+Create a project in an existing folder, the current one by default.
+
+| Option | Meaning |
+|---|---|
+| `--script` | Write one script file `<name>.nz` that runs on its own, instead of a project. |
+
+```text
+nzc init
+nzc init tools/app
+```
+
+### `nzc check`
+
+```text
+nzc check <file.nz|folder> [--target triple] [--no-runtime] [-I dir] [--verbose] [--offline] [--format human|json] [-Werror]
+```
+
+Check a file or a package and print every error, without building.
+
+| Option | Meaning |
+|---|---|
+| `--target triple` | Check for another machine and its C headers: a triple or a short name. |
+| `--no-runtime` | A program that links the C library only: no strings, classes or `Console`. |
+| `-I dir` | Add a folder where `import c` looks for C headers (repeatable). |
+| `--verbose` | Print what each `import c` header gave and each declaration that was skipped. |
+| `--offline` | Fetch no dependency: use `Package.lock` and the package store only. |
+| `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
+| `-Werror` | Treat warnings as errors. |
+| `--dump-mir` | Print the MIR of every body the borrow checker lowered (a debug aid). |
+
+Environment: `NZ_DIAG_JSON`, `NZ_ZIG`, `NZ_CACHE_DIR`.
+
+```text
+nzc check app.nz
+nzc check src --format json
+```
+
+### `nzc build`
+
+```text
+nzc build <file.nz|folder> [-o out] [--target triple] [--all-targets] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--emit-c-part out.h] [--emit-c dir] [--format human|json] [-Werror]
+```
+
+Check the program, translate it to C and compile it to an executable.
+
+| Option | Meaning |
+|---|---|
+| `-o out` | The executable to write (with `--all-targets`, the folder). |
+| `--target triple` | Build for another machine: a triple or a short name such as `windows`. |
+| `--all-targets` | Build one executable for every target with a short name. |
+| `--release` | Optimised C (`-O2`) without debug info, instead of a debug build. |
+| `-g` | With `--release`, keep the debug info and the `#line` directives. |
+| `--leaks` | Build in the allocation report: live objects and strings are printed at exit. |
+| `--sanitize` | Build with the address and undefined-behavior sanitizers (this machine only). |
+| `--rebuild` | Compile every C unit again, whatever the object cache holds. |
+| `--cc clang\|tcc` | The C compiler; by default TCC for a debug build here, else clang. |
+| `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
+| `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
+| `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
+| `-I dir` | Add a folder where `import c` looks for C headers (repeatable). |
+| `--offline` | Fetch no dependency: use `Package.lock` and the package store only. |
+| `--no-runtime` | A program that links the C library only: no strings, classes or `Console`. |
+| `--emit-c-part out.h` | Write the C of the `[Export]` functions as a header, not an executable. |
+| `--emit-c dir` | Also write the generated C files into `dir`, to read or debug them. |
+| `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
+| `-Werror` | Treat warnings as errors. |
+
+Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
+
+```text
+nzc build app.nz
+nzc build src -o app --release
+nzc build app.nz --target windows
+nzc build app.nz --emit-c c-out
+```
+
+### `nzc run`
+
+```text
+nzc run <file.nz|folder> [--target triple] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--format human|json] [-Werror] [-- args...]
+```
+
+Build the program in a temporary folder and run it; `--` passes arguments.
+
+| Option | Meaning |
+|---|---|
+| `--target triple` | A target that runs on this machine, such as `linux-musl` or `linux-bare`. |
+| `--release` | Optimised C (`-O2`) without debug info, instead of a debug build. |
+| `-g` | With `--release`, keep the debug info and the `#line` directives. |
+| `--leaks` | Build in the allocation report: live objects and strings are printed at exit. |
+| `--sanitize` | Build with the address and undefined-behavior sanitizers (this machine only). |
+| `--rebuild` | Compile every C unit again, whatever the object cache holds. |
+| `--cc clang\|tcc` | The C compiler; by default TCC for a debug build here, else clang. |
+| `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
+| `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
+| `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
+| `-I dir` | Add a folder where `import c` looks for C headers (repeatable). |
+| `--offline` | Fetch no dependency: use `Package.lock` and the package store only. |
+| `--no-runtime` | A program that links the C library only: no strings, classes or `Console`. |
+| `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
+| `-Werror` | Treat warnings as errors. |
+| `-- args...` | Everything after it goes to the program as `args`, options too. |
+
+Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_ALLOC_REPORT`, `NZ_HASH_SEED`.
+
+```text
+nzc run app.nz
+nzc run app.nz --release -- input.txt -v
+```
+
+### `nzc test`
+
+```text
+nzc test <file.nz|folder> [--filter text] [--list] [--target triple] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--format human|json] [-Werror]
+```
+
+Build the `[Test]` functions and run each in its own process.
+
+| Option | Meaning |
+|---|---|
+| `--filter text` | Run only the tests whose name holds `text` (repeatable). |
+| `--list` | Print the names of the tests that would run, one per line; build nothing. |
+| `--target triple` | A target that runs on this machine, such as `linux-musl`. |
+| `--release` | Optimised C (`-O2`) without debug info, instead of a debug build. |
+| `-g` | With `--release`, keep the debug info and the `#line` directives. |
+| `--leaks` | No effect: `test` always fails a test that leaves objects alive. |
+| `--sanitize` | Build with the address and undefined-behavior sanitizers (this machine only). |
+| `--rebuild` | Compile every C unit again, whatever the object cache holds. |
+| `--cc clang\|tcc` | The C compiler; by default TCC for a debug build here, else clang. |
+| `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
+| `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
+| `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
+| `-I dir` | Add a folder where `import c` looks for C headers (repeatable). |
+| `--offline` | Fetch no dependency: use `Package.lock` and the package store only. |
+| `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
+| `-Werror` | Treat warnings as errors. |
+
+Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_HASH_SEED`.
+
+```text
+nzc test src
+nzc test src --filter Parse
+nzc test src --list
+```
+
+### `nzc install`
+
+```text
+nzc install <file.nz|folder> [--to dir] [-g] [--rebuild] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--format human|json] [-Werror]
+```
+
+Build the program with `--release` and copy it into a folder of programs.
+
+| Option | Meaning |
+|---|---|
+| `--to dir` | The folder to copy the program into, instead of `~/.local/bin`. |
+| `-g` | With `--release`, keep the debug info and the `#line` directives. |
+| `--rebuild` | Compile every C unit again, whatever the object cache holds. |
+| `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
+| `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
+| `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
+| `-I dir` | Add a folder where `import c` looks for C headers (repeatable). |
+| `--offline` | Fetch no dependency: use `Package.lock` and the package store only. |
+| `--no-runtime` | A program that links the C library only: no strings, classes or `Console`. |
+| `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
+| `-Werror` | Treat warnings as errors. |
+
+Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
+
+```text
+nzc install app.nz
+nzc install src --to ~/bin
+```
+
+### `nzc clean`
+
+```text
+nzc clean [folder] [--cache]
+```
+
+Remove what `nzc build` wrote for a package, and with `--cache` the caches.
+
+| Option | Meaning |
+|---|---|
+| `--cache` | Also remove the object, C header and `zig` caches (not the package store). |
+
+Environment: `NZ_CACHE_DIR`.
+
+```text
+nzc clean
+nzc clean src --cache
+```
+
+### `nzc fmt`
+
+```text
+nzc fmt [--check] <file.nz|file.md|folder>...
+```
+
+Format NZ code in place, in its one format.
+
+| Option | Meaning |
+|---|---|
+| `--check` | Write nothing; list the files that would change and exit with 1 when there is one. |
+| `-` | Read standard input and write the result to standard output, for editors. |
+
+Environment: `NZ_DIAG_JSON`.
+
+```text
+nzc fmt src
+nzc fmt --check README.md src
+```
+
+### `nzc docs`
+
+```text
+nzc docs <dir>
+```
+
+Refresh the `GEN` sections of the Markdown files in a folder.
+
+```text
+nzc docs docs
+```
+
+### `nzc lsp`
+
+```text
+nzc lsp
+```
+
+Run the language server over standard input and output, for an editor.
+
+| Option | Meaning |
+|---|---|
+| `--stdio` | Accepted and ignored: standard input and output is the only transport. |
+
+```text
+nzc lsp
+```
+
+### `nzc <file.nz>`
+
+```text
+nzc <file.nz> [args...]
+```
+
+Run a script: `nzc app.nz a b` is `nzc run app.nz -- a b`.
+
+### `nzc add`
+
+```text
+nzc add <url|folder> [--tag t|--commit c|--hash h] [-C folder]
+```
+
+Add a dependency to `Package.nz` and fetch it.
+
+| Option | Meaning |
+|---|---|
+| `--tag t` | The git tag to depend on. |
+| `--commit c` | The git commit to depend on. |
+| `--hash h` | The BLAKE3 hash an archive must have. |
+| `-C folder` | The project folder, instead of the current folder. |
+
+Environment: `NZ_CACHE_DIR`.
+
+```text
+nzc add https://example.com/json.git --tag v1.2.0
+nzc add ../shared
+```
+
+### `nzc remove`
+
+```text
+nzc remove <name> [-C folder]
+```
+
+Remove a dependency from `Package.nz` and `Package.lock`.
+
+| Option | Meaning |
+|---|---|
+| `-C folder` | The project folder, instead of the current folder. |
+
+```text
+nzc remove json
+```
+
+### `nzc fetch`
+
+```text
+nzc fetch [-C folder]
+```
+
+Resolve the dependencies into `Package.lock` and the package store.
+
+| Option | Meaning |
+|---|---|
+| `-C folder` | The project folder, instead of the current folder. |
+
+Environment: `NZ_CACHE_DIR`.
+
+```text
+nzc fetch
+nzc fetch -C tools/app
+```
+
+### `nzc update`
+
+```text
+nzc update [name...] [-C folder]
+```
+
+Resolve dependencies again, so a tag is read anew.
+
+| Option | Meaning |
+|---|---|
+| `-C folder` | The project folder, instead of the current folder. |
+
+Environment: `NZ_CACHE_DIR`.
+
+```text
+nzc update
+nzc update json
+```
+
+### `nzc tree`
+
+```text
+nzc tree [-C folder]
+```
+
+Print the dependency graph that `Package.lock` records.
+
+| Option | Meaning |
+|---|---|
+| `-C folder` | The project folder, instead of the current folder. |
+
+```text
+nzc tree
+```
+
+### `nzc explain`
+
+```text
+nzc explain <NZxxxx>
+```
+
+Print what a diagnostic code means, with a wrong program and the fix.
+
+```text
+nzc explain NZ1003
+```
+
+### `nzc targets`
+
+```text
+nzc targets [--format human|json]
+```
+
+List the targets of `--target`: short names, triples, and which run here.
+
+| Option | Meaning |
+|---|---|
+| `--format human\|json` | Print lines of text (`human`, the default) or one JSON object. |
+
+```text
+nzc targets
+nzc targets --format json
+```
+
+### `nzc env`
+
+```text
+nzc env [--format human|json]
+```
+
+Show the version, the tools found and the folders `nzc` uses.
+
+| Option | Meaning |
+|---|---|
+| `--format human\|json` | Print lines of text (`human`, the default) or one JSON object. |
+
+Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`.
+
+```text
+nzc env
+nzc env --format json
+```
+
+### `nzc completions`
+
+```text
+nzc completions <bash|zsh|fish|powershell>
+```
+
+Print a shell script that completes the commands and options of `nzc`.
+
+```text
+nzc completions bash
+nzc completions fish
+```
+
+### `nzc parse`
+
+```text
+nzc parse <file.nz>
+```
+
+Parse a file and print its syntax tree, or its syntax errors.
+
+Environment: `NZ_DIAG_JSON`.
+
+```text
+nzc parse app.nz
+```
+
+### `nzc help`
+
+```text
+nzc help [command]
+```
+
+Print this overview, or the usage and options of one command.
+
+```text
+nzc help
+nzc help build
+```
+<!-- /GEN -->
