@@ -107,7 +107,7 @@ int x = 1;
 x ??= 2;
 ~~~
 
-**When `??=` counts as a null check.** Only the statement form narrows: a `??=` that is a whole statement directly inside a block makes a local variable non-null for the rest of that block (see [Null Safety](+/Null-Safety.md)). It does not narrow a field, an element or a `ref` parameter, and it does not narrow inside an expression (an initializer, a `&&` operand, an interpolation hole).
+**When `??=` counts as a null check.** Only the statement form narrows: a `??=` that is a whole statement directly inside a block makes a local variable, or a field reached from one (`h.Head ??= n;`), non-null for the rest of that block (see [Null Safety](+/Null-Safety.md)). It does not narrow a property, a static, an element or a `ref` parameter, and it does not narrow inside an expression (an initializer, a `&&` operand, an interpolation hole).
 
 ```nz fragment error="possibly null"
 int? a = args.Length;

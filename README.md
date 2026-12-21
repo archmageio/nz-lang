@@ -7,7 +7,7 @@
 
 <h1 align="center">NZ Programming Language</h1>
 
-**NZ** (North Zen) is a systems programming language that is memory safe through **ownership** and **borrowing**, checked at compile time. Its syntax is a plain brace syntax with classes, structs, interfaces and generics. The compiler is written in **Zig**: it translates NZ to C, and the C is built with `zig cc`.
+**NZ** (North Zen) is a systems programming language that is memory safe through **ownership** and **borrowing**, checked at compile time, with a few checks that run while the program runs (see "Why NZ" below). Its syntax is a plain brace syntax with classes, structs, interfaces and generics. The compiler is written in **Zig**: it translates NZ to C, and the C is built with `zig cc`.
 
 > NZ is a personal study in systems programming: I build a language to understand what lies beneath the ones I use. It is not stable and not meant for production, and anything in this documentation can change.
 
@@ -44,7 +44,7 @@ ARC is never the default: it is used only where it is written, so a hot path nev
 ## Why NZ
 
 - **Readable.** `class`, `struct`, `interface`, generics, properties, `var`, exceptions, in a plain brace syntax.
-- **Safe by ownership.** Memory errors are caught by the compiler, not found in production.
+- **Safe by ownership.** The compiler refuses a use of a moved value, a borrow that outlives its owner, and two borrows that conflict. Some checks run while the program runs: an index outside an array or list throws an exception, and a stack overflow or a conflicting change through a `Shared<T>` handle or a `RefCell<T>` stops the program with a message. Code inside an `unsafe` block is not checked this way; its author keeps it correct.
 - **Predictable.** Every value has one owner, and cleanup happens at a point you can read from the code.
 - **Small toolchain.** One compiler, from kernels (`no_runtime`) to servers.
 

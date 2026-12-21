@@ -1,21 +1,19 @@
 # Error Handling
 
-This guide explains what NZ code does when something goes wrong, today. Read it to judge what is right and what is wrong. Sections 1 to 7 describe what the compiler does now. Section 8 describes syntax that is **not available**.
+This guide explains what NZ code does when something goes wrong, today. Read it to judge what is right and what is wrong. Every section describes what the compiler does now.
 
-Every statement in sections 1 to 7 is checked by tests:
+Every statement is checked by tests:
 
 - Every `nz` block runs through the docs test (see [Compiler](Compiler.md)): a block with `output="..."` is built and run and must print exactly that; a block with `error="..."` must be refused with that message.
 - A block that stops the program cannot be an `output` block, because the docs test wants exit code 0. These blocks carry `stderr="..."` (and sometimes `exit="..."` and `stdout="..."`). A second test builds and runs them and compares what the program printed on standard error, its exit code and its standard output with the text in the block.
 - Three rows of the table in section 2 are marked with a dagger. They need a huge memory size, so no test runs them. They were run by hand.
-
-Section 8 is not checked by any test, because the feature is not available.
 
 ## 1. Overview
 
 NZ has two kinds of errors.
 
 1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and two run-time checks of `Index` (section 8).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error, and the standard library follows it: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. No member of the standard library returns a `Result`; `Result` stays as an optional library type for a program's own functions.
+2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. Exceptions with `try`/`catch` are the main way to report an error, and the standard library follows that rule: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. No member of the standard library returns a `Result`; `Result` stays as an optional library type for a program's own functions.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 

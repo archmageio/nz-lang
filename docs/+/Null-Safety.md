@@ -166,7 +166,37 @@ The same tests narrow a field of a local variable, of a parameter or of `this`, 
 - a call that may run a lambda or a local function that writes it;
 - any assignment or call inside `unsafe`.
 
-A method without `mut` only reads its object, also a virtual or interface method (no override or implementation of it may be `mut`), and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share. An assignment or a `??=` does not narrow a field.
+A method without `mut` only reads its object, also a virtual or interface method (no override or implementation of it may be `mut`), and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share.
+
+As for a local, an assignment of a value that is never null (`h.Head = new Node(1);`, `Head = n;` inside a method) or a `??=`, written as a whole statement, narrows the field too, until something may write it as above and to the end of the block the statement is in:
+
+```nz output="1\n5\n"
+package main;
+
+import std.io.Console;
+
+public class Node {
+    public int V;
+    public Node(int v) { V = v; }
+}
+
+public class Holder {
+    public Node? Head;
+
+    public mut int Fill() {
+        Head ??= new Node(5);
+        return Head.V;
+    }
+}
+
+void Main(string[] args) {
+    mut var h = new Holder();
+    h.Head = new Node(1);
+    Console.WriteLine(h.Head.V);
+    h.Head = null;
+    Console.WriteLine(h.Fill());
+}
+```
 
 ```nz output="3\n5\n"
 package main;
@@ -336,7 +366,7 @@ int b = a;
 Console.WriteLine($"{b}");
 ```
 
-`??=` does not narrow when it is inside a branch that the other path does not repeat, a loop, an inner block or an expression (`if (c) { a ??= 5; }`, `(a ??= 5)`, `c && (a ??= 5) > 0`), or when its target is a field, an element or a `ref` parameter:
+`??=` does not narrow when it is inside a branch that the other path does not repeat, a loop, an inner block or an expression (`if (c) { a ??= 5; }`, `(a ??= 5)`, `c && (a ??= 5) > 0`), or when its target is a property, a static, an element or a `ref` parameter (a field narrows as a local does, section [Fields](#fields)):
 
 ```nz fragment error="possibly null"
 int? a = args.Length;

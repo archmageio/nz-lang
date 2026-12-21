@@ -7,7 +7,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | If you write | NZ | Write instead |
 |---|---|---|
 | `var b = a;` for a class, expecting two names for one object | a class instance has one owner: `var b = a;` moves it and `a` cannot be used afterwards | pass it with `in` to lend it, or use `Shared<T>` ([1](#1-assignment-moves-an-owned-value), [2](#2-lend-with-in-instead-of-sharing-a-reference)) |
-| a method that stores a parameter in a field | an `in` parameter is only borrowed for the call and cannot be stored | take the parameter by value and move it in ([3](#3-no-stored-borrows)) |
+| a method that stores a parameter in a field | an `in` parameter is borrowed from the caller, and a class field cannot keep a borrow | take the parameter by value and move it in, or keep the borrow in a `ref struct` ([3](#3-only-a-ref-struct-keeps-a-borrow)) |
 | `public` and `private` to set access | the first letter decides: `Count` is public, `count` is private | spell the name for the access you mean ([4](#4-the-first-letter-sets-the-access)) |
 | `string s = null;` | a non-optional type never holds `null` | `string? s = null;` ([5](#5-null-is-for-optional-types-only)) |
 | `int x;` with the value given later | a local must be given a value when it is declared | `int x = 0;` ([6](#6-a-local-must-have-a-value)) |
@@ -27,7 +27,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
-| `delegate`, `event`, `object`, `typeof` | planned | see [22](#22-planned-features) |
+| `object o = 5;` | `object` holds class objects only; a value is never boxed | `object o = new Box<int>(5);` ([22](#22-object-holds-class-objects-only)) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 | `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
 | `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
@@ -72,9 +72,9 @@ void Main(string[] args) {
 }
 ```
 
-## 3. No stored borrows
+## 3. Only a `ref struct` keeps a borrow
 
-The borrow of an argument lasts for the call. A method cannot keep an `in` parameter in a field, because the field would outlive the loan:
+The borrow of an `in` parameter belongs to the caller. A class cannot keep it in a field, because the object could outlive the loan:
 
 ~~~nz error="cannot move out of `in` parameter `b`"
 package main;
@@ -89,7 +89,25 @@ class Holder {
 void Main(string[] args) { }
 ~~~
 
-Take the parameter by value, so that the caller hands the object over (`public void Set(Box b)`), or store a `Shared<T>` handle (entry 10).
+Take the parameter by value, so that the caller hands the object over (`public void Set(Box b)`), or store a `Shared<T>` handle (entry 10). To keep a borrow for a while without owning the object, hold it in a field of a `ref struct`: the compiler checks that the struct is not used after what it borrows (see [Ownership](Ownership.md)).
+
+```nz output="7\n"
+package main;
+
+import std.io.Console;
+
+class Box { public int V; }
+
+ref struct Holder {
+    in Box Held;
+}
+
+void Main(string[] args) {
+    var b = new Box { V = 7 };
+    var h = new Holder { Held = in b };
+    Console.WriteLine(h.Held.V);
+}
+```
 
 ## 4. The first letter sets the access
 
@@ -608,14 +626,32 @@ void Main(string[] args) {
 
 Use a generic, an interface, or a union of the types a value may have.
 
-## 22. Planned features
+## 22. `object` holds class objects only
 
-These features are planned. Their keywords are reserved today, so using one as a name is an error (entry 17).
+`object` is the type of any class object. A class or interface value converts to it by a move, and `typeof` and `GetType()` give a type's name. A number or a struct never converts to `object`: NZ does not box values.
 
-- `delegate` and `event`;
-- `object` and `typeof`.
+```nz fragment error="only class objects convert to `object`"
+object o = 5;
+```
 
-`goto` was on this list and is in the language now: `goto label;`, `goto case` and `goto default` are described in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). The word `goto` still cannot be a name.
+Put the value in a `Box<T>`, which is a class:
+
+```nz output="C\nint\n"
+package main;
+
+import std.io.Console;
+
+class C { }
+
+void Main(string[] args) {
+    object o = new C();
+    object n = new Box<int>(5);
+    Console.WriteLine(o.GetType().Name);
+    Console.WriteLine(typeof(int).Name);
+}
+```
+
+`typeof` is described in [24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection), `delegate` and `event` in [Syntax: Lambdas, delegates and events](Syntax-Declarations.md#10-lambdas-delegates-and-events), and `goto` in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). None of these words can be a name (entry 17).
 
 ## 23. A verbatim string is not interpolated
 
