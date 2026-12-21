@@ -6,7 +6,7 @@ Every statement in sections 1 to 7 is checked by tests:
 
 - Every `nz` block runs through the docs test (see [Compiler](Compiler.md)): a block with `output="..."` is built and run and must print exactly that; a block with `error="..."` must be refused with that message.
 - A block that stops the program cannot be an `output` block, because the docs test wants exit code 0. These blocks carry `stderr="..."` (and sometimes `exit="..."` and `stdout="..."`). A second test builds and runs them and compares what the program printed on standard error, its exit code and its standard output with the text in the block.
-- Two rows of the table in section 2 are marked with a dagger. They need a huge memory size, so no test runs them. They were run by hand.
+- Three rows of the table in section 2 are marked with a dagger. They need a huge memory size, so no test runs them. They were run by hand.
 
 Section 8 is not checked by any test, because the feature is not available.
 
@@ -62,9 +62,27 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 | A shared object changed while a part of it is lent | `nz: shared object changed while it is lent` | adding to a list through one `Shared` handle while a `foreach` walks it through another | 1 |
 | Not enough memory (dagger) | `nz: out of memory` | `new long[2000000000]` on a machine that refuses 16 GB | 1 |
 | A string longer than 2,147,483,647 bytes made by an operator (dagger) | `nz: string too long` | `s = s + s` 31 times | 1 |
+| A string longer than 1,073,741,791 bytes made by a library member, or a list larger than memory allows (dagger) | `nz: OutOfMemoryException: Insufficient memory to continue the execution of the program.` | `"ab".PadLeft(1073741800)` | 1 |
 | Calls nested too deep (a stack overflow) | `nz: stack overflow` | a function that calls itself forever; on Linux and macOS (on Windows the process ends without the line) | 1 |
 | `Abort(message)` | `nz: <message>` | section 3 | 1 |
 | A failed `Assert(c, message)` | `nz: assertion failed: <message>` | section 3 | 1 |
+
+Running out of memory is one of these stops, whatever runs out: a list that cannot grow, a string that cannot be built, an object that cannot be allocated. No `catch` takes it, also when the line names `OutOfMemoryException`. The class exists for one failure a program can expect and handle: `Alloc` of an [arena](../15-memory-management.md#1513-arenas-arena) past the limit given to `new Arena(limit)`, which throws it. A `catch (OutOfMemoryException)` around code that has no such `Alloc` (and no `throw` of its own) never runs, and the compiler says so with a warning:
+
+```nz warning="this `catch` never runs: nothing in its `try` block raises `OutOfMemoryException`"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    try {
+        string s = "ab".PadLeft(10 + args.Length);
+        Console.WriteLine(s.Length);
+    } catch (OutOfMemoryException e) {
+        Console.WriteLine("no memory");
+    }
+}
+```
 
 The programs for the rows. First the arithmetic ones:
 
