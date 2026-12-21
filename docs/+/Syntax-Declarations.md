@@ -1130,7 +1130,7 @@ Two different defaults inherited for one member must be resolved by declaring th
 
 ### 8.5 `mut` interface members (NZ only)
 
-`mut void Grow();` in an interface borrows the object for writing at each call; a member without `mut` (`int Size();`) borrows it only for reading, and only such members can be called through an `in` interface value. A method that implements a member without `mut` cannot be `mut` and must not change the object; one without `mut` may implement a `mut` member. `readonly` on a member is accepted and means the same as writing nothing. The signature is what lets the compiler check borrows through an interface without knowing which method runs.
+`mut void Grow();` in an interface borrows the object for writing at each call; a member without `mut` (`int Size();`) borrows it only for reading, and only such members can be called through an `in` interface value. A method that implements a member without `mut` cannot be `mut` and must not change the object; one without `mut` may implement a `mut` member. `readonly` is not written on a method: a method without `mut` already only reads its object, and `readonly` there is an error. The signature is what lets the compiler check borrows through an interface without knowing which method runs.
 
 ---
 
