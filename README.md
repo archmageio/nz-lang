@@ -44,7 +44,7 @@ ARC is never the default: it is used only where it is written, so a hot path nev
 ## Why NZ
 
 - **Readable.** `class`, `struct`, `interface`, generics, properties, `var`, exceptions, in a plain brace syntax.
-- **Safe by ownership.** The compiler refuses a use of a moved value, a borrow that outlives its owner, and two borrows that conflict. Some checks run while the program runs: an index outside an array or list throws an exception, and a stack overflow or a conflicting change through a `Shared<T>` handle or a `RefCell<T>` stops the program with a message. Code inside an `unsafe` block is not checked this way; its author keeps it correct.
+- **Safe by ownership.** The compiler refuses a use of a moved value, a borrow that outlives its owner, and two borrows that conflict. Some checks run while the program runs: an index outside an array or list throws an exception, and a stack overflow or a conflicting change through a `RefCell<T>` stops the program with a message. Code inside an `unsafe` block is not checked this way; its author keeps it correct.
 - **Predictable.** Every value has one owner, and cleanup happens at a point you can read from the code.
 - **Small toolchain.** One compiler, from kernels (`no_runtime`) to servers.
 
