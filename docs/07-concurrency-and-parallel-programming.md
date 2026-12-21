@@ -158,7 +158,7 @@ void Main() {
 
 Two properties of a type decide what a thread may use. NZ infers them from what a value of the type holds; nothing is written for them:
 
-- A type can be **moved to another thread** when nothing in it is tied to the thread it was made on. Numbers, strings, lists, dictionaries, `Arc<T>` and classes and structs made of such fields can. A `Shared<T>` or `WeakReference<T>` handle cannot: it counts its holders without atomic operations, and a copy left on the first thread would change the same count. A function value cannot, for the same reason. Neither can a borrow, a pointer or an `Arena`.
+- A type can be **moved to another thread** when nothing in it is tied to the thread it was made on. Numbers, strings, lists, dictionaries, `Arc<T>` and classes and structs made of such fields can. A `Shared<T>` or `WeakReference<T>` handle cannot: it counts its holders without atomic operations, and a copy left on the first thread would change the same count. A function value cannot, for the same reason. Neither can a borrow, a pointer, an `Arena`, or a task of `std.async` ([7.1](#71-concurrency)), which runs on the loop of the thread that made it.
 - A type can be **shared between threads**, reached by several threads at once for reading, when it can be moved and nothing in it changes through a shared borrow. A `Cell<T>` or a `RefCell<T>` can be moved to another thread, but not shared.
 
 A class value may hold an object of any class derived from it, so the fields of the derived classes count too. A `move` lambda passed to `Thread.Spawn` checks each captured value and the result:
