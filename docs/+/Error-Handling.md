@@ -1,21 +1,19 @@
 # Error Handling
 
-This guide explains what NZ code does when something goes wrong, today. Read it to judge what is right and what is wrong. Sections 1 to 7 describe what the compiler does now. Section 8 describes syntax that is **not available**.
+This guide explains what NZ code does when something goes wrong, today. Read it to judge what is right and what is wrong. Every section describes what the compiler does now.
 
-Every statement in sections 1 to 7 is checked by tests:
+Every statement is checked by tests:
 
 - Every `nz` block runs through the docs test (see [Compiler](Compiler.md)): a block with `output="..."` is built and run and must print exactly that; a block with `error="..."` must be refused with that message.
 - A block that stops the program cannot be an `output` block, because the docs test wants exit code 0. These blocks carry `stderr="..."` (and sometimes `exit="..."` and `stdout="..."`). A second test builds and runs them and compares what the program printed on standard error, its exit code and its standard output with the text in the block.
 - Three rows of the table in section 2 are marked with a dagger. They need a huge memory size, so no test runs them. They were run by hand.
-
-Section 8 is not checked by any test, because the feature is not available.
 
 ## 1. Overview
 
 NZ has two kinds of errors.
 
 1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and two run-time checks of `Index` (section 8).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. In the [design charter](Design-Charter.md) exceptions with `try`/`catch` are the main way to report an error, and the standard library follows it: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. No member of the standard library returns a `Result`; `Result` stays as an optional library type for a program's own functions.
+2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. Exceptions with `try`/`catch` are the main way to report an error, and the standard library follows that rule: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. No member of the standard library returns a `Result`; `Result` stays as an optional library type for a program's own functions.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 
@@ -59,7 +57,7 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 | `Value` of an optional that holds `null` | `nz: InvalidOperationException: Nullable object must have a value.` | `n.Value` on an `int?` that is `null` | 1 |
 | `x!` of an optional that holds `null` | `nz: NullReferenceException: Object reference not set to an instance of an object.` | `s!.Length` on a `string?` that is `null` | 1 |
 | A `switch` expression where no arm matches | `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.` | `x switch { 1 => "a", 2 => "b" }` with `x` = 3 | 1 |
-| A shared object changed while a part of it is lent | `nz: shared object changed while it is lent` | adding to a list through one `Shared` handle while a `foreach` walks it through another | 1 |
+| A `RefCell<T>` changed while it is borrowed | `nz: RefCell changed while it is borrowed` | adding to the list of a `RefCell<List<int>>` through `BorrowMut()` while a `foreach` walks it through `Borrow()` | 1 |
 | Not enough memory (dagger) | `nz: out of memory` | `new long[2000000000]` on a machine that refuses 16 GB | 1 |
 | A string longer than 2,147,483,647 bytes made by an operator (dagger) | `nz: string too long` | `s = s + s` 31 times | 1 |
 | A string longer than 1,073,741,791 bytes made by a library member, or a list larger than memory allows (dagger) | `nz: OutOfMemoryException: Insufficient memory to continue the execution of the program.` | `"ab".PadLeft(1073741800)` | 1 |
@@ -182,29 +180,30 @@ string s = x switch { 1 => "a", 2 => "b" };
 Console.WriteLine(s);
 ```
 
-```nz stderr="nz: shared object changed while it is lent" stdout="1\n"
+```nz stderr="nz: RefCell changed while it is borrowed" stdout="1\n"
 package main;
 
 import std.io.Console;
 import std.collections.List;
+import std.memory.RefCell;
 import std.memory.Shared;
 
 class Node {
-    List<int> Items = new List<int>();
+    public RefCell<List<int>> Items = new RefCell<List<int>>(new List<int>());
 }
 
 void Main(string[] args) {
     var a = new Shared<Node>(new Node());
     var b = a;
-    a.Items.Add(1);
-    foreach (var x in a.Items) {
+    a.Items.BorrowMut().Add(1);
+    foreach (var x in a.Items.Borrow()) {
         Console.WriteLine($"{x}");
-        b.Items.Add(2);
+        b.Items.BorrowMut().Add(2);
     }
 }
 ```
 
-The other lend messages (`shared object lent for writing while a part of it is lent for reading` and its relatives) are in [Ownership](Ownership.md#lends-are-checked-when-the-program-runs).
+The other `RefCell<T>` messages (`nz: RefCell borrowed for writing while it is borrowed for reading` and `nz: RefCell borrowed for reading while it is borrowed for writing`) are in [Ownership](Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt).
 
 ### Errors of the standard library
 

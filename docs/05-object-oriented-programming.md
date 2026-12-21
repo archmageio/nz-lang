@@ -773,7 +773,7 @@ void Main(string[] args) {
 }
 ~~~
 
-- **Initializers are constant.** A static starts with a constant expression, `null` (optional types), `default`, or nothing when its type has a default value (numbers, `bool`, `char`, `string`, optionals). A value computed when the program starts (`static List<int> xs = new List<int>();`) is not supported yet. So a static of a `char`, `double` or `float` type cannot take a literal initializer: it is zero by default (numbers, `bool`, `char`), or written as an optional. A static of an enum type starts with a member of that enum (`static readonly Color c = Color.Red;`, `static Color? d = Color.Red;`) or is optional (`static Color? e = null;`; enums have no default). A member keeps its enum's type there too: `static int n = Color.Red;` and `const int K = Color.Red;` are errors (``cannot implicitly convert `Color` to `int`; write `(int)Color.Red` ``), and `(int)Color.Red` works. The same holds for a tuple: `(int, int)` needs `(int, int)?`, as a tuple field needs an initializer.
+- **Initializers are constant.** A static starts with a constant expression, a `char`, `float` or `double` literal (`static readonly char Sep = ',';`), `null` (optional types), `default`, or nothing when its type has a default value (numbers, `bool`, `char`, `string`, optionals). An array static starts with an array of such values, written as a collection expression or in braces (`static readonly string[] Keywords = ["if", "else"];`): its values are known when the program is compiled, so no code runs before `Main`; the array is made before `Main`, as the same expression in a function makes it, and freed at exit. A spread (`[..xs]`) and any other value computed when the program starts (`static List<int> xs = new List<int>();`) are not supported yet. A static of an enum type starts with a member of that enum (`static readonly Color c = Color.Red;`, `static Color? d = Color.Red;`) or is optional (`static Color? e = null;`; enums have no default). A member keeps its enum's type there too: `static int n = Color.Red;` and `const int K = Color.Red;` are errors (``cannot implicitly convert `Color` to `int`; write `(int)Color.Red` ``), and `(int)Color.Red` works. The same holds for a tuple: `(int, int)` needs `(int, int)?`, as a tuple field needs an initializer.
 
 ```nz output="Green 1\n"
 package main;
@@ -800,6 +800,31 @@ static readonly int Index = Color.Green;
 void Main(string[] args) {
 }
 ~~~
+
+A `static readonly` array can be read anywhere, walked with `foreach` while the loop calls functions (nothing can assign a `static readonly`, so no call can free it), and lent with `in`; its elements cannot be written, and it cannot be moved out:
+
+```nz output="1\n|ab|\n"
+package main;
+
+import std.io.Console;
+
+static readonly string[] Keywords = ["if", "else", "while"];
+static readonly char[] Blanks = [' ', '\t'];
+
+int Find(string word) {
+    for (int i = 0; i < Keywords.Length; i++) {
+        if (Keywords[i] == word) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void Main(string[] args) {
+    Console.WriteLine(Find("else"));
+    Console.WriteLine("|" + " ab \t".Trim(Blanks) + "|");
+}
+```
 - **Never narrowed.** Any call can change a static, so `if (s != null) { ... }` does not make `s` non-null inside; test it with a pattern (`if (s is int v)`) or copy it into a local first.
 
 - A static is a place: it can be passed by `ref`, and two `ref` arguments naming one static are an overlapping borrow.

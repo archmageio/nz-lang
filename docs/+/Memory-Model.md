@@ -1,6 +1,6 @@
 # Memory Model
 
-Tier 1 is implemented. Ownership, moves, `in`/`ref` borrows and deterministic drops are enforced by the compiler; see [Ownership](Ownership.md) for what it really does. Strings are reference-counted and freed with their last holder; see [Ownership: Strings](Ownership.md#strings). Tier 2 (`Shared<T>`, `Arc<T>`, `WeakReference<T>` in `std.memory`) is implemented; see [Ownership: Shared objects](Ownership.md#shared-objects). Tier 3 does not exist yet.
+Tier 1 is implemented. Ownership, moves, `in`/`ref` borrows and deterministic drops are enforced by the compiler; see [Ownership](Ownership.md) for what it really does. Strings are reference-counted and freed with their last holder; see [Ownership: Strings](Ownership.md#strings). Tier 2 (`Shared<T>`, `Arc<T>`, `WeakReference<T>` in `std.memory`) is implemented; see [Ownership: Shared objects](Ownership.md#shared-objects). Decisions that are made but not built yet are listed in the [Design Charter](Design-Charter.md).
 
 NZ is memory safe through ownership. The approach is **two layers** on top of one shared core, so the ecosystem does not split into two coding styles.
 
@@ -8,9 +8,9 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 
 - **Move by default** for types that own a resource. A `class` is a heap object with a single owner. A struct of plain data copies; any other value moves, and `[#Clone]` gives an explicit `Clone()`.
 - **Read-only by default.** A variable, a parameter and the object of a method change only when written `mut` (see [Ownership: Changing a value](Ownership.md#changing-a-value-mut)).
-- `in` borrows for reading, `ref` borrows for changing. Today there is no `&` symbol: `in` and `ref` are the only borrow forms. The [design charter](Design-Charter.md) adds borrow types `&T` and `&mut T` for returned borrows (planned, not implemented yet).
+- `in` borrows for reading, `ref` borrows for changing. A borrow is a type: `in T` and `ref T` can be parameters, locals, results and fields of a `ref struct`, so a function can return a borrow and a struct can hold one (see [Ownership](Ownership.md)). There is no `&` symbol for a borrow.
 - The core rule: one owner, and either many read borrowers **or** one writing borrower, never both.
-- Lifetimes are inferred. Explicit annotations are needed only in rare cases and use a readable word, not `'a`: the planned form declares a lifetime with `life` and attaches it with `on` (see the [design charter](Design-Charter.md)). Neither the annotations nor returned borrows exist yet.
+- Lifetimes are inferred. A name is needed only when a result could borrow from more than one input, and it uses a readable word, not `'a`: `life a` among the type parameters declares a lifetime, and `on a` after a borrowed type attaches it, as in `in Token on a Find<life a>(in List<Token> on a tokens)`.
 - Deterministic cleanup through `defer` and `using`.
 - Objects that point at each other live in one `Table<T>`, which owns them, and refer to each other by `Id<T>`, a copyable id that throws when its element was removed (see [15.11 Tables and ids](../15-memory-management.md#1511-tables-and-ids-tablet-idt)).
 - A struct that holds itself, or a large struct that should move as one pointer, lives in a `Box<T>`: one value on the heap with one owner, built in place by `new Box<T>(new T(...))` (see [15.12 Boxes](../15-memory-management.md#1512-boxes-boxt)).
@@ -21,7 +21,7 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 Library types for data that really has to be shared: `Arc<T>` (atomic, across threads), `Shared<T>` (non-atomic, one thread), and `WeakReference<T>` to break cycles.
 
 - `new Shared<T>(v)` moves `v` into a new block. Copying a handle shares the object and increments the count; the last strong handle drops the object. The content of a handle is a class, struct, tuple, list or array; `Shared<int>` is rejected.
-- A `Shared<T>` object can be changed through any handle. Borrows of a part that owns something are checked while the program runs (always on): changing a part that is currently lent stops the program with `nz: shared object changed while it is lent`.
+- A `Shared<T>` handle reaches its object for reading only: a write, a `mut` method or any other change through a handle is error NZ2872. A part that changes sits in a `Cell<T>` or `RefCell<T>`, or the whole object does (`Shared<RefCell<T>>`); the borrows of a `RefCell<T>` are checked while the program runs (always on).
 - An `Arc<T>` object is read-only, and an `Arc<T>` that contains a `Shared` or a `WeakReference` (at any depth) is rejected.
 - `w.TryGetTarget(out Shared<T>? s)` returns whether the object is alive, with a handle to it in `s`; `Shared.StrongCount(s)`, `Shared.WeakCount(s)` and `Arc.StrongCount(a)` are static.
 - A cycle of strong handles leaks visibly (`Diag.LiveObjects()`, `nzc test`); break it with `WeakReference<T>` as the back edge.

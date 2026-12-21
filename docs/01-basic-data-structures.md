@@ -36,6 +36,21 @@ A collection expression `[a, b]` takes its type from where it stands: a declared
 var xs = [1, 2];
 ```
 
+As the argument of a library member with several forms, it takes the parameter type of the one form it fits: `text.TrimEnd([' ', '\t'])` makes a `char[]`, and `s.Split([",", ";"], StringSplitOptions.None)` a `string[]`. When it fits more than one form (an empty `[]` where one form takes a `char[]` and another a `string[]`), the error names both; declare it with a type first.
+
+```nz output="ab| 3\n"
+package main;
+
+import std.io.Console;
+import std.StringSplitOptions;
+
+void Main(string[] args) {
+    string text = "ab \t";
+    string[] parts = "a,b;c".Split([',', ';'], StringSplitOptions.None);
+    Console.WriteLine($"{text.TrimEnd([' ', '\t'])}| {parts.Length}");
+}
+```
+
 **Ownership.** The elements are evaluated left to right, then the array or list is made and each element is moved into it (a class object, a list, an array) or counted (a string, a `Shared<T>` handle), as when it is passed to `Add`. A variable moved into a collection cannot be used afterwards, and an element of another collection cannot be moved out to make a new one:
 
 ~~~nz fragment error="use of moved value `n`"

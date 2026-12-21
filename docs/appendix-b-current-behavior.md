@@ -84,7 +84,7 @@ void Main(string[] args) {
 }
 ```
 
-**A struct in a `List<T>`**: assigning a field, `l[0].X = v`, writes into the list. Calling a method, `l[0].M()`, depends on the struct. A struct whose fields are all copied freely (numbers, `bool`, `char`, `string`, enums, such structs) is copied, and the method runs on the copy, so what it changes is lost:
+**A struct in a `List<T>`**: assigning a field, `l[0].X = v`, writes into the list. Calling a method, `l[0].M()`, depends on the struct. A struct of plain data (numbers, `bool`, `char`, enums, such structs) is copied, and the method runs on the copy, so what it changes is lost:
 
 ```nz output="5\n"
 package main;
@@ -106,7 +106,7 @@ void Main(string[] args) {
 }
 ```
 
-A struct that owns something (a class object, a list, an array, or a struct that does) is move-only: it cannot be copied, so the method runs on the value stored in the list and its changes stay. The same holds for such a struct reached through `x?.M()`, a `foreach` variable or a pattern variable:
+A struct that owns something (a `string`, a class object, a list, an array, or a struct that does) is move-only: it cannot be copied, so the method runs on the value stored in the list and its changes stay. The same holds for such a struct reached through `x?.M()`, a `foreach` variable or a pattern variable:
 
 ```nz output="6\n"
 package main;
@@ -162,7 +162,6 @@ void Main(string[] args) {
 
 - `[Flags]`: an enum value that combines members prints as its number (`Read | Write` is `3`), not as `Read, Write`, and there is no `HasFlag`.
 - The constant graph does not read enum members: `const int K = (int)E.A;` is refused with ``E.A is not a constant``. Enum values themselves may use constants.
-- Members on enums: `E.A.ToString()` is an error. Print an enum with `{e}` in an interpolation.
 - `sizeof(nint)` and `sizeof(nuint)`: the size depends on the target, so a constant cannot hold it. `sizeof` of the other eight integer types and of an enum works.
 - Unions as text and with `==`: `$"{p}"` on a union is refused (`not supported yet: a union as text`), and so is `p == q`; format or compare the case it holds after `is` or `switch`. Properties and constants in a union body, arrays and interfaces as cases, and type patterns between classes are not supported yet. Patterns: list patterns (`[a, .., z]`), extended property patterns (`{ A.X: 0 }`), property patterns on built-in types and handles, a user `Deconstruct`, and a pattern variable used after the `if` that tests `is not` are not supported yet. A union is not the payload of a handle: `Shared<Pet>` and `Arc<Pet>` are refused (`` `Shared<Pet>` is not supported; wrap the value in a class ``); put the union in a field of a class and share that class.
 - `switch` patterns above the `long` range: on a `ulong` value, a literal pattern above `long.MaxValue` (`9223372036854775808`) is refused, and so is a suffixed literal pattern (`18446744073709551615UL`). A named constant works: `const ulong Big = 18446744073709551615UL;` and then `u switch { Big => ..., _ => ... }`.
