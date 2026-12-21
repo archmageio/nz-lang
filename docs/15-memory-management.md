@@ -504,7 +504,10 @@ void Main(string[] args) { }
 ~~~nz error="`Tree` contains itself by value through `Tree?`; hold the inner `Tree` in a `Box<Tree>`"
 package main;
 
-struct Tree { int V; Tree? Left; }
+struct Tree {
+    int V;
+    Tree? Left;
+}
 
 void Main(string[] args) { }
 ~~~
