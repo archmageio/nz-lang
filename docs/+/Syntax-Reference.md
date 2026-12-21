@@ -395,7 +395,7 @@ ushort u = c;
 
 ## 2.6 `string`
 
-A `string` is an immutable sequence of UTF-8 bytes (the design charter plans UTF-16 semantics; not implemented yet). `Length` counts bytes, and `s[i]` is the `char` that starts at byte `i`. `foreach (char c in s)` gives the characters. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
+A `string` is an immutable sequence of UTF-8 bytes. `Length` counts bytes, and `s[i]` is the `char` that starts at byte `i`. `foreach (char c in s)` gives the characters. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
 
 ```nz fragment output="6 é True -31\n97\n233\n"
 string s = "héllo";
