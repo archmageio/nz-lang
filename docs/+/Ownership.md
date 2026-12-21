@@ -1461,6 +1461,29 @@ A later argument may not replace what holds the reserved place (assign the objec
 
 The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
 
+An `out` argument is written by the call while it runs, and the write drops the value the place held. So when its type holds heap memory (an object, a list, a string, a handle), the place cannot also be lent to the same call: not with `in`, `ref` or a view, not as the receiver, not to a lambda that is an argument, and not as a second `out` argument, also when one place lies inside the other or both are elements of one array. (`TryGetTarget` is the one exception: `x!.Parent?.TryGetTarget(out x)` writes the handle its receiver is reached through, and keeps the receiver's object until the call is done. A method of your own type called through the handle it writes, `c!.Inner.Fill(out c)`, is refused.) The error says `cannot assign to` the place, or `cannot borrow` it `for writing twice at a time` for two `out` arguments. A plain value (a number, a struct of numbers) frees nothing when it is written, so `Read(out x, in x)` of an `int` is allowed:
+
+```nz error="cannot assign to `n` while it is borrowed"
+package main;
+
+import std.io.Console;
+
+class Node {
+    string Name;
+    Node(string name) { Name = name; }
+}
+
+void Renew(out Node fresh, in Node old) {
+    fresh = new Node("new");
+    Console.WriteLine(old.Name);
+}
+
+void Main(string[] args) {
+    mut Node n = new Node("old");
+    Renew(out n, in n);
+}
+```
+
 ## Get or insert: `GetOrAdd`
 
 `Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
