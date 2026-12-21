@@ -1530,7 +1530,7 @@ void Main(string[] args) { }
 
 ### 16.9 `Volatile`
 
-`Volatile.Read(p)` loads the value `p` points at, and `Volatile.Write(p, value)` stores one there, each exactly once and where it is written: the compiler neither merges it with another access nor leaves it out, even when the value looks unused or unchanged. They are for memory that something outside the program's code reads or changes, such as a device register mapped into memory. Both are in `std.interop` and need `unsafe`. The pointer points at an integer type, `float`, `double`, `bool`, `char`, an enum or a pointer; a field of a struct is reached through a pointer to the field. They order nothing between threads.
+`Volatile.Read(p)` loads the value `p` points at, and `Volatile.Write(p, value)` stores one there, each exactly once and where it is written: the compiler neither merges it with another access nor leaves it out, even when the value looks unused or unchanged. They are for memory that something outside the program's code reads or changes, such as a device register mapped into memory. Both are in `std.interop` and need `unsafe`. The pointer points at an integer type, `float`, `double`, `bool`, `char`, an enum or a pointer; a field of a struct is reached through a pointer to the field. A null pointer is written with its type, `(int*)null`: a bare `null` says nothing of the value. They order nothing between threads.
 
 ```nz output="3 7\n"
 package main;
