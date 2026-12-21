@@ -359,9 +359,46 @@ int Main() {
 
 It exits with status 7.
 
+The core library of `std.core` is in every program built with `--no-runtime`, on every target: it allocates nothing, calls no C library and makes no system call. Its functions take pointers, so each call is written inside `unsafe`. A length below zero stops the program.
+
+| Function | What it does |
+|---|---|
+| `CopyBytes(byte* source, byte* destination, nint length)` | copies `length` bytes; the two may overlap |
+| `FillBytes(byte* destination, nint length, byte value)` | sets `length` bytes to `value` |
+| `CompareBytes(byte* left, byte* right, nint length)` | compares `length` bytes as unsigned numbers: below zero, zero or above zero |
+| `TryFormatLong(long value, byte* destination, nint length, out nint written)` | writes `value` in decimal; false, with nothing written, when it does not fit in `length` bytes |
+| `TryFormatULong(ulong value, byte* destination, nint length, out nint written)` | the same for a `ulong` |
+| `TryFormatHex(ulong value, byte* destination, nint length, out nint written)` | the same in hexadecimal, with `a` to `f` and no prefix |
+| `TryParseLong(byte* source, nint length, out long value)` | reads the `length` bytes as a decimal number with an optional sign; false when they are not one or it does not fit in a `long` |
+
+```text
+package main;
+
+import std.bare.Write;
+import std.core.{TryFormatLong, TryParseLong};
+
+int Main() {
+    unsafe {
+        byte* buffer = stackalloc byte[24];
+        if (!TryParseLong("-1234"u8, 5, out long value)) {
+            return 1;
+        }
+        if (TryFormatLong(value * 2, buffer, 24, out nint n)) {
+            buffer[n] = 10;
+            Write(1, buffer, n + 1);
+        }
+    }
+    return 0;
+}
+```
+
+`nzc run --target linux-bare numbers.nz` prints `-2468`.
+
+Memory that something outside the program reads or changes, such as a device register mapped into memory, is read and written with `Volatile.Read` and `Volatile.Write` ([Syntax Declarations 16.9](%2B/Syntax-Declarations.md#169-volatile)), with or without the runtime.
+
 ### Not supported yet
 
-Each of these is refused with a message that says so: function pointers (`delegate*`), `LayoutKind.Explicit` and `[FieldOffset]`, a variable `stackalloc` length, `volatile` fields, pointers as type arguments, array elements, tuple elements or optional values, a C function with a variable argument list (C's `...`), `[LibraryImport]` (use `[Link]`), `fixed` on a `string`, `CallingConvention` and the other `Link` fields (the calling convention is always C's), and a library given as a path.
+Each of these is refused with a message that says so: function pointers (`delegate*`), `LayoutKind.Explicit` and `[FieldOffset]`, a variable `stackalloc` length, a `volatile` modifier (use `Volatile.Read` and `Volatile.Write`), pointers as type arguments, array elements, tuple elements or optional values, a C function with a variable argument list (C's `...`), `[LibraryImport]` (use `[Link]`), `fixed` on a `string`, `CallingConvention` and the other `Link` fields (the calling convention is always C's), and a library given as a path.
 
 ## 23.2 Serialization
 
