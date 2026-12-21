@@ -1374,7 +1374,7 @@ void Main(string[] args) {
 }
 ```
 
-A later argument may not replace what holds the reserved place (assign the object whose field is passed by `ref`, add to the list whose element is passed, assign a receiver or pass it by `ref`), move it, or keep a borrow of it that lives into the call: the reserved address could then point into freed memory or at a moved value. Two writing borrows of one place in one call (`Two(ref a, ref a)`) are still refused.
+A later argument may not replace what holds the reserved place (assign the object whose field is passed by `ref`, add to the list whose element is passed, assign a receiver or pass it by `ref`), assign a new owned value to the reserved variable itself (a number or another copied value is fine), move it, or keep a borrow of it that lives into the call: the reserved address could then point into freed memory or at a moved value. Two writing borrows of one place in one call (`Two(ref a, ref a)`) are still refused.
 
 The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
 
