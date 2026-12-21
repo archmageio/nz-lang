@@ -518,7 +518,6 @@ Check a file or a package and print every error, without building.
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
 | `--dump-mir` | Print the MIR of every body the borrow checker lowered (a debug aid). |
-| `--mut-check` | No effect: the `mut` rules are always on. Accepted for older scripts. |
 
 Environment: `NZ_DIAG_JSON`, `NZ_ZIG`, `NZ_CACHE_DIR`.
 
@@ -556,7 +555,6 @@ Check the program, translate it to C and compile it to an executable.
 | `--emit-c dir` | Also write the generated C files into `dir`, to read or debug them. |
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
-| `--mut-check` | No effect: the `mut` rules are always on. Accepted for older scripts. |
 
 Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
 
@@ -592,7 +590,6 @@ Build the program in a temporary folder and run it; `--` passes arguments.
 | `--no-runtime` | A program that links the C library only: no strings, classes or `Console`. |
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
-| `--mut-check` | No effect: the `mut` rules are always on. Accepted for older scripts. |
 | `-- args...` | Everything after it goes to the program as `args`, options too. |
 
 Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_ALLOC_REPORT`, `NZ_HASH_SEED`.
@@ -628,7 +625,6 @@ Build the `[Test]` functions and run each in its own process.
 | `--offline` | Fetch no dependency: use `Package.lock` and the package store only. |
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
-| `--mut-check` | No effect: the `mut` rules are always on. Accepted for older scripts. |
 
 Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_HASH_SEED`.
 
