@@ -1576,27 +1576,28 @@ See 6.2.
 
 ### 17.3 `Shared<T>` and `WeakReference<T>`
 
-`new Shared<T>(v)` moves `v` into a reference-counted block; copying the handle shares the object, and the last handle frees it. A `WeakReference<T>` does not keep the object alive and breaks cycles.
+`new Shared<T>(v)` moves `v` into a reference-counted block; copying the handle shares the object, and the last handle frees it. A handle reaches its object for reading only; a part that changes is a `Cell<T>` or a `RefCell<T>` (see [Ownership](Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt)). A `WeakReference<T>` does not keep the object alive and breaks cycles.
 
 ```nz output="5 2\n5\n"
 package main;
 
 import std.io.Console;
+import std.memory.Cell;
 import std.memory.Shared;
 import std.memory.WeakReference;
 
 class Node {
-    public int V = 1;
+    public Cell<int> V = new Cell<int>(1);
 }
 
 void Main(string[] args) {
     var a = new Shared<Node>(new Node());
     var b = a;
-    b.V = 5;
+    b.V.Set(5);
     var w = new WeakReference<Node>(a);
-    Console.WriteLine($"{a.V} {Shared.StrongCount(a)}");
+    Console.WriteLine($"{a.V.Get()} {Shared.StrongCount(a)}");
     if (w.TryGetTarget(out Shared<Node>? s) && s is Shared<Node> live) {
-        Console.WriteLine($"{live.V}");
+        Console.WriteLine($"{live.V.Get()}");
     }
 }
 ```

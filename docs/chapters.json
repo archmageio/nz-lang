@@ -694,14 +694,14 @@
       "number": "7",
       "title": "Concurrency and parallel programming",
       "file": "07-concurrency-and-parallel-programming.md",
-      "status": "Planned",
+      "status": "Partial",
       "chapter": "7",
       "sections": [
         {
           "number": "7.1",
           "title": "Concurrency",
           "anchor": "71-concurrency",
-          "status": "Planned",
+          "status": "Partial",
           "depth": 2
         },
         {

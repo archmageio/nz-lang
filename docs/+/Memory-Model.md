@@ -21,7 +21,7 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 Library types for data that really has to be shared: `Arc<T>` (atomic, across threads), `Shared<T>` (non-atomic, one thread), and `WeakReference<T>` to break cycles.
 
 - `new Shared<T>(v)` moves `v` into a new block. Copying a handle shares the object and increments the count; the last strong handle drops the object. The content of a handle is a class, struct, tuple, list or array; `Shared<int>` is rejected.
-- A `Shared<T>` object can be changed through any handle. Borrows of a part that owns something are checked while the program runs (always on): changing a part that is currently lent stops the program with `nz: shared object changed while it is lent`.
+- A `Shared<T>` handle reaches its object for reading only: a write, a `mut` method or any other change through a handle is error NZ2872. A part that changes sits in a `Cell<T>` or `RefCell<T>`, or the whole object does (`Shared<RefCell<T>>`); the borrows of a `RefCell<T>` are checked while the program runs (always on).
 - An `Arc<T>` object is read-only, and an `Arc<T>` that contains a `Shared` or a `WeakReference` (at any depth) is rejected.
 - `w.TryGetTarget(out Shared<T>? s)` returns whether the object is alive, with a handle to it in `s`; `Shared.StrongCount(s)`, `Shared.WeakCount(s)` and `Arc.StrongCount(a)` are static.
 - A cycle of strong handles leaks visibly (`Diag.LiveObjects()`, `nzc test`); break it with `WeakReference<T>` as the back edge.

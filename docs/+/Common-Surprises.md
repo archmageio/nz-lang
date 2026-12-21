@@ -273,21 +273,22 @@ LINQ may come later as a separate library, outside the language.
 
 ## 10. Shared and Arc handles
 
-When two variables must really hold one object, say so with a handle from `std.memory`: `Shared<T>` for one thread, `Arc<T>` across threads. Copying the handle shares the object; the last handle frees it.
+When two variables must really hold one object, say so with a handle from `std.memory`: `Shared<T>` for one thread, `Arc<T>` across threads. Copying the handle shares the object; the last handle frees it. A handle reaches its object for reading only, so `t.V = 3` through a `Shared<Box>` is an error (NZ2872); a part that changes sits in a `Cell<T>` (plain data) or a `RefCell<T>` (anything else):
 
 ```nz output="3\n"
 package main;
 
 import std.io.Console;
+import std.memory.Cell;
 import std.memory.Shared;
 
-class Box { public int V; }
+class Box { public Cell<int> V = new Cell<int>(0); }
 
 void Main(string[] args) {
     Shared<Box> s = new Shared<Box>(new Box());
     Shared<Box> t = s;
-    t.V = 3;
-    Console.WriteLine(s.V);
+    t.V.Set(3);
+    Console.WriteLine(s.V.Get());
 }
 ```
 
