@@ -1285,7 +1285,7 @@ Without the bound, `return y;` is an error whose help shows the `where` clause t
 
 ### Structs that hold a view
 
-A `ref struct` may hold borrows and views in its fields. It has one lifetime, written `life a` when a field names it with `on a`, and it may not outlive what its fields borrow:
+A `ref struct` may hold borrows and views in its fields. It has one lifetime when it names none or one (`life a`, which a field names with `on a`), and it may not outlive what its fields borrow:
 
 ```nz output="18\n"
 package main;
@@ -1321,7 +1321,43 @@ void Main(string[] args) {
 }
 ```
 
-A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. A field of a class may outlive the storage a view borrows, and a type argument, an optional, an array or a tuple does not carry the lifetime of that storage; keep the owner (an array, a `List<T>`, a `string`) or a `Range` of it there, and make the view where it is used. Not supported yet: a `ref struct` with more than one lifetime, naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
+A view may be held by a local, a parameter, a result and a field of a `ref struct`; it cannot be a field of a class or an ordinary struct, a static, an element of an array or a tuple, an optional, or a type argument. A field of a class may outlive the storage a view borrows, and a type argument, an optional, an array or a tuple does not carry the lifetime of that storage; keep the owner (an array, a `List<T>`, a `string`) or a `Range` of it there, and make the view where it is used. Not supported yet: naming the lifetime of a `ref struct` where it is used, and members of `str` beyond those above.
+
+#### Several lifetimes
+
+With one lifetime, every borrow a `ref struct` holds counts as lasting only as long as the shortest of them: a view taken out of the struct may not outlive any source of the struct. When the borrows come from sources that end at different times, the struct can keep them apart with one lifetime for each group: `ref struct Two<life a, life b>`. Every field that holds a borrow then says which lifetime it has (`ReadOnlySpan<int> on a Left`), and a method says which one its result borrows from (`ReadOnlySpan<int> on b Second()`). A borrow of lifetime `b` taken out of the struct may then outlive the source of `a`:
+
+```nz output="10\n8\n3\n"
+package main;
+
+import std.io.Console;
+
+ref struct Two<life a, life b> {
+    public ReadOnlySpan<int> on a Left;
+    public str on b Name;
+    public ReadOnlySpan<int> on b Right;
+
+    public ReadOnlySpan<int> on b Second() => Right;
+    public ReadOnlySpan<int> on a First() => Left;
+}
+
+int Sum(Two t) => t.Left.Length + t.Right.Length + t.Name.Length;
+
+void Main(string[] args) {
+    int[] keep = [1, 2, 3];
+    mut ReadOnlySpan<int> r = in keep[0..1];
+    {
+        int[] brief = [7, 8];
+        var t = new Two { Left = in brief[..], Name = "abcde", Right = in keep[..] };
+        Console.WriteLine(Sum(t));
+        Console.WriteLine(t.First()[1]);
+        r = t.Second();
+    }
+    Console.WriteLine(r[2]);
+}
+```
+
+`r = t.First();` in its place is an error, because `brief` ends with the block. A field of such a struct that holds a borrow and names no lifetime is an error that says which to write; a field whose type is another `ref struct` or a function value cannot name one yet, so it is not supported in a struct with several lifetimes. A function that takes the struct by value, such as `Sum`, sees one lifetime that both groups outlive, so its result borrows from all of them.
 
 ## One writer or many readers
 
@@ -2102,7 +2138,7 @@ void Main(string[] args) {
 
 An interface value owns its object, exactly as a class variable does: converting a class value to an interface moves it (a fresh object is simply owned by the interface value), assigning or passing an interface value without a modifier moves it, and dropping it drops the object through the object's own drop code, whatever its class. Converting to an inherited interface moves too. An `in` argument converted to an interface borrows: the callee sees the object and the caller keeps it.
 
-A call through an interface cannot see which method runs, so the signature of the member decides what the call borrows, as for any method: a member written `mut` borrows the receiver for writing (so it cannot be called through an `in` parameter), and any other member borrows it for reading (`in this`). A method that implements a member without `mut` cannot be `mut` (NZ2881) and must not change the object in it (NZ2380), and a default member without `mut` calls no `mut` member of its object (NZ2381). An implementation without `mut` of a `mut` member is fine. A call on a value of a type parameter follows the signature of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule. `readonly` on a member is accepted and means the same as writing nothing.
+A call through an interface cannot see which method runs, so the signature of the member decides what the call borrows, as for any method: a member written `mut` borrows the receiver for writing (so it cannot be called through an `in` parameter), and any other member borrows it for reading (`in this`). A method that implements a member without `mut` cannot be `mut` (NZ2881) and must not change the object in it (NZ2380), and a default member without `mut` calls no `mut` member of its object (NZ2381). An implementation without `mut` of a `mut` member is fine. A call on a value of a type parameter follows the signature of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule. `readonly` is not written on a method: a method without `mut` already only reads its object, and `readonly` there is an error.
 
 ~~~nz error="`Bump` on `c`, which it changes"
 package main;

@@ -156,7 +156,7 @@ void Main(string[] args) {
 }
 ```
 
-**`mut` members.** A call through an interface cannot see which method runs, so the signature of the interface member decides what the call borrows, as it does for any method: a member written `mut` borrows the object for writing, and any other member borrows it only for reading (`in this`). So only members without `mut` can be called through an `in` interface parameter. A method that implements a member without `mut` cannot be `mut` and must not change the object; a method without `mut` may implement a `mut` member, since it changes less. `readonly` on a member is accepted and means the same as writing nothing.
+**`mut` members.** A call through an interface cannot see which method runs, so the signature of the interface member decides what the call borrows, as it does for any method: a member written `mut` borrows the object for writing, and any other member borrows it only for reading (`in this`). So only members without `mut` can be called through an `in` interface parameter. A method that implements a member without `mut` cannot be `mut` and must not change the object; a method without `mut` may implement a `mut` member, since it changes less. `readonly` is not written on a method: a method without `mut` already only reads its object, and `readonly` there is an error.
 
 ~~~nz error="cannot call `Bump` on `c`, which it changes: `c` is an `in` parameter"
 package main;
