@@ -1147,7 +1147,7 @@ void Main(string[] args) {
 
 A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
 
-A `str` has `Length` (in bytes), indexing by byte offset, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith`, `EndsWith` and `ByteAt`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
+A `str` has `Length` (in bytes), indexing by byte offset (`s[i]` is a `byte`), ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith`, `EndsWith`, `CharAt`, and `Chars()` and `Bytes()` as the collection of a `foreach`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
 
 ```nz output="hello\n5\nTrue\n[world]\n"
 package main;

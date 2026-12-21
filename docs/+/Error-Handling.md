@@ -462,7 +462,7 @@ class ParseError {
 }
 
 Result<int, ParseError> ParseDigit(string text, int position) {
-    char c = text[position];
+    char c = text.CharAt(position);
     if (c < '0' || c > '9') {
         mut var e = new ParseError();
         e.Text = text;
@@ -748,7 +748,7 @@ class ParseError {
 }
 
 Result<int, ParseError> ParseDigit(string text, int position) {
-    char c = text[position];
+    char c = text.CharAt(position);
     if (c < '0' || c > '9') {
         mut var e = new ParseError();
         e.Text = text;
@@ -996,7 +996,7 @@ void Main(string[] args) {
 | `File.ReadAllText` of a missing file | `FileNotFoundException` (a missing folder: `DirectoryNotFoundException`) |
 | another member of `File`, `Directory` or `Process` that fails | `IOException`, `UnauthorizedAccessException`, `ArgumentException`, `InvalidOperationException` (chapter 22 of the guide) |
 | `DateTime.Parse` of text that is no date | `FormatException` |
-| `Substring`, `IndexOf`, `PadLeft`, `PadRight` with a position or length outside the string, `s[i]`, `s[a..b]` and `^n` | `ArgumentOutOfRangeException`; `s[i]` past the end: `IndexOutOfRangeException` |
+| `Substring`, `IndexOf`, `PadLeft`, `PadRight` with a position or length outside the string or inside a character, `s[a..b]`, `^n` and `CharAt` | `ArgumentOutOfRangeException`; `s[i]` and `CharAt` outside the string: `IndexOutOfRangeException` |
 | a `StringComparison` that NZ does not support, `Replace("", ...)` | `NotSupportedException`, `ArgumentException` |
 | `d[key]` of a missing key; `d.Add(key, value)` of a key that is there | `KeyNotFoundException`; `ArgumentException` |
 | `List<T>.RemoveAt` or `Insert` outside the list; a negative capacity | `ArgumentOutOfRangeException` |

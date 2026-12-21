@@ -34,7 +34,7 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `File`, `Directory`, `Path.GetFullPath` | `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException`, `NotSupportedException` |
 | `Process` | the same, and `InvalidOperationException` |
 | `int.Parse` and the other `Parse` members | `FormatException`, `OverflowException` |
-| `Substring`, `IndexOf`, `PadLeft`, `PadRight`, `s[i]`, `s[a..b]`, `^n` | `ArgumentOutOfRangeException`; `s[i]` past the end: `IndexOutOfRangeException` |
+| `Substring`, `IndexOf`, `PadLeft`, `PadRight`, `s[a..b]`, `^n`, `CharAt` | `ArgumentOutOfRangeException`; `s[i]` and `CharAt` outside the text: `IndexOutOfRangeException` |
 | `Contains`, `StartsWith`, `EndsWith`, `Equals`, `string.Compare` with a `StringComparison`, `Replace`, `Split` | `ArgumentException`, `NotSupportedException` |
 | `List<T>.RemoveAt`, `TakeAt` and `Insert`; a negative capacity given to `new List<T>`, `new Stack<T>`, `new Queue<T>` or `new StringBuilder` | `ArgumentOutOfRangeException` |
 | `Stack<T>.Pop` and `Peek`, `Queue<T>.Dequeue` and `Peek` of an empty one | `InvalidOperationException` |
@@ -136,20 +136,36 @@ void Main(string[] args) {
 
 ## Strings: positions are bytes
 
-NZ strings are UTF-8. Every position counts bytes: `Length`, `IndexOf`, `Substring`, `s[i]`, `PadLeft`, `PadRight`. For ASCII text a position is a character count; for other text a character can take several bytes (`"été".PadRight(8)` adds 3 spaces, because the string is 5 bytes long), as `examples/pe_info` shows for a non-ASCII section name. `s[i]` gives the `char` (a Unicode scalar value) that starts at byte `i`; a position inside a multi-byte character throws `ArgumentOutOfRangeException`. `c.Utf8SequenceLength` is the number of bytes the `char` takes (1 to 4, as .NET's `Rune.Utf8SequenceLength`), so `i += s[i].Utf8SequenceLength` walks the text character by character, and `s.ByteAt(i)` reads the byte at any position, also inside a character. `foreach (char c in s)` visits characters.
+A UTF-8 text has two units. A byte is one element of the stored text; a character (a Unicode scalar value, an NZ `char`) is one to four bytes: `a` is one byte, `é` two, `€` three. The two count the same text differently (`"aé€"` is 6 bytes and 3 characters), so a language is easiest to use when each member speaks one unit and says which.
+
+In NZ the unit of a string is the byte. `Length` and every position count bytes: `IndexOf`, `Substring`, `PadLeft`, `PadRight`, ranges `s[a..b]`, and `s[i]`. For ASCII text a byte is a character; for other text a character takes several bytes (`"été".PadRight(8)` adds 3 spaces, because the string is 5 bytes long), as `examples/pe_info` shows for a non-ASCII section name.
+
+- `s[i]` is the `byte` at offset `i`. It throws `IndexOutOfRangeException` only for an index outside the text, never for one inside a character.
+- Characters are read where the code asks for them. `foreach (char c in s.Chars())` walks the characters. `s.CharAt(i)` is the character that starts at byte `i`, and `s.CharAt(i, out int next)` also gives the offset just past it, so `char c = s.CharAt(i, out i);` steps from one character to the next. An offset inside a character names no character: `CharAt` throws `ArgumentOutOfRangeException` there.
+- `foreach (byte b in s.Bytes())` walks the bytes.
+- `foreach` does not walk a string itself (`foreach (char c in s)` is NZ4740): the loop names its unit. `Chars()` and `Bytes()` read the text where it is and make no array, so they are written only as the collection of a `foreach` (NZ4741 elsewhere); `s.ToCharArray()` makes a new array of the characters.
+- `c.Utf8SequenceLength` is the number of bytes a `char` takes (1 to 4, as .NET's `Rune.Utf8SequenceLength`).
 
 ```nz fragment output="0 a 1
-1 é 2
-3 € 3
+1 é 3
+3 € 6
+3 chars, 6 bytes, first byte 97
 "
 string s = "aé€";
 mut int i = 0;
 while (i < s.Length) {
-    char c = s[i];
-    Console.WriteLine($"{i} {c} {c.Utf8SequenceLength}");
-    i += c.Utf8SequenceLength;
+    int at = i;
+    char c = s.CharAt(i, out i);
+    Console.WriteLine($"{at} {c} {i}");
 }
+mut int chars = 0;
+foreach (char c in s.Chars()) {
+    chars++;
+}
+Console.WriteLine($"{chars} chars, {s.Length} bytes, first byte {s[0]}");
 ```
+
+A byte prints as a number, as any `byte` does: `Console.WriteLine(s[0])` prints `97` here; write `s.CharAt(0)` for the character.
 
 `Trim`, `TrimStart` and `TrimEnd` take white space, one `char`, or a `char[]` whose chars are all trimmed (with `char[] signs = ['+', '-'];`, `"+-5".TrimStart(signs)` is `"5"`; an empty array trims white space, as in .NET). Invalid UTF-8 from outside (files, arguments, standard input) becomes U+FFFD.
 
@@ -229,7 +245,7 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `DateTime` | always UTC, to the nanosecond; a text may carry a fixed offset | there is no time zone database yet |
 | `BitConverter.ToChar`, `GetBytes(char)` | not offered: `GetBytes('a')` is an error (write `GetBytes((ushort)c)` for two bytes) | an NZ `char` is a Unicode scalar value, not a 16-bit unit |
 | `File.ReadAllText`/`ReadAllLines` of a UTF-16 or UTF-32 file | stop with `NotSupportedException` | UTF-8 is the only encoding |
-| string positions | UTF-8 bytes | see above |
+| string positions, `s[i]` | UTF-8 bytes; `s[i]` is a `byte`, characters come from `s.Chars()` and `s.CharAt(i)` | see "Strings: positions are bytes" |
 | culture | comparisons are ordinal and invariant | the same output on every machine |
 | `Dictionary`/`HashSet` order | insertion order | see above |
 | changing a dictionary inside its `foreach` (`d[k] = v` on an existing key, `Remove`), or `Remove` on a `HashSet` inside its `foreach` | refused when compiling | the loop reads the table in place |

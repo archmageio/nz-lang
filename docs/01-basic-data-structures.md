@@ -486,9 +486,9 @@ The members of `HashSet<T>`, `Stack<T>` and `Queue<T>` are listed in [Appendix A
 
 ### Indexes from the end and ranges
 
-`^n` is an `Index` counted from the end (`^1` is the last element) and `a..b` is a `Range` from `a` up to, not including, `b`; either bound may be left out (`1..`, `..^1`, `..`). `Index` and `Range` are values like numbers: they can be stored, passed and returned, and an `int` converts to an `Index`. An array, a `List<T>` and a `string` take an `Index`; a `string` also takes a `Range` and gives a new string, as `Substring` does:
+`^n` is an `Index` counted from the end (`^1` is the last element) and `a..b` is a `Range` from `a` up to, not including, `b`; either bound may be left out (`1..`, `..^1`, `..`). `Index` and `Range` are values like numbers: they can be stored, passed and returned, and an `int` converts to an `Index`. An array, a `List<T>` and a `string` take an `Index`; a string's element is a byte, so `s[^1]` of `"hello"` is `111`, the byte of `o`. A `string` also takes a `Range` of byte offsets and gives a new string, as `Substring` does:
 
-```nz output="4 2 o\nhel ell lo\n1..^1\n"
+```nz output="4 2 111\nhel ell lo\n1..^1\n"
 package main;
 import std.io.Console;
 
