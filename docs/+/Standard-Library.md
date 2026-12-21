@@ -165,7 +165,7 @@ foreach (char c in s.Chars()) {
 Console.WriteLine($"{chars} chars, {s.Length} bytes, first byte {s[0]}");
 ```
 
-A byte prints as a number, as any `byte` does: `Console.WriteLine(s[0])` prints `97` here; write `s.CharAt(0)` for the character.
+A byte prints as a number, as any `byte` does: `Console.WriteLine(s[0])` prints `97` here; write `s.CharAt(0)` for the character. A byte compared with an ASCII character, as in `s[i] == ','`, is the byte test it reads as. A character past U+007F, such as `'é'`, takes two to four bytes, so no byte equals it: comparing a byte with such a character literal is an error (NZ4742), and the fix is `s.CharAt(i) == 'é'`.
 
 `Trim`, `TrimStart` and `TrimEnd` take white space, one `char`, or a `char[]` whose chars are all trimmed (with `char[] signs = ['+', '-'];`, `"+-5".TrimStart(signs)` is `"5"`; an empty array trims white space, as in .NET). Invalid UTF-8 from outside (files, arguments, standard input) becomes U+FFFD.
 
