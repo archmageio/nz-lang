@@ -448,7 +448,7 @@ int[,] grid = new int[2, 3];
 
 ## 2.9 Spans
 
-`Span<T>` is a borrowed view over contiguous elements (an array, a list or a stack buffer). Today a span is a parameter type: an array or list passed to it is borrowed for that call.
+`Span<T>` is a borrowed view over contiguous elements (an array, a list or a stack buffer) that may write them; `ReadOnlySpan<T>` only reads them. An array or list passed to a span parameter is borrowed for that call. A view may also be a local, a result or a field of a `ref struct` ([Ownership](Ownership.md)); it is made with a borrow word on a range, `ref a[..]` or `in a[1..3]`.
 
 ```nz output="6\n"
 package main;
@@ -469,12 +469,12 @@ void Main(string[] args) {
 }
 ```
 
-```nz fragment error="a span cannot be stored in a local variable"
+```nz fragment error="a view borrows its storage"
 int[] a = [1, 2, 3];
 Span<int> s = a;
 ```
 
-- A span lives for one call; an `in Span<T>` is read-only.
+- An owner never turns into a view by itself: `Span<int> s = ref a[..];` makes one, and the borrow checker keeps it from outliving `a`. An `in Span<T>` is read-only.
 
 ## 2.10 `Index` and `Range`
 
