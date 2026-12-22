@@ -166,6 +166,10 @@ void Main(string[] args) {
 }
 ```
 
+### Volatile access: `Volatile`
+
+Memory that something outside the program's code reads or changes (a device register mapped into memory, a page shared with another process) is read with `Volatile.Read(p)` and written with `Volatile.Write(p, value)`, from `std.interop`, inside `unsafe`. Each call is one load or one store, made where it is written: the compiler neither merges it with another nor leaves it out. The type pointed at stays an ordinary type, so the accesses that must happen are the ones written as calls ([Syntax Declarations 16.9](%2B/Syntax-Declarations.md#169-volatile)).
+
 ### The `unsafe` keyword
 
 - **`unsafe`** is valid on functions, methods, classes and structs. It allows the use of mutable statics and the systems features of [15.6](#156-unsafe-memory) (pointers, `stackalloc`, `NativeMemory`, calls into C): the ownership and borrowing rules are not suspended inside it.

@@ -358,6 +358,17 @@ import std.interop.NativeMemory;
 | `Copy` (static) | `void Copy(void*, void*, nuint)` |  |
 | `Clear` (static) | `void Clear(void*, nuint)` |  |
 
+#### `Volatile`
+
+```nz-api
+import std.interop.Volatile;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Read` (static) | `T Read(T*)` |  |
+| `Write` (static) | `void Write(T*, T)` |  |
+
 #### `StructLayout`
 
 ```nz-api
