@@ -205,6 +205,7 @@ embedded_statement = block
                    | "fixed" "(" type IDENT "=" expression ")" embedded_statement
                    | "unsafe" block
                    | [ "unsafe" ] local_function
+                   | "async" local_function
                    | "defer" embedded_statement
                    | "return" [ expression ] ";"
                    | "break" [ IDENT ] ";"
@@ -347,7 +348,7 @@ new_expression = "new" "[" "]" element_braces
 
 object_initializer = "{" { IDENT "=" expression "," } [ IDENT "=" expression ] "}" ;
 
-lambda = [ "static" | "move" ] lambda_head "=>" ( block | throw_or_expression ) ;
+lambda = { "static" | "move" | "async" } lambda_head "=>" ( block | throw_or_expression ) ;
 
 lambda_head = IDENT
             | lambda_parameters

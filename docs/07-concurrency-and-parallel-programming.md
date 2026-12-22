@@ -134,6 +134,50 @@ async Task Main() {
 
 A method of a group that awaits a call of its own group would hold a frame that may hold itself; it is refused, as for an `async` function that awaits itself.
 
+### `async` lambdas and local functions
+
+A lambda or a local function can be `async` too: its body may `await`, and a call of it gives a task, as a call of an `async` function does. An `async` lambda is a value of a function type whose result is `Task` or `Task<T>`, such as `Func<int, Task<int>>`, written as in `async x => await Next(x)` or `async () => { ... }`. Without a target type, a lambda whose parameters are all typed gets one: `async (string s) => { ... }` that returns a `string` is a `Func<string, Task<string>>`.
+
+A function type does not say which body runs: any `async` lambda of that type may stand behind a value of it, and each has a frame of its own size. As with methods called through an object, the compiler sees the whole program and makes one task type per function type, with room for the frame of every `async` lambda of that type. Nothing is allocated.
+
+The task of a call through a function value reads the lambda's environment while it runs, so it borrows the value and what the call lends it: neither can be changed, moved or dropped while the task lives. A lambda keeps its rules: it borrows what it captures unless it is `move`, and one that changes a capture is a `FuncMut`, of which one task at a time may run. An `async` local function reads what it captures through the call, so its task borrows those variables.
+
+```nz output="15\n23\nhi nz\n13\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+
+async Task<int> Twice(int x) {
+    await Task.Yield();
+    return x * 2;
+}
+
+async Task<int> ApplyTwice(Func<int, Task<int>> f, int x) {
+    return await f(await f(x));
+}
+
+async Task Main() {
+    int bonus = 5;
+    Func<int, Task<int>> add = async x => await Twice(x) + bonus;
+    Console.WriteLine(await add(5));
+    Console.WriteLine(await ApplyTwice(add, 2));
+    var greet = async (string name) => {
+        await Task.Delay(1);
+        return "hi " + name;
+    };
+    Console.WriteLine(await greet("nz"));
+
+    async Task<int> step(int x) {
+        await Task.Yield();
+        return x + bonus;
+    }
+    Console.WriteLine(await step(8));
+}
+```
+
+An `async` lambda needs a function type whose result is a task: `Action` returns nothing, so the task would be dropped unrun (NZ4738). A function type that returns a task holds only `async` lambdas: a lambda without `async` that returns a task, or an `async` function named as a value, is refused (NZ4737); write `async () => await F()`. A `FuncOnce` is used up by its call while its task still runs, so it cannot return a task yet (NZ4736).
+
 ### The loop
 
 Tasks are run by a loop, `std.async.EventLoop`, on one thread. There is no global loop: a loop is a value. `loop.Run(task)` runs a task, and the tasks it waits for, until it finished, and gives its result. Between two polls the loop sleeps until the earliest timer of the tasks it runs. `async Task Main` makes a loop for the program.
@@ -167,9 +211,10 @@ void Main() {
 - A task cannot wait in a `catch` block, a `finally` block, a `when` filter, a `defer` or `unsafe` code.
 - A task has no `.Result` and no `.Wait()`: blocking until a task finished would stop the loop it needs. Write `await`, or `loop.Run(task)`.
 - An `async` function cannot await itself, directly or through other `async` functions: its frame would hold itself.
+- A task of a call through a function value borrows the value: the value cannot be changed, moved or dropped while the task lives.
 - A task is held in a local initialized by the call that made it, and awaited or run from there. A parameter, a field or a result of type `Task<T>` is not supported yet.
 - A guard of a lock (section 7.3) cannot be held across an `await`: while the task waits, the lock stays taken, and another task of the same loop that takes it would stop the program. Take the guard in a block that ends before the `await`.
-- Not supported yet: `async` local functions and lambdas, `out` parameters of an `async` function, an `async` function whose result holds a borrow, and a method called through an object (below) when the method or a type of its group is generic.
+- Not supported yet: `out` parameters of an `async` function, an `async` function whose result holds a borrow, and a method called through an object (below) when the method or a type of its group is generic.
 - A program built with `--no-runtime` cannot have `async` functions.
 
 ```nz error="`await` can only be used in an `async` function"
