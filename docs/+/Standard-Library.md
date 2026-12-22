@@ -39,6 +39,7 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `List<T>.RemoveAt`, `TakeAt` and `Insert`; a negative capacity given to `new List<T>`, `new Stack<T>`, `new Queue<T>` or `new StringBuilder` | `ArgumentOutOfRangeException` |
 | `Stack<T>.Pop` and `Peek`, `Queue<T>.Dequeue` and `Peek` of an empty one | `InvalidOperationException` |
 | `d[key]` of a key a `Dictionary` does not hold; `d.Add(key, value)` of a key it holds | `KeyNotFoundException`; `ArgumentException` |
+| `await Task.Timeout(task, ms)` when the time runs out; `await Task.WhenAny` of an empty list | `TimeoutException`; `ArgumentException` |
 | `Math.Abs`, `Math.Clamp`, `Math.Sign`, `Math.Round` | `OverflowException`, `ArgumentException`, `ArithmeticException`, `ArgumentOutOfRangeException` |
 | `Encoding.UTF8.GetString`, `BitConverter` | `ArgumentOutOfRangeException`, `ArgumentException` |
 | `new T[n]` with a negative `n` | `OverflowException` |

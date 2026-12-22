@@ -479,7 +479,7 @@ import std.async.Task;
 | `Spawn` (static) | `TaskHandle<T> Spawn(Task<T>)` | Moves the task into one heap block that the loop of this `async` function runs beside it, and gives its handle. The task may not borrow. |
 | `WhenAll` (static) | `Task<List<T>> WhenAll(List<TaskHandle<T>>)` | Waits for every handle of the list and gives their results in its order. The first exception in the order of the list cancels the other tasks. Written right after `await` or as the task of `loop.Run`. |
 | `WhenAny` (static) | `Task<(int, T)> WhenAny(List<TaskHandle<T>>)` | Waits for the first task of the list to finish and gives its index and its result; the other tasks go on, detached. An empty list throws `ArgumentException`. Written right after `await` or as the task of `loop.Run`. |
-| `Timeout` (static) | `Task<T?> Timeout(Task<T>, int)` | Waits for the task (or a handle) at most the given number of milliseconds: its result, or null when the time ran out, and then the task is cancelled (`bool` for a task without a result). Written right after `await` or as the task of `loop.Run`. |
+| `Timeout` (static) | `Task<T> Timeout(Task<T>, int)` | Waits for the task (or a handle) at most the given number of milliseconds and gives its result; when the time runs out first, the task is cancelled and `TimeoutException` is thrown. Written right after `await` or as the task of `loop.Run`. |
 
 #### `TaskHandle<T>`
 

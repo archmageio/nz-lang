@@ -242,9 +242,9 @@ async Task Main() {
 
 ### Time limits
 
-`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited. It gives the result as `T?`: the value when the task finished in time, null when the time ran out first. Then the task is cancelled: its drops and `finally` blocks run, a spawned task's too. For a task without a result it gives a `bool`, whether the task finished in time. A task whose result may be null itself is refused, as a null would then mean two things.
+`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited, and gives its result. When the time runs out first, the task is cancelled (its drops and `finally` blocks run, a spawned task's too) and a `TimeoutException` is thrown at the `await`, as a failure is reported everywhere else in the library.
 
-```nz output="left\nnull\n7\n"
+```nz output="left\ntimed out\n7\n"
 package main;
 
 import std.io.Console;
@@ -262,10 +262,13 @@ async Task<int> Answer(int ms) {
 }
 
 async Task Main() {
-    int? late = await Task.Timeout(Answer(10000), 5);
-    Console.WriteLine(late == null ? "null" : "value");
-    int? soon = await Task.Timeout(Answer(1), 1000);
-    Console.WriteLine(soon ?? 0);
+    try {
+        int late = await Task.Timeout(Answer(10000), 5);
+        Console.WriteLine(late);
+    } catch (TimeoutException e) {
+        Console.WriteLine("timed out");
+    }
+    Console.WriteLine(await Task.Timeout(Answer(1), 1000));
 }
 ```
 
