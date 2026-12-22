@@ -395,12 +395,12 @@ ushort u = c;
 
 ## 2.6 `string`
 
-A `string` is an immutable sequence of UTF-8 bytes. `Length` counts bytes, and `s[i]` is the `char` that starts at byte `i`. `foreach (char c in s)` gives the characters. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
+A `string` is an immutable sequence of UTF-8 bytes. A character (`char`) takes one to four of them, so a text has two units, and the byte is the one a string counts in: `Length` counts bytes, and `s[i]` is the `byte` at offset `i`. Characters are read where the code names them: `foreach (char c in s.Chars())` gives the characters, and `s.CharAt(i)` the one that starts at byte `i`. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
 
-```nz fragment output="6 é True -31\n97\n233\n"
+```nz fragment output="6 195 é True -31\n97\n233\n"
 string s = "héllo";
-Console.WriteLine($"{s.Length} {s[1]} {s == "héllo"} {"B".CompareTo("a")}");
-foreach (char c in "aé") {
+Console.WriteLine($"{s.Length} {s[1]} {s.CharAt(1)} {s == "héllo"} {"B".CompareTo("a")}");
+foreach (char c in "aé".Chars()) {
     Console.WriteLine($"{(int)c}");
 }
 ```
@@ -888,14 +888,14 @@ void Main(string[] args) {
 
 `a[i]` reads or writes an element of an array, a list, a string or a span. `a[^1]` is the last element.
 
-```nz fragment output="3 10 1 l\n"
+```nz fragment output="3 10 1 108\n"
 int[] a = [3, 1];
 List<int> l = [1, 2, 10];
 int i = 0;
 Console.WriteLine($"{a[0]} {l[^1]} {a[^1]} {"hello"[2]}");
 ```
 
-- A string index is a byte position (2.6); `a[i]` of a class element is a borrowed alias, not a copy of a reference.
+- A string's index is a byte position and its element is that `byte` (2.6): `"hello"[2]` is `108`, the byte of `l`; `a[i]` of a class element is a borrowed alias, not a copy of a reference.
 
 ## 4.8 Ranges
 
@@ -1538,7 +1538,7 @@ Console.WriteLine($"{Square(2)}");
 
 ## 5.19 `try`, `catch` and `finally`
 
-`try { ... } finally { ... }` works: the `finally` block runs on every way out of the `try` block (its end, `return`, `break`, `continue`, `?`). `throw new E(...)` raises an exception, an object of `Exception` or a class derived from it; `catch (E e)` takes one of class `E`, `catch (E e) when (cond)` only when `cond` holds, and the `finally` block runs after a `catch` block too. Besides `throw`, a `catch` takes integer overflow and division by zero, a failed checked conversion, an index outside an array, a list or a string, `.Value` and `x!` of `null`, a `switch` expression with no matching arm, and the failure of every standard library member (`int.Parse` of text that is no number, `Substring`, a missing `Dictionary` key, `Pop` of an empty `Stack`, a file that is not there). A failed `Assert`, `Abort`, a negative integer made an `Index` by a declaration, an assignment or a `foreach`, and `a?[i]` outside the array still stop the program, and `nzc build` refuses a `catch` that such a failure could reach; an exception nothing catches stops the program too. See [Error Handling](Error-Handling.md#8-exceptions). The no-throw way stays available: `Try`-prefixed members and `Result` with `?`.
+`try { ... } finally { ... }` works: the `finally` block runs on every way out of the `try` block (its end, `return`, `break`, `continue`, `?`). `throw new E(...)` raises an exception, an object of `Exception` or a class derived from it; `catch (E e)` takes one of class `E`, `catch (E e) when (cond)` only when `cond` holds, and the `finally` block runs after a `catch` block too. Besides `throw`, a `catch` takes integer overflow and division by zero, a failed checked conversion, an index outside an array, a list or a string, `.Value` and `x!` of `null`, a `switch` expression with no matching arm, and the failure of every standard library member (`int.Parse` of text that is no number, `Substring`, a missing `Dictionary` key, `Pop` of an empty `Stack`, a file that is not there). A negative integer made an `Index` and `a?[i]` outside the array raise an exception a `catch` takes as well. A failed `Assert` and `Abort` still stop the program: no `catch` sees them, and a `catch` around them is accepted. An exception nothing catches stops the program too. See [Error Handling](Error-Handling.md#8-exceptions). The no-throw way stays available: `Try`-prefixed members and `Result` with `?`.
 
 ```nz output="caught: division by zero\ndone\n"
 package main;
