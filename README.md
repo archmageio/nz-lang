@@ -52,6 +52,8 @@ ARC is never the default: it is used only where it is written, so a hot path nev
 
 - [Language guide](docs/README.md): the full tour of the language
 - [Syntax reference](docs/+/Syntax-Reference.md): every construct with its syntax and an example
+- [Grammar](docs/+/Grammar.md): the grammar in EBNF, `spec/grammar.ebnf`, checked against the compiler's parser
+- [Style guide](docs/+/Style-Guide.md): names, layout, comments, ownership and errors
 - [Ownership](docs/+/Ownership.md), [Memory model](docs/+/Memory-Model.md), [Null safety](docs/+/Null-Safety.md)
 - [Standard library](docs/+/Standard-Library.md)
 - [Compiler notes](docs/+/Compiler.md) and [Compiler API](docs/+/Compiler-API.md)

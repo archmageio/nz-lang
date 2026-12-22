@@ -78,7 +78,7 @@ A failure that no `catch` takes stops the program with the exception's name and 
 nz: FileNotFoundException: Could not find file '/home/me/settings.txt'.
 ```
 
-The members that read have a form that returns `bool` and gives the value through an `out` parameter instead of throwing: `File.TryReadAllText(path, out string text)`, `File.TryReadAllLines(path, out string[] lines)`, `File.TryReadAllBytes(path, out byte[] bytes)` and `Directory.TryGetFiles(path, out string[] files)` (also with a search pattern). When it returns `false`, the value is empty.
+The members that read have a form that returns `bool` and gives the value through an `out` parameter instead of throwing: `File.TryReadAllText(path, out string text)`, `File.TryReadAllLines(path, out string[] lines)`, `File.TryReadAllBytes(path, out byte[] bytes)` and `Directory.TryGetFiles(path, out string[] files)` (also with a search pattern). When it returns `false`, the value is empty. The members that write or delete have a form that returns `bool` instead of throwing and takes the same arguments: `File.TryWriteAllText(path, contents)`, `File.TryAppendAllText(path, contents)`, `File.TryWriteAllBytes(path, bytes)`, `File.TryDelete(path)`, `Directory.TryCreateDirectory(path)` and `Directory.TryDelete(path)` (also with `recursive`).
 
 ```nz output="defaults\n"
 package main;

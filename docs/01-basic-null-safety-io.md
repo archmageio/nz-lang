@@ -169,6 +169,32 @@ void Main(string[] args) {
 }
 ~~~
 
+`x.Dispose()` is an ordinary call: when the `Dispose` throws, a `catch` around the call takes the exception, and `x` is still dropped. A `Dispose` that throws during an implicit drop (the end of a scope, a replacement, the end of `using`) stops the program, since no `catch` is around the place where that drop runs.
+
+```nz output="close a\ncaught: disk full\n"
+package main;
+
+import std.io.Console;
+
+class Log : IDisposable {
+    string Name = "";
+    Log(string name) { Name = name; }
+    void Dispose() {
+        Console.WriteLine($"close {Name}");
+        throw new InvalidOperationException("disk full");
+    }
+}
+
+void Main(string[] args) {
+    try {
+        var a = new Log("a");
+        a.Dispose();
+    } catch (InvalidOperationException e) {
+        Console.WriteLine($"caught: {e.Message}");
+    }
+}
+```
+
 Only the owner of a value can end it: a local variable or a parameter passed by value. On an optional, `x?.Dispose()` ends `x` whether or not it was null. `Dispose` on an `in` or `ref` parameter, a field, an element, `this`, or the object of a `Shared<T>` or `Arc<T>` is an error, since that value belongs to someone else and is disposed when its owner drops it:
 
 ~~~nz error="cannot call `Dispose` on the `in` parameter `l`"

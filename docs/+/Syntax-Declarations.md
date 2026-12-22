@@ -1358,7 +1358,7 @@ Some failures stop the program and cannot be caught: `Abort`, `Environment.Exit`
 
 ### 14.3 Failures today
 
-Today a failure stops the program (`Abort`, `Assert`, run-time checks), and an expected failure is a value: `Result<T, E>` with the `?` operator, and the `Try*` members of the standard library. These stay when exceptions arrive. See [Error Handling](Error-Handling.md).
+Exceptions are the main way to report a failure: `throw`, and `try` with `catch` and `finally`. A failure the caller expects has a second form, `bool TryX(..., out T)`, which returns `false` instead of throwing; the standard library offers these two forms only. `Abort`, a failed `Assert` and a few run-time checks stop the program. `Result<T, E>` with the `?` operator is an optional library type a file imports from `std.result`. See [Error Handling](Error-Handling.md).
 
 `Result<T, E>` and `?` are NZ only.
 
@@ -1679,7 +1679,7 @@ void Main(string[] args) {
 }
 ```
 
-Calling `x.Dispose()` ends `x` early, as a move does: `x` is dropped there, with its `Dispose`, and the end of the scope drops nothing more. It is allowed on a local or a parameter passed by value; `x?.Dispose()` ends an optional `x`, null or not. On an `in` or `ref` parameter, a field, an element, `this` or the object of a `Shared<T>` or `Arc<T>` it is an error (see [Ownership](Ownership.md#idisposable-cleanup-follows-ownership)).
+Calling `x.Dispose()` ends `x` early, as a move does: `x` is dropped there, with its `Dispose`, and the end of the scope drops nothing more. It is allowed on a local or a parameter passed by value; `x?.Dispose()` ends an optional `x`, null or not. It is an ordinary call for exceptions: a `catch` around it takes what the `Dispose` throws, and `x` is dropped all the same. On an `in` or `ref` parameter, a field, an element, `this` or the object of a `Shared<T>` or `Arc<T>` it is an error (see [Ownership](Ownership.md#idisposable-cleanup-follows-ownership)).
 
 ```nz output="close\nafter\n"
 package main;
