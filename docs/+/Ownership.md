@@ -1960,7 +1960,7 @@ A function value stored in a union is kept, like one stored in a field.
 - A `move` closure that calls a local function which reads a variable from outside the closure.
 - A lambda that stores itself in a variable it captures (`fact = n => n <= 1 ? 1 : n * fact(n - 1);`): the variable would change under it. Write the recursion as a local function.
 - A function value in an interpolation hole, in `+` with a string, or in `string.Format`: it has no text form; call it. `f == g` and `f != g` between two function values are refused for now (comparing with `null` works): two `move` closures made from one lambda hold copies that cannot be told apart.
-- A generic function named as a value with explicit type arguments (`Id<int>`): write the name alone and let the target type give them (`Func<int, int> a = Id;`). A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
+- A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
 - An explicit return type before a lambda's parameters (`Token? (x) => ...`) is read as a lambda unless a `:` that belongs to a `?` follows its body (then it was a conditional, `Ready ? () => 1 : () => 2`).
 
 ## Freed at scope exit

@@ -207,7 +207,7 @@ void Main(string[] args) {
 
 ## Keys and elements
 
-`Dictionary` keys, `HashSet` elements and the elements `List.Contains`/`IndexOf` compare must be an integer type, `char`, `bool`, an enum or `string`. Other types, and type parameters, are not available: they need interfaces (`GetHashCode`/`Equals`), which are not available yet.
+`Dictionary` keys and `HashSet` elements must be an integer type, `char`, `bool`, an enum, `string`, `decimal` or a type written `[#Equals]` and `[#Hash]`; the elements `List.Contains`, `IndexOf` and `Remove` compare need only `[#Equals]` for such a type ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)). A key of such a type holds plain data only. A type parameter is not available as a key or an element yet: the compiler refuses it with `not supported yet`.
 
 ## Text encoding and files
 
@@ -234,7 +234,7 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `Dictionary`/`HashSet` order | insertion order | see above |
 | changing a dictionary inside its `foreach` (`d[k] = v` on an existing key, `Remove`), or `Remove` on a `HashSet` inside its `foreach` | refused when compiling | the loop reads the table in place |
 | `List<string>.Sort()` | orders ordinally (UTF-16 code unit order, as `string.CompareOrdinal`) | see "Culture: always ordinal" |
-| `List<T>.Sort()`, `Remove`, `Contains`, `IndexOf` | `Sort` for an integer type, `char`, `float`, `double` and `string`; `Remove`, `Contains` and `IndexOf` for a hash key type; others are refused when compiling | interfaces are not available yet |
+| `List<T>.Sort()`, `Remove`, `Contains`, `IndexOf` | `Sort` for an integer type, `char`, `float`, `double` and `string`; `Remove`, `Contains` and `IndexOf` for a hash key type or a type written `[#Equals]`; others are refused when compiling | `Sort` has no comparison for other types yet |
 | `GetValueOrDefault(key)` on `string` values | gives `""` for a missing key | an NZ `string` is never null; its default is the empty string (use `TryGetValue`, which says whether the key is present) |
 | `var r = q;` inside `if (q.HasValue)` | `r` is an `int`, the type `q` is narrowed to, so `r.HasValue` is an error | NZ narrows the variable itself |
 | `ToCharArray()` | one `char` per Unicode scalar value (`"é😀a"` has 3) | an NZ `char` is a Unicode scalar value |
