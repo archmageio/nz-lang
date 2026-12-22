@@ -75,6 +75,7 @@ The full rules are in [Ownership: Shared objects](+/Ownership.md#shared-objects)
 Tier 2 lives in `std.memory`:
 - `Shared<T>` shares an object on one thread;
 - `Arc<T>` shares a read-only object, with atomic counts;
+- `Mutex<T>` and `RwLock<T>` (in `std.threading`) own a value that threads change one at a time, reached through a guard that unlocks when it is dropped; an `Arc<Mutex<T>>` shares one between threads (see [7.3](07-concurrency-and-parallel-programming.md#73-race-conditions));
 - `WeakReference<T>` reaches a `Shared<T>` object without keeping it alive;
 - `Cell<T>` and `RefCell<T>` let a value change through a read-only path (an `in` parameter, a getter, the object of a handle): `Cell<T>` copies plain data in and out, `RefCell<T>` lends its value with `Borrow()` and `BorrowMut()` and checks those borrows when the program runs.
 

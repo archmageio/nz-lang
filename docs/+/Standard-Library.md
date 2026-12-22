@@ -15,7 +15,7 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.buffers.binary` | `BinaryPrimitives` |
 | `std.diag`, `std.memory` | `Diag`; `Shared<T>`, `Arc<T>`, `WeakReference<T>`, `Cell<T>`, `RefCell<T>`, `Mem` |
 | `std.diagnostics` | `Process` |
-| `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
+| `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`, `Spawn`, `Start`), `ThreadHandle<T>`, `RunningThread`, `Mutex<T>`, `RwLock<T>` and their guards |
 | `std.text.regularexpressions` | `Regex`, `RegexOptions`, `Match`, `Group`, `RegexParseException` |
 | `std.commandline` | `ArgumentParser`, `ParsedArguments`, `CommandLineException` |
 | `std.net` | `TcpClient`, `TcpListener`, `TlsClient`, `Dns`, `IPEndPoint`, `SocketException`, `SocketError`, `TlsException`, `TlsError`, `TlsProtocol`, `AddressFamily`, `SocketShutdown` |

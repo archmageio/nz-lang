@@ -121,20 +121,158 @@ void Main() {
 
 ## 7.2 Parallel programming
 
-This section is not written yet.
+Parallel programming means that several pieces of work run at the same moment, each on its own **thread** of the operating system, so a program can use more than one processor core. Threads share the memory of the program, so two threads could reach one value at the same time. NZ decides at compile time what may go to another thread and what may be shared, from what each value holds, so a program that compiles has no data race outside `unsafe` code.
 
-Outline:
+### Starting a thread
 
-- Threads
-- Sharing data between threads
+`Thread.Spawn` (in `std.threading`) starts a thread that runs a lambda and gives a handle, a `ThreadHandle<T>`. `Join()` on the handle waits for the thread to end and gives what the lambda returned. `Thread.Start` starts a lambda that returns nothing and gives a `RunningThread`, whose `Join()` only waits.
+
+The lambda is a `move` lambda written at the call: it owns what it captures, so each captured value moves into the thread when it starts, and the code that started the thread can no longer use it. The result moves back to the thread that calls `Join()`.
+
+```nz output="from a thread\n3 two 42\n"
+package main;
+
+import std.io.Console;
+import std.threading.Thread;
+import std.collections.List;
+
+void Main() {
+    mut var words = new List<string>();
+    words.Add("one");
+    var worker = Thread.Spawn(move() => {
+        words.Add("two");
+        words.Add("three");
+        return words;
+    });
+    var answer = Thread.Spawn(move() => 6 * 7);
+    var quiet = Thread.Start(move() => { Console.WriteLine("from a thread"); });
+    quiet.Join();
+    List<string> back = worker.Join();
+    Console.WriteLine(back.Count + " " + back[1] + " " + answer.Join());
+}
+```
+
+`Join()` ends the handle, as a move does: a handle cannot be joined twice, and only a variable the code owns can be joined. A handle that is dropped without `Join()` waits for its thread at the drop, so no thread runs longer than its handle. An exception that a thread does not catch stops the program, as on the program's own thread. A thread's stack has the size of the program's stack.
+
+### What may cross threads
+
+Two properties of a type decide what a thread may use. NZ infers them from what a value of the type holds; nothing is written for them:
+
+- A type can be **moved to another thread** when nothing in it is tied to the thread it was made on. Numbers, strings, lists, dictionaries, `Arc<T>` and classes and structs made of such fields can. A `Shared<T>` or `WeakReference<T>` handle cannot: it counts its holders without atomic operations, and a copy left on the first thread would change the same count. A function value cannot, for the same reason. Neither can a borrow, a pointer, an `Arena`, or a task of `std.async` ([7.1](#71-concurrency)), which runs on the loop of the thread that made it.
+- A type can be **shared between threads**, reached by several threads at once for reading, when it can be moved and nothing in it changes through a shared borrow. A `Cell<T>` or a `RefCell<T>` can be moved to another thread, but not shared.
+
+A class value may hold an object of any class derived from it, so the fields of the derived classes count too. A `move` lambda passed to `Thread.Spawn` checks each captured value and the result:
+
+```nz error="cannot be moved to another thread"
+package main;
+
+import std.threading.Thread;
+import std.memory.Shared;
+
+class Counter {
+    public int N;
+}
+
+void Main() {
+    var c = new Shared<Counter>(new Counter());
+    var worker = Thread.Spawn(move() => c.N);
+    int n = worker.Join();
+}
+```
+
+The object of an `Arc<T>` is read-only and its counts are atomic, so copies of one `Arc<T>` can go to several threads, which then read the same object. Writing `Arc<Counter>` in the example above compiles.
+
+Every thread can read a static. In a program that starts a thread, a static that is not `static mut` must therefore be shareable; a `static mut` is read and written only inside `unsafe`, where the code vouches for it.
+
+A library type that holds a pointer may still be safe to send or share when its own code takes care of it. `[Send]` and `[Sync]` before an `unsafe class` or `unsafe struct` say so; the compiler cannot check that claim, so it is allowed only on an `unsafe` type.
+
+On WASI, in the browser and on NZ Bare there are no threads: `Thread.Spawn` is an error there.
 
 ## 7.3 Race conditions
 
-This section is not written yet.
+A race condition happens when two threads use one value at the same time and at least one of them changes it. The rules above already prevent it for values that are moved or read only. A value that several threads change lives in a lock that owns it.
 
-Outline:
+### `Mutex<T>`
 
-- `Mutex<T>` and `lock`
-- What ownership prevents
+A `Mutex<T>` owns a value and gives it to one thread at a time. `Lock()` waits until no other thread holds the mutex and gives a **guard**, a `MutexGuard<T>`. The guard borrows the mutex, and its `Value` reaches the value inside; through a `mut` guard it can be changed. When the guard is dropped, at the end of its block or by `Dispose()`, the mutex is free again. A borrow taken from `Value` cannot outlive the guard, so no code can reach the value without holding the lock.
+
+To share a mutex between threads, put it in an `Arc<T>`: the `Arc<T>` is read-only, and the mutex inside it is the one place where the value changes.
+
+```nz output="8000\n"
+package main;
+
+import std.io.Console;
+import std.threading.Thread;
+import std.threading.Mutex;
+import std.memory.Arc;
+
+int Count(Arc<Mutex<int>> total) {
+    for (int i = 0; i < 2000; i++) {
+        mut var g = total.Lock();
+        g.Value = g.Value + 1;
+    }
+    return 0;
+}
+
+void Main() {
+    var total = new Arc<Mutex<int>>(new Mutex<int>(0));
+    var a = total;
+    var b = total;
+    var c = total;
+    var d = total;
+    var t1 = Thread.Spawn(move() => Count(a));
+    var t2 = Thread.Spawn(move() => Count(b));
+    var t3 = Thread.Spawn(move() => Count(c));
+    var t4 = Thread.Spawn(move() => Count(d));
+    int done = t1.Join() + t2.Join() + t3.Join() + t4.Join();
+    var g = total.Lock();
+    Console.WriteLine(g.Value);
+}
+```
+
+A `Mutex<T>` can be moved and shared when its value can be moved: it may hold a `Cell<T>` or a list, since only one thread reaches them at a time. A guard can be neither, since only the thread that locked may unlock.
+
+A thread that locks a mutex it already holds would wait for itself forever; the program stops instead, with `nz: Mutex locked again by the thread that holds it`.
+
+### `RwLock<T>`
+
+An `RwLock<T>` lets many threads read its value at once, or one thread change it. `Read()` gives an `RwLockReadGuard<T>`, whose `Value` is read-only; `Write()` gives an `RwLockWriteGuard<T>`, which changes the value through a `mut` guard. Readers share the value, so an `RwLock<T>` can be shared between threads only when its value can be shared too: a `Cell<T>` belongs in a `Mutex<T>`.
+
+```nz output="2000 name0\n"
+package main;
+
+import std.io.Console;
+import std.threading.Thread;
+import std.threading.RwLock;
+import std.memory.Arc;
+
+class Table {
+    public long Total;
+    public string Name = "t";
+}
+
+void Main() {
+    var shared = new Arc<RwLock<Table>>(new RwLock<Table>(new Table()));
+    var w = shared;
+    var writer = Thread.Start(move() => {
+        for (int i = 0; i < 1000; i++) {
+            mut var g = w.Write();
+            g.Value.Total = g.Value.Total + 2;
+            g.Value.Name = "name" + i % 3;
+        }
+    });
+    writer.Join();
+    var r = shared.Read();
+    Console.WriteLine(r.Value.Total + " " + r.Value.Name);
+}
+```
+
+### What ownership prevents
+
+- Two threads cannot change one value at the same time: a value is moved to one thread, read through an `Arc<T>`, or changed through a lock.
+- A thread cannot outlive what it uses: its lambda owns what it captures, and a handle waits for its thread when it is dropped.
+- A lock cannot be left locked: the guard unlocks when it is dropped, on every way out of its block, an exception included.
+
+Ownership does not prevent a deadlock, where two threads each wait for a lock the other holds. Take several locks in the same order on every thread. A thread that locks again a lock it holds, or writes an `RwLock<T>` it reads, stops the program instead of waiting for itself.
 
 Previous: [6. Exceptions and error handling](06-exceptions-and-error-handling.md#6-exceptions-and-error-handling) · [Contents](README.md) · Next: [8. Generics](08-generics.md#8-generics)
