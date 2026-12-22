@@ -62,7 +62,7 @@ The compiler's keyword table, generated from the compiler:
 NZ has 64 keywords: `import` `package` `void` `public` `private` `class` `struct` `enum` `interface` `var` `new` `this` `if` `else` `while` `for` `foreach` `in` `break` `continue` `return` `switch` `case` `default` `is` `ref` `using` `defer` `unsafe` `true` `false` `null` `abstract` `base` `const` `do` `nameof` `operator` `override` `params` `protected` `readonly` `mut` `sealed` `sizeof` `static` `type` `union` `virtual` `where` `async` `await` `move` `lock` `yield` `extern` `volatile` `fixed` `stackalloc` `try` `catch` `finally` `throw` `derive`.
 <!-- /GEN -->
 
-Some of them are reserved and not available as features yet (`async`, `await`, `lock`, `yield`, `move`, `volatile`, `derive`): using them as a name gives "`async` is reserved for a future feature". `derive(...)` is refused with a message that names the macro to write instead. A macro is written `[#Name]` on a line of its own before a class, struct, union or record, one per line: `[#Clone]`, `[#Equals]`, `[#Hash]`, `[#Format]` and `[#Json]` ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format), [JSON](Ownership.md#json-json), [Macros](Syntax-Declarations.md#114-macros)).
+`async` and `await` mark asynchronous functions and the places where they wait ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); as a name each gives "`async` is a keyword and cannot be used as a name". `lock` and `yield` are reserved and not available as features yet, `move` has its one meaning before a lambda (`move x => e`), and `derive` has none: as a name each of these four gives "`lock` is reserved for a future feature". `volatile` is reserved and is not a modifier: written anywhere, it gives a message that names `Volatile.Read` and `Volatile.Write`, which make volatile accesses through a pointer ([Syntax Declarations 16.9](Syntax-Declarations.md#169-volatile)). `derive(...)` is refused with a message that names the macro to write instead. A macro is written `[#Name]` on a line of its own before a class, struct, union or record, one per line: `[#Clone]`, `[#Equals]`, `[#Hash]`, `[#Format]` and `[#Json]` ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format), [JSON](Ownership.md#json-json), [Macros](Syntax-Declarations.md#114-macros)).
 
 `checked` and `unchecked` are keywords: nothing can be named with them.
 
@@ -1607,7 +1607,7 @@ void Main(string[] args) {
 }
 ```
 
-- A binding of an owned value borrows it; it does not copy a reference. Tests against base classes are not available yet.
+- A binding of an owned value borrows it; it does not copy a reference. On a class, `T` tests the real class of the object, so an object of a class derived from `T` matches too ([5.9](../05-object-oriented-programming.md#59-inheritance)).
 
 ## 6.2 Constant patterns
 
@@ -1878,14 +1878,9 @@ void Main(string[] args) {
 These constructs are not available in NZ:
 
 - `dynamic`
-- `ref` locals
 - `with` expressions
-- Lambdas
-- Anonymous methods
-- `await`
-- `throw` expressions
+- Anonymous methods (`delegate (int x) { ... }`)
 - `lock`
-- `throw`
 - `yield`
 - List patterns
 
@@ -1898,10 +1893,6 @@ dynamic o = 1;
 ~~~
 
 `object` is the top type of class objects, without boxing, so `object o = 1;` is refused with a message that names `Box<T>` (see [24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection)).
-
-**`ref` locals**
-
-A local that holds a borrow (`ref int r = ref x;`, `in T t = in v;`) is checked by the borrow checker, and code generation does not support it yet: `nzc build` reports it as not supported yet.
 
 **`as`** takes a class out of an `object` only (24.2); on any other value it is refused:
 
@@ -1929,22 +1920,19 @@ void Main(string[] args) {
 }
 ```
 
-**Lambdas**
+**Anonymous methods**
 
-Lambdas are written `x => e`, `(int x, int y) => { ... }`, `int (int x) => e` (an explicit result type, `void` included), `static x => e`, `move x => e` (the closure owns what it captures), and may be cast to a function type, `(Func<int, int>)(x => x + 1)`. The function types are `Func<..., R>` and `Action<...>` (called through a shared borrow), `FuncMut<..., R>` and `ActionMut<...>` (may change what they capture), and `FuncOnce<..., R>` and `ActionOnce<...>` (called once). A lambda that is kept (stored, returned, or passed to a function that keeps it) must be written `move`; see [Closures borrow or own what they capture](Ownership.md#closures-borrow-or-own-what-they-capture):
+```nz fragment error="`delegate` is a reserved word and cannot be used as a name"
+Func<int, int> f = delegate (int x) { return x; };
+```
+
+**Lambdas** are available; they are listed here because anonymous methods are not. Lambdas are written `x => e`, `(int x, int y) => { ... }`, `int (int x) => e` (an explicit result type, `void` included), `static x => e`, `move x => e` (the closure owns what it captures), and may be cast to a function type, `(Func<int, int>)(x => x + 1)`. The function types are `Func<..., R>` and `Action<...>` (called through a shared borrow), `FuncMut<..., R>` and `ActionMut<...>` (may change what they capture), and `FuncOnce<..., R>` and `ActionOnce<...>` (called once). A lambda that is kept (stored, returned, or passed to a function that keeps it) must be written `move`; see [Closures borrow or own what they capture](Ownership.md#closures-borrow-or-own-what-they-capture):
 
 ```nz fragment error="this lambda borrows `step` and is kept"
 int step = 2;
 mut List<Func<int, int>> handlers = [];
 handlers.Add(x => x + step);
 ```
-
-**`await`**
-
-~~~nz fragment error="`await` is reserved for a future feature"
-int x = 5;
-await x;
-~~~
 
 **`lock`**
 

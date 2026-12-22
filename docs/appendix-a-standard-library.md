@@ -341,6 +341,60 @@ import std.memory.Arena;
 | `Used` | `long Used { get; }` | The bytes the values in the arena take, with their alignment and the records of their drops. |
 | `Reserved` | `long Reserved { get; }` | The bytes the arena has taken from the system. |
 
+### Package `std.threading`
+
+Threads of the system and the locks they share data through. See [7.2](07-concurrency-and-parallel-programming.md#72-parallel-programming) and [7.3](07-concurrency-and-parallel-programming.md#73-race-conditions). WASI, the browser and NZ Bare have no threads.
+
+#### `Thread`
+
+```nz-api
+import std.threading.Thread;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Spawn` (static) | `ThreadHandle<T> Spawn(FuncOnce<T>)` | Starts a thread that runs a `move` lambda written at the call; what the lambda captures and returns must be movable to another thread. |
+| `Start` (static) | `RunningThread Start(ActionOnce)` | The same for a lambda that returns nothing. |
+| `Sleep` (static) | `void Sleep(int millisecondsTimeout)` | Waits on the running thread. |
+
+#### `ThreadHandle<T>` and `RunningThread`
+
+```nz-api
+import std.threading.ThreadHandle;
+import std.threading.RunningThread;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Join` | `T Join()` (`void Join()` for `RunningThread`) | Waits for the thread and gives its result. It ends the handle: only a variable the code owns can be joined, and only once. A handle dropped without `Join()` waits for its thread at the drop. |
+
+#### `Mutex<T>`
+
+Owns a value that one thread at a time reaches.
+
+```nz-api
+import std.threading.Mutex;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new Mutex<T>(T value)` | Moves the value in. |
+| `Lock` | `MutexGuard<T> Lock()` | Waits until no other thread holds the mutex. The guard's `Value` (`ref T`) reaches the value, and dropping the guard unlocks. Locking again on the thread that holds it stops the program. |
+
+#### `RwLock<T>`
+
+Owns a value that many threads read at once, or one thread changes.
+
+```nz-api
+import std.threading.RwLock;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new RwLock<T>(T value)` | Moves the value in. |
+| `Read` | `RwLockReadGuard<T> Read()` | Waits until no thread writes; the guard's `Value` (`in T`) reads the value. |
+| `Write` | `RwLockWriteGuard<T> Write()` | Waits until no thread reads or writes; the guard's `Value` (`ref T`) changes the value. Writing on a thread that reads or writes the lock already stops the program. |
+
 ### Package `std.interop`
 
 #### `NativeMemory`
@@ -357,6 +411,17 @@ import std.interop.NativeMemory;
 | `Free` (static) | `void Free(void*)` |  |
 | `Copy` (static) | `void Copy(void*, void*, nuint)` |  |
 | `Clear` (static) | `void Clear(void*, nuint)` |  |
+
+#### `Volatile`
+
+```nz-api
+import std.interop.Volatile;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Read` (static) | `T Read(T*)` |  |
+| `Write` (static) | `void Write(T*, T)` |  |
 
 #### `StructLayout`
 

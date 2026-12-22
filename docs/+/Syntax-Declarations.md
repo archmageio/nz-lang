@@ -1167,7 +1167,7 @@ void Main(string[] args) {
 }
 ```
 
-Not available yet: `as`, casts between classes, `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. See [Ownership](Ownership.md) for how class hierarchies are dropped.
+Not available yet: casts between classes, `as` on a value that is not an `object` (`as` takes a class out of an `object`, [24.2](../24-reflection-and-meta-programming.md#242-reflection)), `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. See [Ownership](Ownership.md) for how class hierarchies are dropped.
 
 ---
 
@@ -1526,7 +1526,37 @@ void Main(string[] args) { }
 
 ### 16.8 `--no-runtime`
 
-`nzc build --no-runtime` builds without NZ's runtime: numbers, `bool`, `char`, enums, structs, unions, the interfaces of `std.core`, pointers, statics, `extern`, `NativeMemory` and `stackalloc` remain, and an exception is a struct of plain data; strings, classes, arrays and lists are refused. `--target linux-bare` builds such a program with no C library at all (NZ Bare, guide section [23.1](../23-serialization-and-interoperability.md#programs-without-the-runtime-nz-bare)).
+`nzc build --no-runtime` builds without NZ's runtime: numbers, `bool`, `char`, enums, structs, unions, the interfaces of `std.core`, pointers, statics, `extern`, `NativeMemory`, `Volatile` and `stackalloc` remain, and an exception is a struct of plain data; strings, classes, arrays and lists are refused. Such a program also has the core library of `std.core`: bytes through pointers and numbers written into a buffer, with no allocation. `--target linux-bare` builds such a program with no C library at all (NZ Bare, guide section [23.1](../23-serialization-and-interoperability.md#programs-without-the-runtime-nz-bare)).
+
+### 16.9 `Volatile`
+
+`Volatile.Read(p)` loads the value `p` points at, and `Volatile.Write(p, value)` stores one there, each exactly once and where it is written: the compiler neither merges it with another access nor leaves it out, even when the value looks unused or unchanged. They are for memory that something outside the program's code reads or changes, such as a device register mapped into memory. Both are in `std.interop` and need `unsafe`. The pointer points at an integer type, `float`, `double`, `bool`, `char`, an enum or a pointer; a field of a struct is reached through a pointer to the field. A null pointer is written with its type, `(int*)null`: a bare `null` says nothing of the value. They order nothing between threads.
+
+```nz output="3 7\n"
+package main;
+
+import std.io.Console;
+import std.interop.Volatile;
+
+struct Device {
+    public int Status;
+    public int Count;
+}
+
+void Main(string[] args) {
+    unsafe {
+        Device d = new Device();
+        Device* p = &d;
+        Volatile.Write(&p->Status, 3);
+        for (int i = 0; i < 7; i++) {
+            Volatile.Write(&p->Count, Volatile.Read(&p->Count) + 1);
+        }
+        Console.WriteLine($"{Volatile.Read(&p->Status)} {Volatile.Read(&p->Count)}");
+    }
+}
+```
+
+NZ has no `volatile` modifier: `volatile int Status;` is refused with a message that names `Volatile.Read` and `Volatile.Write`.
 
 ---
 
@@ -1739,6 +1769,7 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | `extern`, `[Link]` | [16.6](#166-extern-and-link) |
 | `[Export]` | [16.7](#167-export) |
 | `--no-runtime` | [16.8](#168---no-runtime) |
+| `Volatile` | [16.9](#169-volatile) |
 | One owner, moves | [17.1](#171-one-owner-moves) |
 | Borrowing `in`, `ref` | [17.2](#172-borrowing-in-and-ref) |
 | `Shared<T>`, `WeakReference<T>` | [17.3](#173-sharedt-and-weakreferencet) |
@@ -1754,18 +1785,15 @@ These constructs are not available in NZ:
 
 - `internal`
 - `file`, `protected internal`, `private protected`
-- Record equality, `ToString` and `with`
+- Record equality and `ToString` without the macros `[#Equals]` and `[#Format]` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)), and `with`
 - `partial`
-- `readonly struct` and `ref struct`
+- `readonly struct`
 - Method overloading
 - The `field` keyword
 - Conversion operators
-- Chaining with `: base(...)`
 - Target-typed `new()`
 - Static constructors
-- `out` parameters
 - `ref readonly` and `scoped` parameters
-- `ref` returns and `ref` locals
 - Extension blocks
 - Variance: `in` and `out` on type parameters
 - Static members of generic types
@@ -1775,9 +1803,8 @@ These constructs are not available in NZ:
 - A default interface member taken by a struct
 - `Shared<I>` and `Arc<I>` of an interface `I`
 - Static and static abstract interface members
-- Casts between classes and `as`
-- `object`
-- Lambdas, `Func` and `Action`
+- Casts between classes, and `as` on a value that is not an `object`
+- Boxing a value into `object`
 - Function pointers: `delegate*`
 - `[Flags]`
 - `[Obsolete]` and other predefined attributes
@@ -1787,16 +1814,14 @@ These constructs are not available in NZ:
 - `#pragma warning`
 - `#nullable`
 - `#error`, `#warning`, `#line`
-- `async`, `await`, `Task` and `Task<T>`
 - `async void`, `ValueTask`, `await using`
 - Iterators: `yield return`
 - Async iterators: `IAsyncEnumerable<T>`, `await foreach`
-- `lock` and `Mutex<T>`
-- Exception types
-- `typeof`, `GetType()` and `Type`
+- The `lock` statement (a `Mutex<T>` owns its value and locks it, [7.3](../07-concurrency-and-parallel-programming.md#mutext))
+- Reflection beyond names: the members of a `Type`
 - Reading attributes
 - `dynamic`
-- `volatile`
+- `volatile` as a modifier (use `Volatile.Read` and `Volatile.Write`, [16.9](#169-volatile))
 
 The compiler refuses them:
 
@@ -1914,15 +1939,21 @@ void Main(string[] args) { }
 #endif
 ```
 
-**`async`, `await`, `Task` and `Task<T>`**
+**`async void`**
 
-~~~nz error="`async` is reserved for a future feature"
+An `async` function returns a task, so that its caller can await it ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); one that returns `void` is refused:
+
+```nz error="an `async` function cannot return `void`: write `async Task`, so the caller can await it"
 package main;
 
-async Task<int> F() { return 1; }
+import std.async.Task;
+
+async void F() {
+    await Task.Yield();
+}
 
 void Main(string[] args) { }
-~~~
+```
 
 **Reflection beyond names**
 

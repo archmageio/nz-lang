@@ -1461,6 +1461,29 @@ A later argument may not replace what holds the reserved place (assign the objec
 
 The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
 
+An `out` argument is written by the call while it runs, and the write drops the value the place held. So when its type holds heap memory (an object, a list, a string, a handle), the place cannot also be lent to the same call: not with `in`, `ref` or a view, not as the receiver, not to a lambda that is an argument, and not as a second `out` argument, also when one place lies inside the other or both are elements of one array. (`TryGetTarget` is the one exception: `x!.Parent?.TryGetTarget(out x)` writes the handle its receiver is reached through, and keeps the receiver's object until the call is done. A method of your own type called through the handle it writes, `c!.Inner.Fill(out c)`, is refused.) The error says `cannot assign to` the place, or `cannot borrow` it `for writing twice at a time` for two `out` arguments. A plain value (a number, a struct of numbers) frees nothing when it is written, so `Read(out x, in x)` of an `int` is allowed:
+
+```nz error="cannot assign to `n` while it is borrowed"
+package main;
+
+import std.io.Console;
+
+class Node {
+    string Name;
+    Node(string name) { Name = name; }
+}
+
+void Renew(out Node fresh, in Node old) {
+    fresh = new Node("new");
+    Console.WriteLine(old.Name);
+}
+
+void Main(string[] args) {
+    mut Node n = new Node("old");
+    Renew(out n, in n);
+}
+```
+
 ## Get or insert: `GetOrAdd`
 
 `Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
@@ -1937,7 +1960,7 @@ A function value stored in a union is kept, like one stored in a field.
 - A `move` closure that calls a local function which reads a variable from outside the closure.
 - A lambda that stores itself in a variable it captures (`fact = n => n <= 1 ? 1 : n * fact(n - 1);`): the variable would change under it. Write the recursion as a local function.
 - A function value in an interpolation hole, in `+` with a string, or in `string.Format`: it has no text form; call it. `f == g` and `f != g` between two function values are refused for now (comparing with `null` works): two `move` closures made from one lambda hold copies that cannot be told apart.
-- A generic function named as a value with explicit type arguments (`Id<int>`): write the name alone and let the target type give them (`Func<int, int> a = Id;`). A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
+- A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
 - An explicit return type before a lambda's parameters (`Token? (x) => ...`) is read as a lambda unless a `:` that belongs to a `?` follows its body (then it was a conditional, `Ready ? () => 1 : () => 2`).
 
 ## Freed at scope exit
@@ -2101,7 +2124,7 @@ void Main(string[] args) {
 
 A `string` is an immutable value that is copied freely: assigning it, passing it by value, returning it, and storing it in a field, an element or a tuple make a copy, and every copy stays usable. A tuple whose only members that hold something are strings is copied freely too. A struct or union that holds a string moves, and its copy is written `.Clone()` ([Copies and `Clone()`](#copies-and-clone)); a string itself is never refused by the borrow rules.
 
-Underneath, a computed string (made by `+`, an interpolation or a library call) is one block: a reference count followed by the bytes. Every holder (a variable, a field, an element, a by-value parameter, a temporary of a statement) keeps one count, and the last one to go frees the block, at the same points where owned values are dropped. A string literal is static and is never counted or freed. `a + b + c` makes one string, with one allocation. `NZ_ALLOC_REPORT=1` prints the computed strings still alive at exit on a second line, `nz: live strings = M`, and `Diag.LiveStrings()` returns that count while the program runs. Strings reached from an `Arc<T>` payload are counted with atomic operations, so they may be released on any thread. (They are marked when the `Arc` is made, which is enough because an `Arc` payload cannot change; when `Mutex<T>` is added, every string stored into a place reachable from another thread will have to be marked at the store.)
+Underneath, a computed string (made by `+`, an interpolation or a library call) is one block: a reference count followed by the bytes. Every holder (a variable, a field, an element, a by-value parameter, a temporary of a statement) keeps one count, and the last one to go frees the block, at the same points where owned values are dropped. A string literal is static and is never counted or freed. `a + b + c` makes one string, with one allocation. `NZ_ALLOC_REPORT=1` prints the computed strings still alive at exit on a second line, `nz: live strings = M`, and `Diag.LiveStrings()` returns that count while the program runs. Strings reached from an `Arc<T>` payload are counted with atomic operations, so they may be released on any thread. (They are marked when the `Arc` is made, which is enough because an `Arc` payload cannot change.) In a program that starts a thread ([7.2](../07-concurrency-and-parallel-programming.md#72-parallel-programming)), every string is counted with atomic operations from the start, since a string may reach another thread through a move, a `Mutex<T>` or an `RwLock<T>`.
 
 An `in string` (or `in string?`) parameter holds a counted copy of the argument, made when the call starts. A callee that replaces the original through another path (a shared object in a cell, a `ref` of the same variable, a static) still sees the value the call started with.
 

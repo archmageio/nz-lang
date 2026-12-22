@@ -75,6 +75,7 @@ The full rules are in [Ownership: Shared objects](+/Ownership.md#shared-objects)
 Tier 2 lives in `std.memory`:
 - `Shared<T>` shares an object on one thread;
 - `Arc<T>` shares a read-only object, with atomic counts;
+- `Mutex<T>` and `RwLock<T>` (in `std.threading`) own a value that threads change one at a time, reached through a guard that unlocks when it is dropped; an `Arc<Mutex<T>>` shares one between threads (see [7.3](07-concurrency-and-parallel-programming.md#73-race-conditions));
 - `WeakReference<T>` reaches a `Shared<T>` object without keeping it alive;
 - `Cell<T>` and `RefCell<T>` let a value change through a read-only path (an `in` parameter, a getter, the object of a handle): `Cell<T>` copies plain data in and out, `RefCell<T>` lends its value with `Borrow()` and `BorrowMut()` and checks those borrows when the program runs.
 
@@ -165,6 +166,10 @@ void Main(string[] args) {
     }
 }
 ```
+
+### Volatile access: `Volatile`
+
+Memory that something outside the program's code reads or changes (a device register mapped into memory, a page shared with another process) is read with `Volatile.Read(p)` and written with `Volatile.Write(p, value)`, from `std.interop`, inside `unsafe`. Each call is one load or one store, made where it is written: the compiler neither merges it with another nor leaves it out. The type pointed at stays an ordinary type, so the accesses that must happen are the ones written as calls ([Syntax Declarations 16.9](%2B/Syntax-Declarations.md#169-volatile)).
 
 ### The `unsafe` keyword
 
@@ -548,7 +553,12 @@ ref Request Parse(in Arena arena, string text) {
     r.Path = first[1];
     for (int i = 1; i < lines.Length; i++) {
         int colon = lines[i].IndexOf(':');
-        r.Headers.Add(new Header { Name = lines[i].Substring(0, colon), Value = lines[i].Substring(colon + 1).Trim() });
+        r.Headers.Add(
+            new Header {
+                Name = lines[i].Substring(0, colon),
+                Value = lines[i].Substring(colon + 1).Trim()
+            }
+        );
     }
     return ref r;
 }
