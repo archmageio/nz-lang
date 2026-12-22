@@ -45,7 +45,7 @@ One process per test is deliberate: `Assert` and `Abort` end the process without
 
 **The leak rule.** The runner starts each test with `NZ_ALLOC_REPORT=1`. A test that returns normally but leaves owned objects or computed strings alive is a failure: `test Name ... FAILED (leaked 1 owned object(s))`, `(leaked 2 string(s))`, or both. Owned values are dropped when their scope ends and strings are freed with their last holder, so a correct program does not trip this rule; it is a safety net for the compiler itself (a cycle of `Shared<T>` handles is the one way to leak, see [Ownership](+/Ownership.md#shared-objects)). String literals never count. The test's own `defer` statements and drops run before the report, so they count as cleanup.
 
-Not available yet: a test name filter, `[Test]` on methods, set-up and tear-down hooks, a time limit for a test, and an `Assert` that lets the test go on.
+Not available yet: `[Test]` on methods, set-up and tear-down hooks, a time limit for a test, and an `Assert` that lets the test go on.
 
 ## 11.2 Debugging
 

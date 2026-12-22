@@ -362,13 +362,11 @@ void Main(string[] args) {
 
 A named argument in its own position followed by positional ones (`Sub(a: 1, 2)`) is refused too: every positional argument comes before the first named one.
 
-Named arguments on built-in members (`Console.WriteLine(value: x)`, `List.Add`), on `Abort` and `Assert`, and on `new` are not supported yet.
+Named arguments on built-in members (`Console.WriteLine(value: x)`, `List.Add`) and on `Abort` and `Assert` are not supported yet. On `new` they name the parameters of the constructor, as on a call.
 
 ### `params`
 
-`params` parameters wait for spans: ``not supported yet: `params` needs `Span<T>`, which arrives with spans``.
-
-The last parameter can be `params Span<T>` or, `params T[]`. A call then passes either one array, span or collection expression for it, or any number of values of type `T`, which are put in a new array:
+The last parameter can be `params Span<T>` or `params T[]`. A call then passes either one array, span or collection expression for it, or any number of values of type `T`, which are put in a new array:
 
 ```nz output="0 6 9 2\n2 0\n"
 package main;

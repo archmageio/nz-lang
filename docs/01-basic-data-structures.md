@@ -430,7 +430,7 @@ int z = t.Item3;
 - **No `==` or `!=`.** Compare the elements.
 - **No formatting.** A tuple in an interpolation hole is refused; format its elements.
 - **No `null` element without a type.** `var t = (1, null);` cannot infer the element type; write the type, `(int, string?) t = (1, null);`. A conditional with a tuple on one side and `null` on the other, `b ? (1, 2) : null`, is refused too.
-- **No `foreach` with a tuple type.** `foreach ((int, int) p in xs)` is refused as `not supported yet: tuple types`. (The type written in a `foreach` is not checked against the elements of the collection at all yet; a wrong type there is also accepted. This is an old gap that is not settled.)
+- **No `foreach` with a tuple type.** `foreach ((int, int) p in xs)` is refused as `not supported yet: tuple types`; write `var p`. The type written in a `foreach` is checked against the elements: `foreach (string s in xs)` over a `List<int>` is refused with ``cannot convert `int` to `string` ``.
 - **No default value.** A tuple type has no default, so a field of tuple type needs an initializer, or an optional type.
 
 ~~~nz fragment error="cannot apply `==`"

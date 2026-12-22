@@ -553,7 +553,12 @@ ref Request Parse(in Arena arena, string text) {
     r.Path = first[1];
     for (int i = 1; i < lines.Length; i++) {
         int colon = lines[i].IndexOf(':');
-        r.Headers.Add(new Header { Name = lines[i].Substring(0, colon), Value = lines[i].Substring(colon + 1).Trim() });
+        r.Headers.Add(
+            new Header {
+                Name = lines[i].Substring(0, colon),
+                Value = lines[i].Substring(colon + 1).Trim()
+            }
+        );
     }
     return ref r;
 }
