@@ -210,13 +210,13 @@ import std.collections.List;
 void Main() {
     mut var words = new List<string>();
     words.Add("one");
-    var worker = Thread.Spawn(move() => {
+    var worker = Thread.Spawn(move () => {
         words.Add("two");
         words.Add("three");
         return words;
     });
-    var answer = Thread.Spawn(move() => 6 * 7);
-    var quiet = Thread.Start(move() => { Console.WriteLine("from a thread"); });
+    var answer = Thread.Spawn(move () => 6 * 7);
+    var quiet = Thread.Start(move () => { Console.WriteLine("from a thread"); });
     quiet.Join();
     List<string> back = worker.Join();
     Console.WriteLine(back.Count + " " + back[1] + " " + answer.Join());
@@ -246,7 +246,7 @@ class Counter {
 
 void Main() {
     var c = new Shared<Counter>(new Counter());
-    var worker = Thread.Spawn(move() => c.N);
+    var worker = Thread.Spawn(move () => c.N);
     int n = worker.Join();
 }
 ```
@@ -291,10 +291,10 @@ void Main() {
     var b = total;
     var c = total;
     var d = total;
-    var t1 = Thread.Spawn(move() => Count(a));
-    var t2 = Thread.Spawn(move() => Count(b));
-    var t3 = Thread.Spawn(move() => Count(c));
-    var t4 = Thread.Spawn(move() => Count(d));
+    var t1 = Thread.Spawn(move () => Count(a));
+    var t2 = Thread.Spawn(move () => Count(b));
+    var t3 = Thread.Spawn(move () => Count(c));
+    var t4 = Thread.Spawn(move () => Count(d));
     int done = t1.Join() + t2.Join() + t3.Join() + t4.Join();
     var g = total.Lock();
     Console.WriteLine(g.Value);
@@ -367,7 +367,7 @@ class Table {
 void Main() {
     var shared = new Arc<RwLock<Table>>(new RwLock<Table>(new Table()));
     var w = shared;
-    var writer = Thread.Start(move() => {
+    var writer = Thread.Start(move () => {
         for (int i = 0; i < 1000; i++) {
             mut var g = w.Write();
             g.Value.Total = g.Value.Total + 2;
