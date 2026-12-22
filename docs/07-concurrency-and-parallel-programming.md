@@ -160,6 +160,115 @@ void Main() {
 }
 ```
 
+### Spawned tasks
+
+Awaiting a task runs it inside the task that awaits it: the two wait together. Sometimes work should go on beside the code that started it, for example a server that answers one client while it waits for the next. **Spawning** a task hands it to the loop, which runs it alongside the others, while the code that spawned it goes on at once.
+
+A spawned task leaves the frame of the code that made it, so it needs a place of its own: `Task.Spawn(task)` moves the task into one block on the heap. This is the one allocation, and it is written at the call. The block has two owners. The loop owns the right to run the task. The **handle** that the spawn gives, a `TaskHandle<T>` (`TaskHandle` for a task without a result), owns the right to its result. The block is freed when both have let go of it.
+
+- `await h` waits until the task finished and gives its result, or throws the exception that ended it.
+- `h.Cancel()` cancels the task: it leaves from where it waits, and its drops and `finally` blocks run.
+- Dropping the handle without either leaves the task running on its own: it is **detached**, and its result is dropped when it finishes. An exception that ends a detached task has nobody to catch it, so it stops the program, as an uncaught exception does.
+
+A handle moves like a task and is never copied; `await h` and `h.Cancel()` end it. A handle has one type for every `async` function with the same result, so unlike a task it can be kept in a field, a list or a parameter.
+
+The loop keeps a spawned task after the code that spawned it has gone on, so the task may not borrow: the arguments of its call are owned values, and a method of an object cannot be spawned. `Task.Spawn` works in an `async` function, which runs on a loop; code that holds a loop spawns on it with `loop.Spawn(task)` and runs it with `loop.Run`. When a loop is dropped, at the end of `async Task Main` too, the spawned tasks it still runs are cancelled, newest first.
+
+```nz output="b 2\na 1\n12\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+import std.async.TaskHandle;
+
+async Task<int> Work(string name, int ms, int value) {
+    await Task.Delay(ms);
+    Console.WriteLine($"{name} {value}");
+    return value;
+}
+
+async Task Main() {
+    TaskHandle<int> a = Task.Spawn(Work("a", 30, 1));
+    TaskHandle<int> b = Task.Spawn(Work("b", 5, 2));
+    int first = await a;
+    int second = await b;
+    Console.WriteLine(first * 10 + second);
+}
+```
+
+### Waiting for several tasks
+
+Three members of `Task` wait for several tasks at once:
+
+- `Task.Join(a, b)` (above) holds two tasks inside the frame that awaits it. It needs no heap, and suits a number of tasks known in the code.
+- `Task.WhenAll(handles)` takes a `List<TaskHandle<T>>`, for a number of tasks known only when the program runs, and gives the `List<T>` of their results in the order of the list (nothing for handles without a result). When a task ends with an exception, the others are cancelled and the exception goes on from the `await`; the first in the order of the list wins.
+- `Task.WhenAny(handles)` gives the index and the result of the first task to finish, as a tuple `(int, T)` (the index alone for handles without a result). The other tasks are detached: they go on running, and their results are dropped. A list without handles throws `ArgumentException`.
+
+The list moves into the combinator, which owns the handles from then on. Each is written right after `await`, or as the task of `loop.Run`.
+
+```nz output="0\n10\n20\n1 fast\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+import std.async.TaskHandle;
+import std.collections.List;
+
+async Task<int> Tenfold(int n) {
+    await Task.Delay(10 - n * 3);
+    return n * 10;
+}
+
+async Task<string> Named(string name, int ms) {
+    await Task.Delay(ms);
+    return name;
+}
+
+async Task Main() {
+    mut var handles = new List<TaskHandle<int>>();
+    for (int i = 0; i < 3; i++) {
+        handles.Add(Task.Spawn(Tenfold(i)));
+    }
+    foreach (int n in await Task.WhenAll(handles)) {
+        Console.WriteLine(n);
+    }
+    mut var racers = new List<TaskHandle<string>>();
+    racers.Add(Task.Spawn(Named("slow", 30)));
+    racers.Add(Task.Spawn(Named("fast", 1)));
+    var (index, name) = await Task.WhenAny(racers);
+    Console.WriteLine($"{index} {name}");
+}
+```
+
+### Time limits
+
+`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited. It gives the result as `T?`: the value when the task finished in time, null when the time ran out first. Then the task is cancelled: its drops and `finally` blocks run, a spawned task's too. For a task without a result it gives a `bool`, whether the task finished in time. A task whose result may be null itself is refused, as a null would then mean two things.
+
+```nz output="left\nnull\n7\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+
+async Task<int> Answer(int ms) {
+    try {
+        await Task.Delay(ms);
+        return 7;
+    } finally {
+        if (ms > 100) {
+            Console.WriteLine("left");
+        }
+    }
+}
+
+async Task Main() {
+    int? late = await Task.Timeout(Answer(10000), 5);
+    Console.WriteLine(late == null ? "null" : "value");
+    int? soon = await Task.Timeout(Answer(1), 1000);
+    Console.WriteLine(soon ?? 0);
+}
+```
+
 ### Rules
 
 - `await` is allowed only in an `async` function and in the top-level statements.
@@ -167,7 +276,9 @@ void Main() {
 - A task cannot wait in a `catch` block, a `finally` block, a `when` filter, a `defer` or `unsafe` code.
 - A task has no `.Result` and no `.Wait()`: blocking until a task finished would stop the loop it needs. Write `await`, or `loop.Run(task)`.
 - An `async` function cannot await itself, directly or through other `async` functions: its frame would hold itself.
-- A task is held in a local initialized by the call that made it, and awaited or run from there. A parameter, a field or a result of type `Task<T>` is not supported yet.
+- A task is held in a local initialized by the call that made it, and awaited, spawned or run from there. A parameter, a field or a result of type `Task<T>` is not supported yet; spawn the task and keep its `TaskHandle<T>` there.
+- A spawned task may not borrow, and `Task.Spawn` works only in an `async` function (elsewhere, `loop.Spawn`).
+- `Task.WhenAll`, `Task.WhenAny` and `Task.Timeout` are written right after `await` or as the task of `loop.Run`.
 - A guard of a lock (section 7.3) cannot be held across an `await`: while the task waits, the lock stays taken, and another task of the same loop that takes it would stop the program. Take the guard in a block that ends before the `await`.
 - Not supported yet: `async` local functions and lambdas, `out` parameters of an `async` function, an `async` function whose result holds a borrow, and a method called through an object (below) when the method or a type of its group is generic.
 - A program built with `--no-runtime` cannot have `async` functions.
