@@ -269,6 +269,7 @@ A `switch` on an optional is allowed: `null` matches the missing value, and ever
 package main;
 
 import std.io.Console;
+import std.result.{Result, Ok, Err};
 
 class Point {
     public int X = 0;
