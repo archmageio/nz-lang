@@ -1124,7 +1124,7 @@ void Main(string[] args) {
 }
 ```
 
-`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; a type may stand in place of `var`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
+`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
 `c ? in a : in b` and `c ? ref a : ref b` choose one of two borrows, and keep both owners borrowed while the result is used; `c ? in a : null` is an optional borrow. `??` on an optional borrow gives the borrow when one is present, else its right side: another borrow (`ob ?? in other`), or a copy when the borrowed type is copied, a number or a string for instance (`ob ?? "none"`). For a type that owns something the right side must be a borrow too (NZ4472):
 
