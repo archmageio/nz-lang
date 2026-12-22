@@ -1735,7 +1735,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs, and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
+A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so do `c.F!()` on an optional field and `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
 
 ~~~nz error="cannot borrow `inc` for writing: `inc` is not `mut`"
 package main;
@@ -2682,7 +2682,7 @@ void Main(string[] args) {
 }
 ~~~
 
-When the program runs, a borrow of a part of the value that owns something (an `in` or `ref` argument, a receiver, a `foreach`) lends the cell until the call returns or the loop is left, and replacing or changing such a part needs the cell unlent. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
+When the program runs, a borrow of a part of the value lends the cell until the call returns or the loop is left: an `in`, `ref` or `out` argument of any part, and a receiver or the collection of a `foreach` that owns something. Replacing or changing a part through `BorrowMut()` needs the cell unlent. The cell is lent as a whole, so two `ref` arguments of one call cannot both reach it, even for two different `int` fields. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
 
 ```nz stderr="nz: RefCell changed while it is borrowed" exit="1" stdout="1\n"
 package main;
@@ -2701,7 +2701,7 @@ void Main(string[] args) {
 }
 ```
 
-Parts that own nothing, such as an `int` field, are read and written without a lend: no borrow of them can be left dangling. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
+Reading a part that owns nothing, such as an `int` field, takes no lend. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
 
 Shared objects that change hold a cell. A `Shared<RefCell<T>>` is an object that every handle may change through `BorrowMut()` under these checks, and a `Shared<Cell<int>>` a counter. A `mut` call through `BorrowMut()` needs no `mut` on the variable that holds the handle. On an optional handle, `h?.Borrow()` is not supported yet: test the handle for null first.
 
