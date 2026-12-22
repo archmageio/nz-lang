@@ -91,7 +91,7 @@ A call through an interface or through a base class does not know which method r
 
 NZ takes the third way. Every `virtual`, `abstract` or `override` `async` method, and every method that implements an interface member returning a task, belongs to the group of the member that introduced it. A call through the group gives the task of the group: a value as large as the largest frame of the group, holding the frame of the method the object has. Nothing is allocated, and awaiting, cancelling and `Task.Join` work as with any task. A call through `base` names one method, so it gives that method's own frame.
 
-As in C#, `async` belongs to a body: an interface member or an abstract method declares only what its calls give, `Task` or `Task<T>`, and each method that implements it is `async`.
+`async` belongs to a body: an interface member or an abstract method declares only what its calls give, `Task` or `Task<T>`, and each method that implements it is `async`.
 
 ```nz output="3\n42\n"
 package main;
