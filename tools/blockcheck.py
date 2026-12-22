@@ -3,7 +3,11 @@
 
 Usage: blockcheck.py <nzc> <docs-dir> <work-dir> [file-filter]
 Example, from the root of the guide: tools/blockcheck.py nzc docs /tmp/blockcheck
-Each failing block is printed as FAIL <file>:<line> <reason>; the last line is "passed N of M".
+Each failing block is printed as FAIL <file>:<line> <reason>, the line of its opening fence; the
+last line is "passed N of M". An info string may go on over several lines while a quoted value
+is open (output="line one
+line two
+").
 The work folder holds the block being checked and the nzc cache; it may be removed afterwards.
 Marks: fragment (wrapped in Main), error="text" (check or build fails with text),
 warning="text" (accepted with that warning), output="text" (run, exact stdout),
@@ -29,19 +33,27 @@ def unescape(s):
                   lambda m: m.group(0).encode("ascii").decode("unicode_escape"), s)
 
 
+def open_quote(info):
+    # Whether `info` ends inside a quoted value: an odd count of `"` once escapes are left out.
+    return len(re.sub(r'\\.', '', info).split('"')) % 2 == 0
+
+
 def blocks(path):
     lines = path.read_text(encoding="utf-8").split("\n")
     i = joined = 0
     while i < len(lines):
         m = FENCE.match(lines[i])
-        # An info string whose quoted value holds a line break goes on over the next lines.
-        while m and len(re.sub(r'\\.', '', m.group(0)).split('"')) % 2 == 0 and i + 1 < len(lines):
+        # The line of the fence in the file: the lines joined before it were removed from `lines`.
+        fence_line = i + 1 + joined
+        # An info string whose quoted value holds a line break goes on over the next lines: they
+        # are joined to it with the escape `\n`, which `unescape` turns back into a line break.
+        while m and open_quote(m.group(0)) and i + 1 < len(lines):
             lines[i] = lines[i] + "\\n" + lines[i + 1]
             del lines[i + 1]
             joined += 1
             m = FENCE.match(lines[i])
         if m:
-            fence, start, body = m.group(1), i + 1 + joined, []
+            fence, start, body = m.group(1), fence_line, []
             i += 1
             while i < len(lines) and not (lines[i].startswith(fence[0] * len(fence)) and lines[i].rstrip().strip(fence[0]) == ""):
                 body.append(lines[i])
