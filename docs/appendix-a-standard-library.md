@@ -49,6 +49,10 @@ import std.io.File;
 | `TryReadAllText` (static) | `bool TryReadAllText(string, out string)` | `File.ReadAllText` without an exception: whether it read, and the text (empty when it did not). |
 | `TryReadAllLines` (static) | `bool TryReadAllLines(string, out string[])` | `File.ReadAllLines` without an exception: whether it read, and the lines (none when it did not). |
 | `TryReadAllBytes` (static) | `bool TryReadAllBytes(string, out byte[])` | `File.ReadAllBytes` without an exception: whether it read, and the bytes (none when it did not). |
+| `TryWriteAllText` (static) | `bool TryWriteAllText(string, string?)` | `File.WriteAllText` without an exception: whether it wrote. |
+| `TryWriteAllBytes` (static) | `bool TryWriteAllBytes(string, byte[])` | `File.WriteAllBytes` without an exception: whether it wrote. |
+| `TryAppendAllText` (static) | `bool TryAppendAllText(string, string?)` | `File.AppendAllText` without an exception: whether it wrote. |
+| `TryDelete` (static) | `bool TryDelete(string)` | `File.Delete` without an exception: whether it returned (a missing file is no error). |
 
 #### `Path`
 
@@ -94,6 +98,8 @@ import std.io.Directory;
 | `SetCurrentDirectory` (static) | `void SetCurrentDirectory(string)` | Makes the folder the current directory of the process. |
 | `GetCurrentDirectory` (static) | `string GetCurrentDirectory()` | The current directory, as a full path. |
 | `TryGetFiles` (static) | `bool TryGetFiles(string, out string[])`<br>`bool TryGetFiles(string, string, out string[])` | `Directory.GetFiles` without an exception: whether it listed the folder, and the files (none when it did not). |
+| `TryCreateDirectory` (static) | `bool TryCreateDirectory(string)` | `Directory.CreateDirectory` without an exception: whether the folder exists afterwards. |
+| `TryDelete` (static) | `bool TryDelete(string)`<br>`bool TryDelete(string, bool)` | `Directory.Delete` without an exception: whether it deleted the folder. |
 
 ### Package `std.collections`
 
@@ -828,7 +834,7 @@ A type named at run time: `typeof(T)` and `x.GetType()` give one. It is plain da
 
 ### Package `std.result`
 
-`Result<T, E>`, `Ok<T>` and `Err<E>` are written in NZ code and are visible in every program without an `import`; a program's own type of the same name hides them. They are described with the errors chapter, section [6.2](06-exceptions-and-error-handling.md#62-handling-errors).
+`Result<T, E>`, `Ok<T>` and `Err<E>` are written in NZ code. A file that uses them imports them (`import std.result.{Result, Ok, Err};` or `import std.result.*;`); without the import their names are unknown, and the message names the import. The standard library itself does not use them: its members throw, or have a `Try` form. They are described with the errors chapter, section [6.2](06-exceptions-and-error-handling.md#62-handling-errors).
 
 ### `Mem` of package `std.memory`
 

@@ -1209,6 +1209,7 @@ Span<int> s = stackalloc int[4];
 package main;
 
 import std.io.Console;
+import std.result.{Result, Ok, Err};
 
 Result<int, string> Parse(string s) {
     if (s == "7") {
