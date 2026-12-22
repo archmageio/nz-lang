@@ -1287,6 +1287,10 @@
       "file": "+/Error-Handling.md"
     },
     {
+      "title": "Grammar",
+      "file": "+/Grammar.md"
+    },
+    {
       "title": "Common Surprises",
       "file": "+/Common-Surprises.md"
     },
@@ -1305,6 +1309,10 @@
     {
       "title": "Standard Library",
       "file": "+/Standard-Library.md"
+    },
+    {
+      "title": "Style Guide",
+      "file": "+/Style-Guide.md"
     },
     {
       "title": "Syntax Reference, Part 2: Declarations",

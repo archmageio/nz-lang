@@ -1,0 +1,71 @@
+# Grammar
+
+A grammar is a set of rules that says which sequences of words and symbols form a program. Each rule gives a name to one kind of phrase (a statement, an expression, a type) and says what it is made of, in terms of other rules and of the tokens of the language. A grammar answers one question: is this text shaped like a program? It does not say what the program means or whether its types agree; the checker of the compiler does that.
+
+The grammar of NZ is the file [`spec/grammar.ebnf`](../../spec/grammar.ebnf). It describes the programs the parser of `nzc` accepts today, and a tool of `nzc` checks the two against each other over many thousands of programs. Where they still differ, the difference is listed at the end of this page.
+
+## 1. The notation
+
+The file is written in EBNF (Extended Backus-Naur Form, ISO 14977, without its commas). A rule has a name, `=`, what the name stands for, and `;`:
+
+```text
+if_statement = "if" "(" expression ")" embedded_statement [ "else" embedded_statement ] ;
+```
+
+| Form | Meaning |
+|---|---|
+| `a b` | `a`, then `b` |
+| `a \| b` | `a` or `b` |
+| `[ a ]` | `a` or nothing |
+| `{ a }` | `a` zero or more times |
+| `( a )` | grouping |
+| `"x"` or `'x'` | the token spelled `x`: a keyword, a word with a meaning in one place (`get`, `when`, `on`) or a symbol |
+| `A - B` | what `A` matches, except what `B` matches |
+| `"a" .. "z"` | one character in the range (lexical rules only) |
+| `? text ?` | a set of characters described in words (lexical rules only) |
+| `(* text *)` | a comment |
+
+A name in `lower_case` is a **syntactic rule**: it reads tokens. A name in `UPPER_CASE` is a **lexical rule**: it describes one kind of token (a name, a number, a string), as the lexer reads it from characters. The syntactic rules use the lexical rules as classes of tokens and never look inside them.
+
+The file has eight sections: files, declarations, members, types, statements, expressions (from the loosest operator to the tightest), patterns, and the lexical rules. The start rule is `compilation_unit`, a whole file.
+
+### Two tokens that the parser splits
+
+The lexer reads `>>` and `>>>` as one token each, the shift operators. In `List<List<int>>` the parser splits that token to close two type argument lists. The grammar does the same: where a rule needs `>`, it may take the first `>` of a `>>`. In the same way `?[` (the conditional index `a?[i]`) is split into `?` and `[` after a type (`int?[]`, an array of optional integers).
+
+## 2. What the grammar leaves to the parser
+
+Some rules are easier to state in words than in EBNF, and the parser applies them after the grammar has matched:
+
+- Which modifiers fit which declaration (`override` on a method, not on a class), and that a constructor has the name of its type.
+- A method without a body (`;`) appears only in an interface or as an `abstract` method; the accessors of one property have all bodies or all `;`.
+- The statements of a script (code outside any function) come before the type declarations of its file, and imports come only at the top.
+- An expression statement does not start with `[`; a statement that starts with a modifier is a declaration.
+- A `mut` pattern binds a name; a cast to a generic type is a cast to a function type.
+- `checked` and `unchecked` are keywords before `(` and `{`, and names elsewhere.
+- Limits of depth: 256 levels of nested types, 1000 levels of parentheses, 64 nested lambdas, 16 `*` in one pointer type.
+- An interpolation hole holds an expression and, after `:`, a format (`F2`, `D4`, `X`); a hole with a format has no conditional `?` outside brackets.
+- **`?` after an expression.** The grammar has three uses of `?` after an expression: the propagation operator (`f()?`), the conditional (`a ? b : c`), and, after the type of an `is` test, the mark of an optional type (`x is int?`). The parser chooses by the next token: when it can start an expression, `?` starts a conditional. So `Get()? - 1` and `x is int? y` read as unfinished conditionals and are refused, where the grammar alone would also allow the other reading. Parentheses settle it: `(Get()?) - 1`.
+- **Type arguments in an expression.** After a name, `<` starts type arguments when the tokens after it read as a closed list of types and the token after its `>` is one of `(` `)` `]` `}` `:` `;` `,` `.` `?` `==` `!=` `|` `^` `&&` `||`; otherwise it is the operator "less than", so `a < b > c` is two comparisons. Type arguments not followed by `(` name a function value (`Func<int, int> g = Id<int>;`), and are accepted only before `;`, `,`, `)`, `]`, `}`, `:`, `==`, `!=`, `|`, `^`, `&&` and `||`: `Box<int>.Empty` is an error.
+- **Casts.** `(T)x` is a cast when `T` is a built-in type name (`int`, `long`, `string` and the others), when it ends in `*`, `?` or `[]`, or when the token after `)` starts an operand (a name, a literal, `this`, `new`, `!`, `~`). Otherwise the parentheses group an expression: `(a) - b` is a subtraction, and `(long)` with nothing after it is refused.
+- A reserved word (`int`, `out`, `object` and the others in [0.3](../00-introduction.md#03-characteristics-rules-and-naming)) is a name token for the lexer; the parser refuses it as the name of a declaration. `namespace` is refused with a message that says what to write.
+- A `foreach` variable whose type holds a tuple type is not supported yet.
+
+## 3. How the grammar is checked
+
+The grammar is checked against the parser by the tool `grammar_check` of `nzc` (`zig build grammar-check`). It reads the grammar and a set of programs. For each program it asks the parser whether it accepts it, and asks a recognizer built from the grammar the same question, over the same tokens. The recognizer is general: it follows every rule that may match, so it needs no hints about which alternative to try, and it reports a rule that calls itself before reading a token. Every program falls in one of four groups:
+
+- **both accept**: the grammar describes the program;
+- **both refuse**: a program with a syntax error, refused by both;
+- **only the parser accepts**: the grammar is too narrow. The tool lists each such program with the token where the grammar stopped; the check fails while there is one;
+- **only the grammar accepts**: the parser refuses the program for a rule the grammar leaves to it (section 2). The tool groups these by the parser's message.
+
+From the programs both accept, the tool also counts which rules and which alternatives were used, so a rule with no example in any program is found.
+
+MEASURED
+
+## 4. Where the grammar and the parser differ
+
+FINDINGS
+
+[Guides](../README.md#guides)

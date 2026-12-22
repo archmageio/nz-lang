@@ -260,7 +260,7 @@ string s = null;
 
 `?` is also the postfix error-propagation operator (4.37), and `!` after an expression is the checked unwrap (4.14). `=>` is used by `switch` expression arms and expression bodies.
 
-- `->` (member access through a pointer) is not supported; `?` after an expression can be NZ's propagation operator.
+- `->` is member access through a pointer, inside `unsafe` code: `p->F` reads the field `F` of the struct `p` points to, as `(*p).F` does (see [1.1.4](../01-basic.md#114-pointer)). `?` after an expression can be NZ's propagation operator.
 
 ## 1.15 Precedence and associativity
 
