@@ -1817,7 +1817,7 @@ These constructs are not available in NZ:
 - `async void`, `ValueTask`, `await using`
 - Iterators: `yield return`
 - Async iterators: `IAsyncEnumerable<T>`, `await foreach`
-- `lock` and `Mutex<T>`
+- The `lock` statement (a `Mutex<T>` owns its value and locks it, [7.3](../07-concurrency-and-parallel-programming.md#mutext))
 - Reflection beyond names: the members of a `Type`
 - Reading attributes
 - `dynamic`
