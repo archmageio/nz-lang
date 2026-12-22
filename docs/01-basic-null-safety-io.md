@@ -72,7 +72,7 @@ string r = x is int ? "yes" : "no";
 Console.WriteLine(r);
 ```
 
-`a?[i]` reads an element of an array, a `List<T>`, a `string` or a span that may be null: it is `null` when `a` is, and then the index is not evaluated; otherwise it is the element, as an optional (`int?`, `char?`, `string?`). An array reached through `?.` works the same way (`box?.Items?[0]`).
+`a?[i]` reads an element of an array, a `List<T>`, a `string` or a span that may be null: it is `null` when `a` is, and then the index is not evaluated; otherwise it is the element, as an optional (`int?`, `byte?` for a string, whose elements are bytes, `string?`). An array reached through `?.` works the same way (`box?.Items?[0]`).
 
 ```nz fragment output="none\n2 3\n"
 mut List<int>? l = null;

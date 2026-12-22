@@ -15,7 +15,7 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.buffers.binary` | `BinaryPrimitives` |
 | `std.diag`, `std.memory` | `Diag`; `Shared<T>`, `Arc<T>`, `WeakReference<T>`, `Cell<T>`, `RefCell<T>`, `Mem` |
 | `std.diagnostics` | `Process` |
-| `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`) |
+| `std.time`, `std.threading` | `TimeSpan`, `DateTime`, `DayOfWeek`, `Stopwatch`; `Thread` (`Sleep`, `Spawn`, `Start`), `ThreadHandle<T>`, `RunningThread`, `Mutex<T>`, `RwLock<T>` and their guards |
 | `std.text.regularexpressions` | `Regex`, `RegexOptions`, `Match`, `Group`, `RegexParseException` |
 | `std.commandline` | `ArgumentParser`, `ParsedArguments`, `CommandLineException` |
 | `std.net` | `TcpClient`, `TcpListener`, `TlsClient`, `Dns`, `IPEndPoint`, `SocketException`, `SocketError`, `TlsException`, `TlsError`, `TlsProtocol`, `AddressFamily`, `SocketShutdown` |
@@ -34,7 +34,7 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `File`, `Directory`, `Path.GetFullPath` | `FileNotFoundException`, `DirectoryNotFoundException`, `UnauthorizedAccessException`, `PathTooLongException`, `IOException`, `ArgumentException`, `NotSupportedException` |
 | `Process` | the same, and `InvalidOperationException` |
 | `int.Parse` and the other `Parse` members | `FormatException`, `OverflowException` |
-| `Substring`, `IndexOf`, `PadLeft`, `PadRight`, `s[i]`, `s[a..b]`, `^n` | `ArgumentOutOfRangeException`; `s[i]` past the end: `IndexOutOfRangeException` |
+| `Substring`, `IndexOf`, `PadLeft`, `PadRight`, `s[a..b]`, `^n`, `CharAt` | `ArgumentOutOfRangeException`; `s[i]` and `CharAt` outside the text: `IndexOutOfRangeException` |
 | `Contains`, `StartsWith`, `EndsWith`, `Equals`, `string.Compare` with a `StringComparison`, `Replace`, `Split` | `ArgumentException`, `NotSupportedException` |
 | `List<T>.RemoveAt`, `TakeAt` and `Insert`; a negative capacity given to `new List<T>`, `new Stack<T>`, `new Queue<T>` or `new StringBuilder` | `ArgumentOutOfRangeException` |
 | `Stack<T>.Pop` and `Peek`, `Queue<T>.Dequeue` and `Peek` of an empty one | `InvalidOperationException` |
@@ -136,20 +136,36 @@ void Main(string[] args) {
 
 ## Strings: positions are bytes
 
-NZ strings are UTF-8. Every position counts bytes: `Length`, `IndexOf`, `Substring`, `s[i]`, `PadLeft`, `PadRight`. For ASCII text a position is a character count; for other text a character can take several bytes (`"été".PadRight(8)` adds 3 spaces, because the string is 5 bytes long), as `examples/pe_info` shows for a non-ASCII section name. `s[i]` gives the `char` (a Unicode scalar value) that starts at byte `i`; a position inside a multi-byte character throws `ArgumentOutOfRangeException`. `c.Utf8SequenceLength` is the number of bytes the `char` takes (1 to 4, as .NET's `Rune.Utf8SequenceLength`), so `i += s[i].Utf8SequenceLength` walks the text character by character, and `s.ByteAt(i)` reads the byte at any position, also inside a character. `foreach (char c in s)` visits characters.
+A UTF-8 text has two units. A byte is one element of the stored text; a character (a Unicode scalar value, an NZ `char`) is one to four bytes: `a` is one byte, `é` two, `€` three. The two count the same text differently (`"aé€"` is 6 bytes and 3 characters), so a language is easiest to use when each member speaks one unit and says which.
+
+In NZ the unit of a string is the byte. `Length` and every position count bytes: `IndexOf`, `Substring`, `PadLeft`, `PadRight`, ranges `s[a..b]`, and `s[i]`. For ASCII text a byte is a character; for other text a character takes several bytes (`"été".PadRight(8)` adds 3 spaces, because the string is 5 bytes long), as `examples/pe_info` shows for a non-ASCII section name.
+
+- `s[i]` is the `byte` at offset `i`. It throws `IndexOutOfRangeException` only for an index outside the text, never for one inside a character.
+- Characters are read where the code asks for them. `foreach (char c in s.Chars())` walks the characters. `s.CharAt(i)` is the character that starts at byte `i`, and `s.CharAt(i, out int next)` also gives the offset just past it, so `char c = s.CharAt(i, out i);` steps from one character to the next. An offset inside a character names no character: `CharAt` throws `ArgumentOutOfRangeException` there.
+- `foreach (byte b in s.Bytes())` walks the bytes.
+- `foreach` does not walk a string itself (`foreach (char c in s)` is NZ4740): the loop names its unit. `Chars()` and `Bytes()` read the text where it is and make no array, so they are written only as the collection of a `foreach` (NZ4741 elsewhere); `s.ToCharArray()` makes a new array of the characters.
+- `c.Utf8SequenceLength` is the number of bytes a `char` takes (1 to 4, as .NET's `Rune.Utf8SequenceLength`).
 
 ```nz fragment output="0 a 1
-1 é 2
-3 € 3
+1 é 3
+3 € 6
+3 chars, 6 bytes, first byte 97
 "
 string s = "aé€";
 mut int i = 0;
 while (i < s.Length) {
-    char c = s[i];
-    Console.WriteLine($"{i} {c} {c.Utf8SequenceLength}");
-    i += c.Utf8SequenceLength;
+    int at = i;
+    char c = s.CharAt(i, out i);
+    Console.WriteLine($"{at} {c} {i}");
 }
+mut int chars = 0;
+foreach (char c in s.Chars()) {
+    chars++;
+}
+Console.WriteLine($"{chars} chars, {s.Length} bytes, first byte {s[0]}");
 ```
+
+A byte prints as a number, as any `byte` does: `Console.WriteLine(s[0])` prints `97` here; write `s.CharAt(0)` for the character. A byte compared with an ASCII character, as in `s[i] == ','`, is the byte test it reads as. A character past U+007F, such as `'é'`, takes two to four bytes, so no byte equals it: comparing a byte with such a character literal is an error (NZ4742), and the fix is `s.CharAt(i) == 'é'`.
 
 `Trim`, `TrimStart` and `TrimEnd` take white space, one `char`, or a `char[]` whose chars are all trimmed (with `char[] signs = ['+', '-'];`, `"+-5".TrimStart(signs)` is `"5"`; an empty array trims white space, as in .NET). Invalid UTF-8 from outside (files, arguments, standard input) becomes U+FFFD.
 
@@ -207,7 +223,7 @@ void Main(string[] args) {
 
 ## Keys and elements
 
-`Dictionary` keys, `HashSet` elements and the elements `List.Contains`/`IndexOf` compare must be an integer type, `char`, `bool`, an enum or `string`. Other types, and type parameters, are not available: they need interfaces (`GetHashCode`/`Equals`), which are not available yet.
+`Dictionary` keys and `HashSet` elements must be an integer type, `char`, `bool`, an enum, `string`, `decimal` or a type written `[#Equals]` and `[#Hash]`; the elements `List.Contains`, `IndexOf` and `Remove` compare need only `[#Equals]` for such a type ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)). A key of such a type holds plain data only. A type parameter is not available as a key or an element yet: the compiler refuses it with `not supported yet`.
 
 ## Text encoding and files
 
@@ -229,12 +245,12 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `DateTime` | always UTC, to the nanosecond; a text may carry a fixed offset | there is no time zone database yet |
 | `BitConverter.ToChar`, `GetBytes(char)` | not offered: `GetBytes('a')` is an error (write `GetBytes((ushort)c)` for two bytes) | an NZ `char` is a Unicode scalar value, not a 16-bit unit |
 | `File.ReadAllText`/`ReadAllLines` of a UTF-16 or UTF-32 file | stop with `NotSupportedException` | UTF-8 is the only encoding |
-| string positions | UTF-8 bytes | see above |
+| string positions, `s[i]` | UTF-8 bytes; `s[i]` is a `byte`, characters come from `s.Chars()` and `s.CharAt(i)` | see "Strings: positions are bytes" |
 | culture | comparisons are ordinal and invariant | the same output on every machine |
 | `Dictionary`/`HashSet` order | insertion order | see above |
 | changing a dictionary inside its `foreach` (`d[k] = v` on an existing key, `Remove`), or `Remove` on a `HashSet` inside its `foreach` | refused when compiling | the loop reads the table in place |
 | `List<string>.Sort()` | orders ordinally (UTF-16 code unit order, as `string.CompareOrdinal`) | see "Culture: always ordinal" |
-| `List<T>.Sort()`, `Remove`, `Contains`, `IndexOf` | `Sort` for an integer type, `char`, `float`, `double` and `string`; `Remove`, `Contains` and `IndexOf` for a hash key type; others are refused when compiling | interfaces are not available yet |
+| `List<T>.Sort()`, `Remove`, `Contains`, `IndexOf` | `Sort` for an integer type, `char`, `float`, `double` and `string`; `Remove`, `Contains` and `IndexOf` for a hash key type or a type written `[#Equals]`; others are refused when compiling | `Sort` has no comparison for other types yet |
 | `GetValueOrDefault(key)` on `string` values | gives `""` for a missing key | an NZ `string` is never null; its default is the empty string (use `TryGetValue`, which says whether the key is present) |
 | `var r = q;` inside `if (q.HasValue)` | `r` is an `int`, the type `q` is narrowed to, so `r.HasValue` is an error | NZ narrows the variable itself |
 | `ToCharArray()` | one `char` per Unicode scalar value (`"é😀a"` has 3) | an NZ `char` is a Unicode scalar value |

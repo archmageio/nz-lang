@@ -341,6 +341,149 @@ import std.memory.Arena;
 | `Used` | `long Used { get; }` | The bytes the values in the arena take, with their alignment and the records of their drops. |
 | `Reserved` | `long Reserved { get; }` | The bytes the arena has taken from the system. |
 
+### Package `std.threading`
+
+Threads of the system and the locks they share data through. See [7.2](07-concurrency-and-parallel-programming.md#72-parallel-programming) and [7.3](07-concurrency-and-parallel-programming.md#73-race-conditions). WASI, the browser and NZ Bare have no threads.
+
+#### `Thread`
+
+The running thread, and the start of new ones.
+
+```nz-api
+import std.threading.Thread;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Sleep` (static) | `void Sleep(int)` | Waits at least the given number of milliseconds on the running thread; zero or a negative value returns at once. |
+| `Spawn` (static) | `ThreadHandle<T> Spawn<T>(FuncOnce<T>)` | Starts a thread that runs a `move` lambda written at the call; what the lambda captures and returns must be movable to another thread. |
+| `Start` (static) | `RunningThread Start(ActionOnce)` | The same for a lambda that returns nothing. |
+
+#### `ThreadHandle<T>`
+
+A thread that gives a result. `Thread.Spawn` makes one.
+
+```nz-api
+import std.threading.ThreadHandle;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Join` | `T Join()` | Waits for the thread and gives its result. It ends the handle: only a variable the code owns can be joined, and only once. A handle dropped without `Join()` waits for its thread at the drop. |
+| `Dispose` | `void Dispose()` | Waits for the thread, as dropping the handle does. |
+
+#### `RunningThread`
+
+A thread that gives no result. `Thread.Start` makes one.
+
+```nz-api
+import std.threading.RunningThread;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Join` | `void Join()` | Waits for the thread. It ends the handle, as `ThreadHandle<T>.Join()` does; a handle dropped without `Join()` waits for its thread at the drop. |
+| `Dispose` | `void Dispose()` | Waits for the thread, as dropping the handle does. |
+
+#### `Mutex<T>`
+
+Owns a value that one thread at a time reaches. Share it between threads with `Arc<Mutex<T>>`.
+
+```nz-api
+import std.threading.Mutex;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new Mutex<T>(T value)` | Moves the value in. |
+| `Lock` | `MutexGuard<T> Lock()` | Waits until no other thread holds the mutex. The guard's `Value` (`ref T`) reaches the value, and dropping the guard unlocks. Locking again on the thread that holds it stops the program. |
+| `Dispose` | `void Dispose()` | Frees the lock; the value is dropped with the mutex. |
+
+#### `MutexGuard<T>`
+
+The value of a locked `Mutex<T>`. It stays on the thread that locked.
+
+```nz-api
+import std.threading.MutexGuard;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Value` | `ref T Value` | The value: read through any guard, written through a `mut` one. |
+| `Dispose` | `void Dispose()` | Unlocks the mutex, as dropping the guard does. |
+
+#### `RwLock<T>`
+
+Owns a value that many threads read at once, or one thread changes. Share it between threads with `Arc<RwLock<T>>`.
+
+```nz-api
+import std.threading.RwLock;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new RwLock<T>(T value)` | Moves the value in. |
+| `Read` | `RwLockReadGuard<T> Read()` | Waits until no thread writes; the guard's `Value` (`in T`) reads the value. |
+| `Write` | `RwLockWriteGuard<T> Write()` | Waits until no thread reads or writes; the guard's `Value` (`ref T`) changes the value. Writing on a thread that reads or writes the lock already stops the program. |
+| `Dispose` | `void Dispose()` | Frees the lock; the value is dropped with the lock. |
+
+#### `RwLockReadGuard<T>`
+
+The value of an `RwLock<T>` locked for reading. Other threads may read it at the same time.
+
+```nz-api
+import std.threading.RwLockReadGuard;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Value` | `in T Value` | The value, for reading. |
+| `Dispose` | `void Dispose()` | Ends this read, as dropping the guard does. |
+
+#### `RwLockWriteGuard<T>`
+
+The value of an `RwLock<T>` locked for writing.
+
+```nz-api
+import std.threading.RwLockWriteGuard;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Value` | `ref T Value` | The value: read through any guard, written through a `mut` one. |
+| `Dispose` | `void Dispose()` | Unlocks the `RwLock<T>`, as dropping the guard does. |
+
+### Package `std.async`
+
+Tasks of `async` functions and the loop that runs them, on one thread. See [7.1](07-concurrency-and-parallel-programming.md#71-concurrency). A task has no `.Result` and no `.Wait()`: write `await`, or `loop.Run(task)`.
+
+#### `Task<T>`
+
+The task of an `async` function: `Task` for one that gives no result, `Task<T>` for one that gives a `T`. A task runs when it is awaited or run by a loop, moves and is never copied, and dropping it before it finished cancels it.
+
+```nz-api
+import std.async.Task;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Delay` (static) | `Task Delay(int)` | Waits at least the given number of milliseconds; a negative time waits no time. |
+| `Yield` (static) | `Task Yield()` | Lets the other waiting tasks run once. |
+| `Join` (static) | `Task<(A, B)> Join(Task<A>, Task<B>)` | Runs two tasks at the same time and finishes when both are done, with both results as a tuple (a task without a result adds nothing to it). When one throws, the other is cancelled. Written right after `await` or as the task of `loop.Run`. |
+
+#### `EventLoop`
+
+Runs tasks on one thread, in order. There is no global loop: a loop is a value.
+
+```nz-api
+import std.async.EventLoop;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new EventLoop()` | A loop with no task. |
+| `Run` | `T Run(Task<T>)` | Runs the task, and the tasks it waits for, until it finished, and gives its result. Between two polls the loop sleeps until the earliest timer of its tasks. |
+
 ### Package `std.interop`
 
 #### `NativeMemory`
@@ -601,6 +744,69 @@ import std.BitConverter;
 | `ToDouble` (static) | `double ToDouble(byte[], int)` | The value stored at `startIndex`, in the host byte order (little-endian). |
 | `GetBytes` (static) | `byte[] GetBytes(int)`<br>`byte[] GetBytes(bool)`<br>`byte[] GetBytes(short)`<br>`byte[] GetBytes(ushort)`<br>`byte[] GetBytes(uint)`<br>`byte[] GetBytes(long)`<br>`byte[] GetBytes(ulong)`<br>`byte[] GetBytes(float)`<br>`byte[] GetBytes(double)` | The value's bytes in the host byte order, as a new array; a `char` is refused (an NZ `char` is no UTF-16 unit: write `(ushort)c`). |
 | `IsLittleEndian` (static) | `bool IsLittleEndian { get; }` | `true` on every NZ target (a big-endian build stops at compile time). |
+
+### Package `std.core`
+
+The interfaces the language uses and the types every program has. They are visible in every program without an `import`; a program's own type of the same name hides one. The core library of a program built with `--no-runtime` is described in [23.1](23-serialization-and-interoperability.md#programs-without-the-runtime-nz-bare).
+
+#### `IDisposable`
+
+A value with a cleanup of its own.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Dispose` | `void Dispose()` | Runs once when the value is dropped (at the end of its scope or `using`, when it is replaced, or when what holds it is dropped), before its fields are dropped. |
+
+#### `IComparable<T>`
+
+A type whose values have an order. The integer types, `char` and `string` implement it.
+
+| Member | Signature | Description |
+|---|---|---|
+| `CompareTo` | `int CompareTo(in T)` | Negative, zero or positive as this value comes before, with or after the other one. |
+
+#### `ICloneable<T>`
+
+A type with an explicit copy. `[#Clone]` writes `Clone()`; a type that writes its own implements this interface.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Clone` | `T Clone()` | A new value that owns copies of everything this one owns. |
+
+#### `IEquatable<T>`
+
+A type with a value equality of its own. `[#Equals]` writes `Equals` with `==` and `!=`; a type that writes its own `Equals` implements this interface.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Equals` | `bool Equals(in T)` | Whether the two values are equal. |
+
+#### `IFormattable`
+
+A type with a text of its own. `[#Format]` writes `ToString`; a type that writes its own implements this interface.
+
+| Member | Signature | Description |
+|---|---|---|
+| `ToString` | `string ToString()` | The text of the value, which an interpolation, a `+` with a string and `Console.WriteLine` use. |
+
+#### `Box<T>`
+
+A value on the heap with one owner. It moves as a pointer; a struct that holds itself goes through a box. See [15.12](15-memory-management.md#1512-boxes-boxt).
+
+| Member | Signature | Description |
+|---|---|---|
+| constructor | `new Box<T>(T value)` | Moves the value in. A struct written `new T(...)` or `new T { ... }` as the argument is built in the box, never on the stack. |
+| `Value` | `T Value` | The value as a place: read, written, lent with `in` or `ref`. The box drops it when its owner drops the box. |
+
+#### `Type`
+
+A type named at run time: `typeof(T)` and `x.GetType()` give one. It is plain data that copies, and `==` compares the types named. There is no reflection beyond the names.
+
+| Member | Signature | Description |
+|---|---|---|
+| `Name` | `string Name { get; }` | The type as written without its package: `List<string>`. |
+| `FullName` | `string FullName { get; }` | The type with the package of each declared type: `std.collections.List<string>`. |
+| `ToString` | `string ToString()` | `FullName`. |
 <!-- /GEN -->
 
 ### Package `std.result`

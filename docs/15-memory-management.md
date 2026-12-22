@@ -75,6 +75,7 @@ The full rules are in [Ownership: Shared objects](+/Ownership.md#shared-objects)
 Tier 2 lives in `std.memory`:
 - `Shared<T>` shares an object on one thread;
 - `Arc<T>` shares a read-only object, with atomic counts;
+- `Mutex<T>` and `RwLock<T>` (in `std.threading`) own a value that threads change one at a time, reached through a guard that unlocks when it is dropped; an `Arc<Mutex<T>>` shares one between threads (see [7.3](07-concurrency-and-parallel-programming.md#73-race-conditions));
 - `WeakReference<T>` reaches a `Shared<T>` object without keeping it alive;
 - `Cell<T>` and `RefCell<T>` let a value change through a read-only path (an `in` parameter, a getter, the object of a handle): `Cell<T>` copies plain data in and out, `RefCell<T>` lends its value with `Borrow()` and `BorrowMut()` and checks those borrows when the program runs.
 
@@ -493,7 +494,7 @@ void Main(string[] args) {
 }
 ~~~
 
-**A value that holds itself.** A struct or union that holds itself by value, directly or through an optional, a tuple or another struct, would have no end; a box breaks the cycle with a pointer. A union that holds itself is refused when the program is checked:
+**A value that holds itself.** A struct or union that holds itself by value, directly or through an optional, a tuple or another struct, would have no end; a box breaks the cycle with a pointer. Such a struct or union is refused when the program is checked:
 
 ~~~nz error="`Expr` contains itself by value through `Add`; hold the inner `Expr` in a `Box<Expr>`"
 package main;
@@ -505,7 +506,16 @@ union Expr(Num, Add);
 void Main(string[] args) { }
 ~~~
 
-A struct that holds itself (`struct Tree { Tree? Left; }`) is refused when the program is built, with ``struct `Tree` contains itself by value; hold the inner `Tree` in a `Box<Tree>` ``.
+~~~nz error="`Tree` contains itself by value through `Tree?`; hold the inner `Tree` in a `Box<Tree>`"
+package main;
+
+struct Tree {
+    int V;
+    Tree? Left;
+}
+
+void Main(string[] args) { }
+~~~
 
 **Large structs.** A struct or union is copied whole each time it moves. When one of 1024 bytes or more is held by value in a local, a parameter taken by value or a return value, the compiler warns and suggests a `class` or a `Box<T>`; an `in` parameter lends it without a copy and draws no warning. A value of more than 1 MiB held by value is refused.
 
@@ -552,7 +562,12 @@ ref Request Parse(in Arena arena, string text) {
     r.Path = first[1];
     for (int i = 1; i < lines.Length; i++) {
         int colon = lines[i].IndexOf(':');
-        r.Headers.Add(new Header { Name = lines[i].Substring(0, colon), Value = lines[i].Substring(colon + 1).Trim() });
+        r.Headers.Add(
+            new Header {
+                Name = lines[i].Substring(0, colon),
+                Value = lines[i].Substring(colon + 1).Trim()
+            }
+        );
     }
     return ref r;
 }

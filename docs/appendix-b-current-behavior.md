@@ -84,9 +84,9 @@ void Main(string[] args) {
 }
 ```
 
-**A struct in a `List<T>`**: assigning a field, `l[0].X = v`, writes into the list. Calling a method, `l[0].M()`, depends on the struct. A struct of plain data (numbers, `bool`, `char`, enums, such structs) is copied, and the method runs on the copy, so what it changes is lost:
+**A struct in a `List<T>`**: assigning a field, `l[0].X = v`, writes into the list, and so does a `mut` method: `l[0].M()` changes the element where the list keeps it. The same holds for an element of an array or a `Dictionary`, for a field of an element (`l[0].Inner.M()`), for a compound assignment or `++` on a field of an element, and for `x?.M()` on an optional struct. Whether the struct holds a `string` or other owned data makes no difference:
 
-```nz output="5\n"
+```nz output="6\n"
 package main;
 
 import std.io.Console;
@@ -106,28 +106,24 @@ void Main(string[] args) {
 }
 ```
 
-A struct that owns something (a `string`, a class object, a list, an array, or a struct that does) is move-only: it cannot be copied, so the method runs on the value stored in the list and its changes stay. The same holds for such a struct reached through `x?.M()`, a `foreach` variable or a pattern variable:
+A `mut` method needs a place it can change. On a value that no variable holds (the result of a call, `new`, a cast, `?:`, the copy that a `get` accessor or an indexer returns, `x.Value` of an optional) the change would be lost, so the call is refused:
 
-```nz output="6\n"
+```nz error="it changes its object, which is the result of a call, not a variable"
 package main;
 
-import std.io.Console;
-import std.collections.List;
-
-struct Q {
+struct P {
     int X;
-    List<int> Log = new List<int>();
     mut void Bump() { X = X + 1; }
 }
 
+P Make() { return new P(); }
+
 void Main(string[] args) {
-    mut List<Q> qs = new List<Q>();
-    qs.Add(new Q());
-    qs[0].X = 5;
-    qs[0].Bump();
-    Console.WriteLine($"{qs[0].X}");
+    Make().Bump();
 }
 ```
+
+A `readonly` field outside the constructors of its type, a `foreach` variable and a pattern variable without `mut` cannot be changed either, so a `mut` method on one of them is refused too. Store the value in a `mut` variable, call the method there, and use that variable.
 
 **Deep recursion stops the program with `nz: stack overflow`** and status 1 on Linux and macOS: the program runs on a thread whose stack has a guard below it, and running into the guard is that stop, after what the program printed is written out. No `catch` takes it. The stack is the stack limit of the process (`ulimit -s`, else 8M) unless the program asks for another size: `StackSize` in `Package.nz` (see [20.3](20-module-system-and-visibility.md)) or `--stack-size` (`nzc build`, `run` and `test`), as bytes or with `K`, `M` or `G`, 64K to 1T. A recursion a million calls deep, such as `int Depth(int n) => n == 0 ? 0 : 1 + Depth(n - 1);` called with 1000000, overflows the default 8M in a debug build and runs with `nzc run --stack-size 256M app.nz`.
 
@@ -163,7 +159,7 @@ void Main(string[] args) {
 - `[Flags]`: an enum value that combines members prints as its number (`Read | Write` is `3`), not as `Read, Write`, and there is no `HasFlag`.
 - The constant graph does not read enum members: `const int K = (int)E.A;` is refused with ``E.A is not a constant``. Enum values themselves may use constants.
 - `sizeof(nint)` and `sizeof(nuint)`: the size depends on the target, so a constant cannot hold it. `sizeof` of the other eight integer types and of an enum works.
-- Unions as text and with `==`: `$"{p}"` on a union is refused (`not supported yet: a union as text`), and so is `p == q`; format or compare the case it holds after `is` or `switch`. Properties and constants in a union body, arrays and interfaces as cases, and type patterns between classes are not supported yet. Patterns: list patterns (`[a, .., z]`), extended property patterns (`{ A.X: 0 }`), property patterns on built-in types and handles, a user `Deconstruct`, and a pattern variable used after the `if` that tests `is not` are not supported yet. A union is not the payload of a handle: `Shared<Pet>` and `Arc<Pet>` are refused (`` `Shared<Pet>` is not supported; wrap the value in a class ``); put the union in a field of a class and share that class.
+- Unions as text and with `==`: `$"{p}"` on a union is refused (`not supported yet: a union as text`), and so is `p == q`; format or compare the case it holds after `is` or `switch`. Properties and constants in a union body, and arrays and interfaces as cases, are not supported yet. Patterns: list patterns (`[a, .., z]`), extended property patterns (`{ A.X: 0 }`), property patterns on built-in types and handles, and a user `Deconstruct` are not supported yet. A union is not the payload of a handle: `Shared<Pet>` and `Arc<Pet>` are refused (`` `Shared<Pet>` is not supported; wrap the value in a class ``); put the union in a field of a class and share that class.
 - `switch` patterns above the `long` range: on a `ulong` value, a literal pattern above `long.MaxValue` (`9223372036854775808`) is refused, and so is a suffixed literal pattern (`18446744073709551615UL`). A named constant works: `const ulong Big = 18446744073709551615UL;` and then `u switch { Big => ..., _ => ... }`.
 
 Previous: [Appendix A. Standard library reference](appendix-a-standard-library.md#appendix-a-standard-library-reference) · [Contents](README.md)

@@ -427,11 +427,17 @@ import std.io.Console;
 
 interface IShape { string Name(); }
 
-class A : IShape { public string Name() => "A"; }
+class A : IShape {
+    public string Name() => "A";
+}
 
-class Hides : A { public new string Name() => "Hides"; }
+class Hides : A {
+    public new string Name() => "Hides";
+}
 
-class Lists : A, IShape { public new string Name() => "Lists"; }
+class Lists : A, IShape {
+    public new string Name() => "Lists";
+}
 
 string Call(in IShape s) => s.Name();
 
@@ -539,7 +545,10 @@ package main;
 import std.io.Console;
 import std.collections.List;
 
-class Animal { public string Name = ""; public int Age; }
+class Animal {
+    public string Name = "";
+    public int Age;
+}
 
 class Dog : Animal { }
 
