@@ -56,6 +56,9 @@ type_declaration = { attribute_group } { modifier } ( class_declaration
                                                     | alias_declaration
                                                     | delegate_declaration ) ;
 
+(* Access is set by "public" and "private", never by the case of a name (decision 0071). "mut"
+   on a method is accepted today; by decision 0071 the compiler finds a changing method itself,
+   and "mut" stays on locals, parameters and statics. *)
 modifier = "public" | "private" | "static" | "readonly" | "mut" | "unsafe" | "async"
          | "virtual" | "override" | "abstract" | "sealed" | "new" | "protected" ;
 
