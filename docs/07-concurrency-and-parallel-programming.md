@@ -64,6 +64,76 @@ async Task Main() {
 
 An exception thrown in a task leaves it and is thrown again where the task is awaited, so `try` and `catch` around an `await` work as around a call.
 
+### Generic `async` functions
+
+An `async` function can have type parameters, as any function can. Each set of type arguments the program uses gets a frame of its own, so `Id<int>` and `Id<string>` are two frame types of different sizes, and neither needs the heap. The same holds for the `async` methods of a generic class or struct.
+
+```nz output="3\ns\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+
+async Task<T> Id<T>(T v) {
+    await Task.Yield();
+    return v;
+}
+
+async Task Main() {
+    Console.WriteLine(await Id(3));
+    Console.WriteLine(await Id("s"));
+}
+```
+
+### Methods called through an object
+
+A call through an interface or through a base class does not know which method runs: that depends on the object. The methods of such a group can each have a different frame, of a different size, so the caller cannot hold "the frame of the method" directly. Languages solve this in one of three ways: the frame of each call is put on the heap (a hidden allocation per call), the call is refused, or the compiler, which sees the whole program, makes one frame type for the group that has room for the frame of any method in it.
+
+NZ takes the third way. Every `virtual`, `abstract` or `override` `async` method, and every method that implements an interface member returning a task, belongs to the group of the member that introduced it. A call through the group gives the task of the group: a value as large as the largest frame of the group, holding the frame of the method the object has. Nothing is allocated, and awaiting, cancelling and `Task.Join` work as with any task. A call through `base` names one method, so it gives that method's own frame.
+
+As in C#, `async` belongs to a body: an interface member or an abstract method declares only what its calls give, `Task` or `Task<T>`, and each method that implements it is `async`.
+
+```nz output="3\n42\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+
+public interface ISource {
+    mut Task<int> Next();
+}
+
+public class Counter : ISource {
+    private int n;
+
+    public mut async Task<int> Next() {
+        await Task.Yield();
+        n += 1;
+        return n;
+    }
+}
+
+public class Fixed : ISource {
+    public async Task<int> Next() {
+        await Task.Delay(1);
+        return 42;
+    }
+}
+
+async Task<int> Sum(ref ISource s) {
+    return await s.Next() + await s.Next();
+}
+
+async Task Main() {
+    mut ISource c = new Counter();
+    Console.WriteLine(await Sum(ref c));
+    mut ISource f = new Fixed();
+    Console.WriteLine(await f.Next());
+}
+```
+
+A method of a group that awaits a call of its own group would hold a frame that may hold itself; it is refused, as for an `async` function that awaits itself.
+
 ### The loop
 
 Tasks are run by a loop, `std.async.EventLoop`, on one thread. There is no global loop: a loop is a value. `loop.Run(task)` runs a task, and the tasks it waits for, until it finished, and gives its result. Between two polls the loop sleeps until the earliest timer of the tasks it runs. `async Task Main` makes a loop for the program.
@@ -98,7 +168,8 @@ void Main() {
 - A task has no `.Result` and no `.Wait()`: blocking until a task finished would stop the loop it needs. Write `await`, or `loop.Run(task)`.
 - An `async` function cannot await itself, directly or through other `async` functions: its frame would hold itself.
 - A task is held in a local initialized by the call that made it, and awaited or run from there. A parameter, a field or a result of type `Task<T>` is not supported yet.
-- Not supported yet: generic `async` functions, `async` methods of generic types, `async` interface members and `virtual`, `abstract` or `override` `async` methods, `async` local functions and lambdas, `out` parameters of an `async` function, and an `async` function whose result holds a borrow.
+- A guard of a lock (section 7.3) cannot be held across an `await`: while the task waits, the lock stays taken, and another task of the same loop that takes it would stop the program. Take the guard in a block that ends before the `await`.
+- Not supported yet: `async` local functions and lambdas, `out` parameters of an `async` function, an `async` function whose result holds a borrow, and a method called through an object (below) when the method or a type of its group is generic.
 - A program built with `--no-runtime` cannot have `async` functions.
 
 ```nz error="`await` can only be used in an `async` function"
@@ -194,7 +265,7 @@ A race condition happens when two threads use one value at the same time and at 
 
 ### `Mutex<T>`
 
-A `Mutex<T>` owns a value and gives it to one thread at a time. `Lock()` waits until no other thread holds the mutex and gives a **guard**, a `MutexGuard<T>`. The guard borrows the mutex, and its `Value` reaches the value inside; through a `mut` guard it can be changed. When the guard is dropped, at the end of its block or by `Dispose()`, the mutex is free again. A borrow taken from `Value` cannot outlive the guard, so no code can reach the value without holding the lock.
+A `Mutex<T>` owns a value and gives it to one thread at a time. `Lock()` waits until no other thread holds the mutex and gives a **guard**, a `MutexGuard<T>`. The guard borrows the mutex, and its `Value` reaches the value inside; through a `mut` guard it can be changed. When the guard is dropped, at the end of its block or by `Dispose()`, the mutex is free again. A borrow taken from `Value` cannot outlive the guard, so no code can reach the value without holding the lock. The guard is the one way to lock: there is no `lock (m) { }` statement, since it would give no name to the value inside, and `lock` is a reserved word. `using var g = m.Lock();` ends the lock at the end of the enclosing block, as any `using` declaration does.
 
 To share a mutex between threads, put it in an `Arc<T>`: the `Arc<T>` is read-only, and the mutex inside it is the one place where the value changes.
 
@@ -233,6 +304,48 @@ void Main() {
 A `Mutex<T>` can be moved and shared when its value can be moved: it may hold a `Cell<T>` or a list, since only one thread reaches them at a time. A guard can be neither, since only the thread that locked may unlock.
 
 A thread that locks a mutex it already holds would wait for itself forever; the program stops instead, with `nz: Mutex locked again by the thread that holds it`.
+
+Tasks (section 7.1) run on one thread, so a guard must not stay alive while a task waits. If a task held a guard at an `await`, another task of the same loop could run on the same thread and lock the same mutex: the thread would wait for itself. The lock would also stay taken for every other thread for the whole wait. So a guard, or a value that holds one, that is still alive at an `await` is a compile error. Take the guard in a block that ends before the `await`, and lock again after it if needed. The same holds for the guards of an `RwLock<T>`.
+
+```nz error="`g` holds a lock across this `await`"
+package main;
+
+import std.async.Task;
+import std.threading.Mutex;
+
+async Task<int> Add(Mutex<int> m) {
+    mut var g = m.Lock();
+    g.Value = g.Value + 1;
+    await Task.Yield();
+    return g.Value;
+}
+
+void Main() {
+}
+```
+
+```nz output="2\n"
+package main;
+
+import std.io.Console;
+import std.async.Task;
+import std.threading.Mutex;
+
+async Task<int> Add(Mutex<int> m) {
+    {
+        mut var g = m.Lock();
+        g.Value = g.Value + 1;
+    }
+    await Task.Yield();
+    var after = m.Lock();
+    return after.Value;
+}
+
+async Task Main() {
+    var m = new Mutex<int>(1);
+    Console.WriteLine(await Add(m));
+}
+```
 
 ### `RwLock<T>`
 
