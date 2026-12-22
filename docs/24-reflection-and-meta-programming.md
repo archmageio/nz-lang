@@ -106,7 +106,7 @@ void Main(string[] args) {
 }
 ```
 
-`x.GetType()` gives the `Type` of a value of a class, struct, enum, union or interface (unless the type declares a member of that name). For a struct, an enum or a union it is the type known where the code is written. For a class object it is the class the object was made as: a `Dog` held as an `Animal`, an interface value or an `object` says `Dog`.
+No value has a `GetType()` member. To find out which class an object is, test it with `is` or a `switch` (below); to name a type, write `typeof(C).Name`.
 
 ### `object`
 
@@ -175,23 +175,23 @@ void Main(string[] args) {
 }
 ```
 
-An `object` has four members:
+An `object` has no members: no `ToString()`, `Equals`, `GetHashCode()`, `GetType()` or any other. A call on an `object` would run code of a class the line does not name, so NZ asks the code to name it: take the class out first, then use the class's own members. For the same reason an `object` has no text: string interpolation, `+` with a string and `Console.WriteLine` refuse it.
 
-- `ToString()`: the class's own `ToString()` when it has one (written, or made by `[#Format]`), else the class's full name. String interpolation and `+` with a string use it.
-- `Equals(in object other)`: true for the same object, and for two objects of the same class that the class's own `Equals(in C other)` finds equal (written, or made by `[#Equals]`); otherwise false.
-- `GetHashCode()`: the class's own hash (`[#Hash]`), else a hash of the object's identity.
-- `GetType()`: the object's class.
+```nz fragment error="`object` has no members, so it has no `Equals`"
+object a = new Box<int>(5);
+object b = new Box<int>(5);
+bool same = a.Equals(b);
+```
 
-`==` and `!=` on two `object`s compare identity. `List<object>` and `Dictionary<string, object>` hold objects of any class, each owned by the collection.
+`==` and `!=` on two `object`s compare identity. `List<object>` and `Dictionary<string, object>` hold objects of any class, each owned by the collection. A `switch` on the class reads the objects back:
 
-```nz output="Money { Cents = 5 }\nTrue\nFalse\nmain.Plain\n2\n"
+```nz output="Money { Cents = 5 }\nTrue\nFalse\nplain\n2\n"
 package main;
 
 import std.io.Console;
 import std.collections.List;
 
 [#Equals]
-[#Hash]
 [#Format]
 class Money {
     public long Cents;
@@ -204,23 +204,31 @@ class Money {
 class Plain {
 }
 
+string Text(in object o) => o switch {
+    Money m => m.ToString(),
+    Plain => "plain",
+    _ => "?",
+};
+
 void Main(string[] args) {
     object a = new Money(5);
     object b = new Money(5);
-    Console.WriteLine(a);
-    Console.WriteLine(a.Equals(b));
+    Console.WriteLine(Text(in a));
+    if (a is Money x && b is Money y) {
+        Console.WriteLine(x.Equals(y));
+    }
     Console.WriteLine(a == b);
     mut var items = new List<object>();
     items.Add(new Plain());
     items.Add(a);
-    Console.WriteLine(items[0]);
+    Console.WriteLine(Text(in items[0]));
     Console.WriteLine(items.Count);
 }
 ```
 
-What it costs: an object carries a pointer to its class only when its class needs one at run time (a class with a base or a derived class, a class that implements an interface, or a class whose values are converted to `object` somewhere in the program). A program that never converts a class to `object` pays nothing for it.
+What it costs: an object carries a pointer to its class only when its class needs one at run time (a class with a base or a derived class, a class that implements an interface, or a class whose values are converted to `object` somewhere in the program), which `is`, `as` and a cast read. A program that never converts a class to `object` pays nothing for it.
 
-`object` is not written after `:` in a class (every class converts to it) and is no constraint of a type parameter. A `Type` is made only by `typeof(T)` and `GetType()`, never by `new`. A program built with `--no-runtime` cannot use `Type` or `object`.
+`object` is not written after `:` in a class (every class converts to it) and is no constraint of a type parameter. A `Type` is made only by `typeof(T)`, never by `new`. A program built with `--no-runtime` cannot use `Type` or `object`.
 
 Not supported yet: converting a type parameter to `object`; `(C)o` to a generic class (`(Box<int>)o`; use `o as Box<int>` or `is`); a cast or `as` from `object` to an interface; `(object)x` written as a cast (a class value converts to `object` without one); `?.` and `==` on a `Type?`; a `Type` as a `Dictionary` key.
 

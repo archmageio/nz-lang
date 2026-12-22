@@ -806,7 +806,7 @@ A value on the heap with one owner. It moves as a pointer; a struct that holds i
 
 #### `Type`
 
-A type named at run time: `typeof(T)` and `x.GetType()` give one. It is plain data that copies, and `==` compares the types named. There is no reflection beyond the names.
+A type named at run time: `typeof(T)` gives one. It is plain data that copies, and `==` compares the types named. There is no reflection beyond the names.
 
 | Member | Signature | Description |
 |---|---|---|

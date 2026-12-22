@@ -1957,7 +1957,7 @@ void Main(string[] args) { }
 
 **Reflection beyond names**
 
-`typeof(T)`, `GetType()` and `Type` give the name of a type ([24.2](../24-reflection-and-meta-programming.md#typeof-and-type)); a `Type` has no members, fields or methods to read or call:
+`typeof(T)` and `Type` give the name of a type ([24.2](../24-reflection-and-meta-programming.md#typeof-and-type)); a `Type` has no members, fields or methods to read or call, and no value has `GetType()`:
 
 ~~~nz error="`Type` has no member `GetMethods`"
 package main;
@@ -1965,8 +1965,7 @@ package main;
 class Dog { }
 
 void Main(string[] args) {
-    var d = new Dog();
-    var m = d.GetType().GetMethods();
+    var m = typeof(Dog).GetMethods();
 }
 ~~~
 
