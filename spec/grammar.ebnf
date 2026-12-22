@@ -1,0 +1,445 @@
+(* The grammar of NZ.
+
+   This file describes the programs the parser of nzc accepts today: the parser, not a plan.
+   docs/+/Grammar.md explains the notation, how the file is checked, and the rules the parser
+   applies beyond it.
+
+   Notation (ISO 14977, simplified):
+     a b          a, then b
+     a | b        a or b
+     [ a ]        a or nothing
+     { a }        zero or more times a
+     ( a )        grouping
+     "x" 'x'      a token spelled x: a keyword, a contextual word or a punctuator
+     A - B        one token that A matches and B does not
+     "a" .. "z"   one character in the range (lexical rules only)
+     ? text ?     a set of characters described in words (lexical rules only)
+     UPPER_CASE   a lexical rule: a class of tokens
+     lower_case   a syntactic rule, over tokens
+
+   The syntactic rules read tokens, as the lexer of nzc makes them. Two kinds of token are
+   split where the parser splits them: ">>" and ">>>" give one ">" each to a closing type
+   argument list, and "?[" gives "?" to a type before its "[". The rules write them as ">>",
+   ">>>" and "?[" where the parser reads them whole. *)
+
+
+(* 1. Files *)
+
+compilation_unit = [ package_line ] { import_line } { statement | value_declaration } { declaration } ;
+
+package_line = "package" IDENT { "." package_segment } ";" ;
+
+package_segment = IDENT | "async" ;
+
+import_line = "import" IDENT { "." package_segment } import_tail ";"
+            | [ "[" "Link" "(" STRING ")" "]" ] "import" "c" STRING ";" ;
+
+import_tail = "." "*"
+            | "." "{" IDENT { "," IDENT } "}"
+            | "." package_segment [ "as" IDENT ] ;
+
+
+(* 2. Declarations *)
+
+declaration = value_declaration | type_declaration ;
+
+value_declaration = { attribute_group } { modifier } ( function_declaration | constant_declaration )
+                  | { attribute_group } { modifier } "extern" { modifier } extern_function
+                  | { attribute_group } { modifier } "static" { modifier } static_variable ;
+
+type_declaration = { attribute_group } { modifier } ( class_declaration
+                                                    | [ "ref" ] struct_declaration
+                                                    | interface_declaration
+                                                    | enum_declaration
+                                                    | union_declaration
+                                                    | record_declaration
+                                                    | alias_declaration
+                                                    | delegate_declaration ) ;
+
+(* Access is set by "public" and "private", never by the case of a name (decision 0071). "mut"
+   on a method is accepted today; by decision 0071 the compiler finds a changing method itself,
+   and "mut" stays on locals, parameters and statics. *)
+modifier = "public" | "private" | "static" | "readonly" | "mut" | "unsafe" | "async"
+         | "virtual" | "override" | "abstract" | "sealed" | "new" | "protected" ;
+
+attribute_group = "[" [ attribute_target ":" ] attribute { "," attribute } "]"
+                | "[#" IDENT { "," IDENT } "]" ;
+
+attribute_target = WORD ;
+
+attribute = IDENT { "." IDENT } [ "(" { attribute_argument "," } [ attribute_argument ] ")" ] ;
+
+attribute_argument = [ IDENT ( ":" | "=" ) ] expression ;
+
+function_declaration = return_type IDENT [ type_parameters ] parameters { constraint } function_body ;
+
+extern_function = return_type IDENT [ plain_type_parameters ] parameters ";" ;
+
+static_variable = type IDENT [ "=" initializer ] ";" ;
+
+constant_declaration = "const" type IDENT "=" expression ";" ;
+
+return_type = "void" | type ;
+
+function_body = block | "=>" throw_or_expression ";" ;
+
+type_parameters = "<" type_parameter { "," type_parameter } ">" ;
+
+type_parameter = IDENT | "life" IDENT ;
+
+plain_type_parameters = "<" IDENT { "," IDENT } ">" ;
+
+parameters = "(" { parameter "," } [ parameter ] ")" ;
+
+parameter = [ "mut" ] type IDENT [ "=" expression ]
+          | "params" type IDENT [ "=" expression ]
+          | "this" [ "in" | "ref" ] type IDENT [ "=" expression ]
+          | ( "in" | "ref" ) [ "this" ] type [ "on" IDENT ] IDENT [ "=" expression ]
+          | "out" type IDENT [ "=" expression ] ;
+
+constraint = "where" IDENT ":" bound { "," bound } ;
+
+bound = "new" "(" ")" | "class" | "struct" | type ;
+
+class_declaration = "class" IDENT [ type_parameters ] type_rest ;
+
+struct_declaration = "struct" IDENT [ type_parameters ] type_rest ;
+
+type_rest = parameters [ base_list_with_call ] { constraint } ( ";" | type_body )
+          | [ base_list ] { constraint } type_body ;
+
+interface_declaration = "interface" IDENT [ type_parameters ] [ base_list ] { constraint } type_body ;
+
+base_list = ":" type_name { "," type_name } ;
+
+base_list_with_call = ":" type_name [ arguments ] { "," type_name } ;
+
+enum_declaration = "enum" IDENT [ ":" type ] "{" { enum_member "," } [ enum_member ] "}" ;
+
+enum_member = IDENT [ "=" expression ] ;
+
+union_declaration = "union" IDENT [ plain_type_parameters ] "(" type { "," type } ")" ( ";" | type_body ) ;
+
+record_declaration = "record" [ "struct" | "class" ] IDENT [ plain_type_parameters ]
+                     "(" record_field { "," record_field } ")"
+                     [ base_list_with_call ] { constraint } ( ";" | type_body ) ;
+
+record_field = type IDENT ;
+
+alias_declaration = "type" IDENT [ plain_type_parameters ] "=" type ";" ;
+
+delegate_declaration = "delegate" return_type IDENT [ plain_type_parameters ] parameters ";" ;
+
+
+(* 3. Members *)
+
+type_body = "{" { member } "}" ;
+
+member = { attribute_group } { modifier } ( nested_type | member_declaration ) ;
+
+nested_type = class_declaration | struct_declaration | interface_declaration
+            | enum_declaration | union_declaration | record_declaration ;
+
+member_declaration = "const" type IDENT "=" expression ";"
+                   | "event" type IDENT ";"
+                   | constructor
+                   | [ "required" ] type IDENT [ "=" initializer ] ";"
+                   | [ "required" ] type IDENT property_body
+                   | method
+                   | type "this" "[" parameter [ "," ] "]" property_body
+                   | type "operator" overloadable_operator parameters function_body ;
+
+constructor = IDENT parameters [ ":" ( "this" | "base" ) arguments ] function_body ;
+
+method = return_type IDENT [ type_parameters ] parameters { constraint } ( function_body | ";" ) ;
+
+property_body = "{" accessor { accessor } "}" [ "=" expression ";" ]
+              | "=>" throw_or_expression ";" ;
+
+accessor = [ "private" ] ( "get" | "set" | "init" ) ( ";" | function_body ) ;
+
+overloadable_operator = "+" | "-" | "!" | "~" | "++" | "--" | "*" | "/" | "%"
+                      | "==" | "!=" | "<" | ">" | "<=" | ">=" | "&" | "|" | "^" | "<<" | ">>" ;
+
+
+(* 4. Types *)
+
+type = value_type | ( "in" | "ref" ) value_type [ "on" IDENT ] ;
+
+value_type = type_name { "*" } [ "?" ] [ "[" "]" ]
+           | tuple_type { "*" } [ "?" ] [ "[" "]" ]
+           | "void" "*" { "*" } [ "?" ] [ "[" "]" ]
+           | view_name [ type_arguments ] "on" IDENT ;
+
+type_name = IDENT { "." IDENT } { type_arguments "." IDENT { "." IDENT } } [ type_arguments ] ;
+
+view_name = "Span" | "ReadOnlySpan" | "str" ;
+
+type_arguments = "<" type { "," type } ">" ;
+
+tuple_type = "(" tuple_element "," tuple_element { "," tuple_element } ")" ;
+
+tuple_element = type [ IDENT ] ;
+
+
+(* 5. Statements *)
+
+block = "{" { block_statement } "}" ;
+
+block_statement = statement
+                | "using" using_declarators ";" ;
+
+statement = embedded_statement
+          | local_declaration ";"
+          | deconstruction ";"
+          | local_constant ";"
+          | IDENT ":" ;
+
+embedded_statement = block
+                   | "if" "(" expression ")" embedded_statement [ "else" embedded_statement ]
+                   | "while" "(" expression ")" embedded_statement
+                   | "do" embedded_statement "while" "(" expression ")" ";"
+                   | for_statement
+                   | foreach_statement
+                   | "using" "(" ( using_declarators | expression ) ")" embedded_statement
+                   | "fixed" "(" type IDENT "=" expression ")" embedded_statement
+                   | "unsafe" block
+                   | [ "unsafe" ] local_function
+                   | "defer" embedded_statement
+                   | "return" [ expression ] ";"
+                   | "break" [ IDENT ] ";"
+                   | "continue" [ IDENT ] ";"
+                   | "goto" ( IDENT | "case" expression | "default" ) ";"
+                   | "throw" [ expression ] ";"
+                   | switch_statement
+                   | try_statement
+                   | ( "checked" | "unchecked" ) block
+                   | expression ";" ;
+
+local_declaration = [ "mut" ] ( "var" | type ) IDENT [ "=" initializer ] ;
+
+deconstruction = [ "mut" ] "var" "(" IDENT "," IDENT { "," IDENT } ")" "=" expression ;
+
+local_constant = "const" type IDENT "=" expression ;
+
+local_function = return_type IDENT [ plain_type_parameters ] parameters function_body ;
+
+initializer = expression | element_braces ;
+
+using_declarators = [ "mut" ] ( "var" | type ) IDENT "=" expression { "," IDENT "=" expression } ;
+
+for_statement = "for" "(" [ for_initializer ] ";" [ expression ] ";" [ expression ] ")" embedded_statement ;
+
+for_initializer = local_declaration | deconstruction | local_constant | expression ;
+
+foreach_statement = "foreach" "(" ( "var" | type ) IDENT "in" expression ")" embedded_statement ;
+
+switch_statement = "switch" "(" expression ")" "{" { switch_section } "}" ;
+
+switch_section = switch_label { switch_label } { statement } ;
+
+switch_label = "case" pattern [ "when" expression ] ":"
+             | "default" ":" ;
+
+try_statement = "try" block ( catch_clauses [ "finally" block ] | "finally" block ) ;
+
+catch_clauses = { typed_catch } ( typed_catch | "catch" [ catch_filter ] block ) ;
+
+typed_catch = "catch" "(" [ "mut" ] type [ IDENT ] ")" [ catch_filter ] block ;
+
+catch_filter = "when" "(" expression ")" ;
+
+
+(* 6. Expressions, loosest first *)
+
+expression = conditional_expression [ assignment_operator expression ] ;
+
+assignment_operator = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^="
+                    | "<<=" | ">>=" | ">>>=" | "??=" ;
+
+throw_or_expression = "throw" coalescing_expression | expression ;
+
+conditional_expression = coalescing_expression
+                         [ "?" throw_or_expression ":" ( "throw" coalescing_expression | conditional_expression ) ] ;
+
+coalescing_expression = or_expression [ "??" ( "throw" coalescing_expression | coalescing_expression ) ] ;
+
+or_expression = and_expression { "||" and_expression } ;
+
+and_expression = bit_or_expression { "&&" bit_or_expression } ;
+
+bit_or_expression = bit_xor_expression { "|" bit_xor_expression } ;
+
+bit_xor_expression = bit_and_expression { "^" bit_and_expression } ;
+
+bit_and_expression = equality_expression { "&" equality_expression } ;
+
+equality_expression = relational_expression { ( "==" | "!=" ) relational_expression } ;
+
+relational_expression = shift_expression { ( "<" | ">" | "<=" | ">=" ) shift_expression
+                                         | "is" is_test
+                                         | "as" type } ;
+
+shift_expression = additive_expression { ( "<<" | ">>" | ">>>" ) additive_expression } ;
+
+additive_expression = multiplicative_expression { ( "+" | "-" ) multiplicative_expression } ;
+
+multiplicative_expression = switch_expression { ( "*" | "/" | "%" ) switch_expression } ;
+
+switch_expression = range_expression { "switch" "{" { switch_arm "," } [ switch_arm ] "}" { postfix } } ;
+
+switch_arm = pattern [ "when" expression ] "=>" throw_or_expression ;
+
+range_expression = unary_expression [ ".." [ unary_expression ] ] ;
+
+unary_expression = lambda
+                 | ( "+" | "-" | "!" | "~" | "++" | "--" | "&" | "*" | "^" | "in" | "ref" | "await" ) unary_expression
+                 | ".." [ unary_expression ]
+                 | cast
+                 | primary { postfix } ;
+
+cast = "(" type ")" ( ( "+" | "-" | "!" | "~" | "++" | "--" | "&" | "*" | "^" | "in" | "ref" | "await" ) unary_expression
+                    | cast
+                    | primary { postfix } ) ;
+
+postfix = "." IDENT
+        | "->" IDENT
+        | "?." IDENT
+        | "?[" expression "]"
+        | "[" expression "]"
+        | arguments
+        | type_arguments [ arguments ]
+        | "++" | "--"
+        | "!"
+        | "?" ;
+
+arguments = "(" { argument "," } [ argument ] ")" ;
+
+argument = [ IDENT ":" ] ( expression
+                         | ( "ref" | "in" ) expression
+                         | "out" [ "mut" ] ( "var" | type ) IDENT
+                         | "out" expression ) ;
+
+primary = INTEGER | REAL | DECIMAL | STRING | UTF8_STRING | CHAR | INTERPOLATED_STRING
+        | "true" | "false" | "null" | "this"
+        | IDENT
+        | "base" "." IDENT
+        | "(" expression ")"
+        | "(" expression "," expression { "," expression } ")"
+        | "[" { collection_element "," } [ collection_element ] "]"
+        | new_expression
+        | "stackalloc" type "[" ( expression "]" [ element_braces ] | "]" element_braces )
+        | "sizeof" "(" type ")"
+        | "typeof" "(" type ")"
+        | "nameof" "(" IDENT { "." IDENT } ")"
+        | "default" [ "(" type ")" ]
+        | ( "checked" | "unchecked" ) "(" expression ")" ;
+
+collection_element = [ ".." ] expression ;
+
+element_braces = "{" { expression "," } [ expression ] "}" ;
+
+new_expression = "new" "[" "]" element_braces
+               | "new" type "[" "]" element_braces
+               | "new" type "[" expression "]" [ element_braces ]
+               | "new" type arguments [ object_initializer ]
+               | "new" type object_initializer ;
+
+object_initializer = "{" { IDENT "=" expression "," } [ IDENT "=" expression ] "}" ;
+
+lambda = [ "static" | "move" ] lambda_head "=>" ( block | throw_or_expression ) ;
+
+lambda_head = IDENT
+            | lambda_parameters
+            | ( "void" | type ) lambda_parameters ;
+
+lambda_parameters = "(" { lambda_parameter "," } [ lambda_parameter ] ")" ;
+
+lambda_parameter = [ "mut" | "in" | "ref" ] [ type ] IDENT ;
+
+
+(* 7. Patterns *)
+
+is_test = pattern
+        | [ "not" | "mut" ] test_type [ binding ] { ( "and" | "or" ) not_pattern } ;
+
+test_type = ( pattern_type | tuple_type ) [ "[" "]" ] [ "?" [ "[" "]" ] ] ;
+
+pattern = and_pattern { "or" and_pattern } ;
+
+and_pattern = not_pattern { "and" not_pattern } ;
+
+not_pattern = "not" not_pattern | primary_pattern ;
+
+primary_pattern = "(" pattern ")"
+                | "(" [ pattern { "," pattern } ] ")" [ binding ]
+                | [ "mut" ] pattern_type [ binding ]
+                | [ "mut" ] pattern_type property_list [ binding ]
+                | [ "mut" ] pattern_type "(" [ pattern { "," pattern } ] ")" [ binding ]
+                | property_list [ binding ]
+                | [ "mut" ] "var" IDENT
+                | ( "<" | ">" | "<=" | ">=" ) shift_expression
+                | constant_pattern ;
+
+pattern_type = type_name - "_" ;    (* "_" alone is the discard, a constant_pattern *)
+
+property_list = "{" { IDENT ":" pattern "," } [ IDENT ":" pattern ] "}" ;
+
+binding = IDENT - ( "and" | "or" | "not" | "when" ) ;
+
+constant_pattern = "null" | "true" | "false" | STRING
+                 | [ "-" ] INTEGER
+                 | ( CHAR | REAL | DECIMAL | "-" REAL | "-" DECIMAL ) { postfix } [ ".." [ unary_expression ] ]
+                 | IDENT { "." IDENT } ;
+
+
+(* 8. Lexical rules
+
+   The tokens, as the lexer of nzc reads them. The parser sees each as one token of its class.
+   Spaces, tabs, line breaks, "//" comments and "/* */" comments separate tokens; a "///" run
+   before a declaration is its documentation. A file may start with a byte order mark and a
+   first line "#!...". *)
+
+IDENT = ( LETTER | "_" ) { LETTER | DIGIT | "_" } ;    (* not a keyword, not "checked" or "unchecked" *)
+
+WORD = IDENT | ? any keyword or reserved word ? ;
+
+LETTER = "a" .. "z" | "A" .. "Z" ;
+
+DIGIT = "0" .. "9" ;
+
+INTEGER = ( DIGITS | ( "0x" | "0X" ) HEX_DIGITS | ( "0b" | "0B" ) BINARY_DIGITS ) [ INTEGER_SUFFIX ] ;
+
+DIGITS = DIGIT { DIGIT | "_" } ;    (* a "_" stands between two digits *)
+
+HEX_DIGITS = HEX_DIGIT { HEX_DIGIT | "_" } ;
+
+HEX_DIGIT = DIGIT | "a" .. "f" | "A" .. "F" ;
+
+BINARY_DIGITS = ( "0" | "1" ) { "0" | "1" | "_" } ;
+
+INTEGER_SUFFIX = "u" | "U" | "l" | "L" | "ul" | "UL" | "uL" | "Ul" | "lu" | "LU" | "lU" | "Lu" ;
+
+REAL = DIGITS "." DIGITS [ EXPONENT ] [ "f" | "F" ]
+     | DIGITS EXPONENT [ "f" | "F" ]
+     | DIGITS ( "f" | "F" ) ;
+
+DECIMAL = DIGITS [ "." DIGITS ] [ EXPONENT ] ( "m" | "M" ) ;
+
+EXPONENT = ( "e" | "E" ) [ "+" | "-" ] DIGITS ;
+
+CHAR = "'" ( ? any character but "'", "\" and a line break ? | ESCAPE ) "'" ;
+
+ESCAPE = "\" ( "n" | "t" | "r" | "0" | "\" | '"' | "'" | "u{" HEX_DIGIT { HEX_DIGIT } "}" ) ;    (* 1 to 6 digits, a Unicode scalar value *)
+
+STRING = '"' { ? any character but '"' and "\" ? | ESCAPE } '"'
+       | "@" '"' { ? any character but '"' ? | '""' } '"'
+       | '"""' ? any text without '"""' ? '"""' ;
+
+UTF8_STRING = STRING ( "u8" | "U8" ) ;
+
+INTERPOLATED_STRING = "$" '"' { ? any character but '"', "\", "{" and "}" ? | ESCAPE | "{{" | "}}" | HOLE } '"' ;
+
+HOLE = "{" ? the tokens of an expression ? [ ":" FORMAT ] "}" ;
+
+FORMAT = ( "F" | "f" | "D" | "d" | "X" | "x" ) { DIGIT } ;    (* the digits give a precision of 0 to 99 *)
