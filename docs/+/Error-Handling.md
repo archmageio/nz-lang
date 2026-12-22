@@ -1067,7 +1067,7 @@ void Main(string[] args) {
 }
 ```
 
-**What still stops the program.** A failed `Assert` and `Abort` stop the program as section 3 shows, even inside a `try`. For a failed `Assert`, `nzc build` refuses a `catch` the failure could reach, rather than build a `catch` that would never run: ``catching `AssertionException` here: a run-time check in this `try` block can raise it but stops the program (a failed `Assert` stops it, and no `catch` takes it)``. Every other run-time check raises an exception a `catch` takes, also a negative integer made an `Index` (`Index i = n;`, an assignment, a `foreach` variable, an argument) and `a?[i]` outside the array or list:
+**What still stops the program.** A failed `Assert` and `Abort` stop the program as section 3 shows, even inside a `try`: no `catch` sees them, and a `catch` around them is accepted. It takes the exceptions the rest of the `try` block raises. Every other run-time check raises an exception a `catch` takes, also a negative integer made an `Index` (`Index i = n;`, an assignment, a `foreach` variable, an argument) and `a?[i]` outside the array or list:
 
 ```nz output="ArgumentOutOfRangeException: Non-negative number required. (Parameter 'value')\nIndexOutOfRangeException\n"
 package main;
