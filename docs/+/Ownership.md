@@ -826,7 +826,7 @@ void Main(string[] args) {
 
 A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) is `Copy` when every case is `Copy`, counted when a case holds a string and none is owned (copied freely, the copy holding its own count on the active case's strings, as a struct of strings is), and owned otherwise. An owned union is moved as a whole, like a struct that owns something: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
 
-A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read and changed, and the change is seen through the union, but it cannot be moved out:
+A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, and changed when the union is in a `mut` place, and the change is seen through the union, but it cannot be moved out:
 
 ```nz output="1 3\n"
 package main;
@@ -841,7 +841,7 @@ class Dog { }
 union Pet(Cat, Dog);
 
 void Main(string[] args) {
-    Pet p = new Cat();
+    mut Pet p = new Cat();
     if (p is Cat c) {
         c.Toys.Add(1);
     }
@@ -1147,7 +1147,7 @@ void Main(string[] args) {
 
 A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
 
-A `str` has `Length` (in bytes), indexing by byte offset, ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith`, `EndsWith` and `ByteAt`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
+A `str` has `Length` (in bytes), indexing by byte offset (`s[i]` is a `byte`), ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith`, `EndsWith`, `CharAt`, and `Chars()` and `Bytes()` as the collection of a `foreach`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
 
 ```nz output="hello\n5\nTrue\n[world]\n"
 package main;
@@ -1960,7 +1960,7 @@ A function value stored in a union is kept, like one stored in a field.
 - A `move` closure that calls a local function which reads a variable from outside the closure.
 - A lambda that stores itself in a variable it captures (`fact = n => n <= 1 ? 1 : n * fact(n - 1);`): the variable would change under it. Write the recursion as a local function.
 - A function value in an interpolation hole, in `+` with a string, or in `string.Format`: it has no text form; call it. `f == g` and `f != g` between two function values are refused for now (comparing with `null` works): two `move` closures made from one lambda hold copies that cannot be told apart.
-- A generic function named as a value with explicit type arguments (`Id<int>`): write the name alone and let the target type give them (`Func<int, int> a = Id;`). A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
+- A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
 - An explicit return type before a lambda's parameters (`Token? (x) => ...`) is read as a lambda unless a `:` that belongs to a `?` follows its body (then it was a conditional, `Ready ? () => 1 : () => 2`).
 
 ## Freed at scope exit
@@ -2124,7 +2124,7 @@ void Main(string[] args) {
 
 A `string` is an immutable value that is copied freely: assigning it, passing it by value, returning it, and storing it in a field, an element or a tuple make a copy, and every copy stays usable. A tuple whose only members that hold something are strings is copied freely too. A struct or union that holds a string moves, and its copy is written `.Clone()` ([Copies and `Clone()`](#copies-and-clone)); a string itself is never refused by the borrow rules.
 
-Underneath, a computed string (made by `+`, an interpolation or a library call) is one block: a reference count followed by the bytes. Every holder (a variable, a field, an element, a by-value parameter, a temporary of a statement) keeps one count, and the last one to go frees the block, at the same points where owned values are dropped. A string literal is static and is never counted or freed. `a + b + c` makes one string, with one allocation. `NZ_ALLOC_REPORT=1` prints the computed strings still alive at exit on a second line, `nz: live strings = M`, and `Diag.LiveStrings()` returns that count while the program runs. Strings reached from an `Arc<T>` payload are counted with atomic operations, so they may be released on any thread. (They are marked when the `Arc` is made, which is enough because an `Arc` payload cannot change; when `Mutex<T>` is added, every string stored into a place reachable from another thread will have to be marked at the store.)
+Underneath, a computed string (made by `+`, an interpolation or a library call) is one block: a reference count followed by the bytes. Every holder (a variable, a field, an element, a by-value parameter, a temporary of a statement) keeps one count, and the last one to go frees the block, at the same points where owned values are dropped. A string literal is static and is never counted or freed. `a + b + c` makes one string, with one allocation. `NZ_ALLOC_REPORT=1` prints the computed strings still alive at exit on a second line, `nz: live strings = M`, and `Diag.LiveStrings()` returns that count while the program runs. Strings reached from an `Arc<T>` payload are counted with atomic operations, so they may be released on any thread. (They are marked when the `Arc` is made, which is enough because an `Arc` payload cannot change.) In a program that starts a thread ([7.2](../07-concurrency-and-parallel-programming.md#72-parallel-programming)), every string is counted with atomic operations from the start, since a string may reach another thread through a move, a `Mutex<T>` or an `RwLock<T>`.
 
 An `in string` (or `in string?`) parameter holds a counted copy of the argument, made when the call starts. A callee that replaces the original through another path (a shared object in a cell, a `ref` of the same variable, a static) still sees the value the call started with.
 

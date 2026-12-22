@@ -708,14 +708,14 @@
           "number": "7.2",
           "title": "Parallel programming",
           "anchor": "72-parallel-programming",
-          "status": "Later",
+          "status": "Partial",
           "depth": 2
         },
         {
           "number": "7.3",
           "title": "Race conditions",
           "anchor": "73-race-conditions",
-          "status": "Planned",
+          "status": "Available",
           "depth": 2
         }
       ]

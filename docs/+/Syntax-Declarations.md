@@ -1167,7 +1167,7 @@ void Main(string[] args) {
 }
 ```
 
-Not available yet: `as`, casts between classes, `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. See [Ownership](Ownership.md) for how class hierarchies are dropped.
+Not available yet: casts between classes, `as` on a value that is not an `object` (`as` takes a class out of an `object`, [24.2](../24-reflection-and-meta-programming.md#242-reflection)), `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. See [Ownership](Ownership.md) for how class hierarchies are dropped.
 
 ---
 
@@ -1785,18 +1785,15 @@ These constructs are not available in NZ:
 
 - `internal`
 - `file`, `protected internal`, `private protected`
-- Record equality, `ToString` and `with`
+- Record equality and `ToString` without the macros `[#Equals]` and `[#Format]` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)), and `with`
 - `partial`
-- `readonly struct` and `ref struct`
+- `readonly struct`
 - Method overloading
 - The `field` keyword
 - Conversion operators
-- Chaining with `: base(...)`
 - Target-typed `new()`
 - Static constructors
-- `out` parameters
 - `ref readonly` and `scoped` parameters
-- `ref` returns and `ref` locals
 - Extension blocks
 - Variance: `in` and `out` on type parameters
 - Static members of generic types
@@ -1806,9 +1803,8 @@ These constructs are not available in NZ:
 - A default interface member taken by a struct
 - `Shared<I>` and `Arc<I>` of an interface `I`
 - Static and static abstract interface members
-- Casts between classes and `as`
-- `object`
-- Lambdas, `Func` and `Action`
+- Casts between classes, and `as` on a value that is not an `object`
+- Boxing a value into `object`
 - Function pointers: `delegate*`
 - `[Flags]`
 - `[Obsolete]` and other predefined attributes
@@ -1818,13 +1814,11 @@ These constructs are not available in NZ:
 - `#pragma warning`
 - `#nullable`
 - `#error`, `#warning`, `#line`
-- `async`, `await`, `Task` and `Task<T>`
 - `async void`, `ValueTask`, `await using`
 - Iterators: `yield return`
 - Async iterators: `IAsyncEnumerable<T>`, `await foreach`
-- `lock` and `Mutex<T>`
-- Exception types
-- `typeof`, `GetType()` and `Type`
+- The `lock` statement (a `Mutex<T>` owns its value and locks it, [7.3](../07-concurrency-and-parallel-programming.md#mutext))
+- Reflection beyond names: the members of a `Type`
 - Reading attributes
 - `dynamic`
 - `volatile` as a modifier (use `Volatile.Read` and `Volatile.Write`, [16.9](#169-volatile))
@@ -1945,15 +1939,21 @@ void Main(string[] args) { }
 #endif
 ```
 
-**`async`, `await`, `Task` and `Task<T>`**
+**`async void`**
 
-~~~nz error="`async` is reserved for a future feature"
+An `async` function returns a task, so that its caller can await it ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); one that returns `void` is refused:
+
+```nz error="an `async` function cannot return `void`: write `async Task`, so the caller can await it"
 package main;
 
-async Task<int> F() { return 1; }
+import std.async.Task;
+
+async void F() {
+    await Task.Yield();
+}
 
 void Main(string[] args) { }
-~~~
+```
 
 **Reflection beyond names**
 
