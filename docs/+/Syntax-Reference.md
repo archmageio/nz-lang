@@ -1247,7 +1247,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz fragment error="expected an expression, found Semi"
+```nz fragment error="expected an expression, found `;`"
 ;
 ```
 
@@ -1918,7 +1918,7 @@ void Main(string[] args) {
 
 **`with` expressions**
 
-```nz error="expected Semi"
+```nz error="expected `;`"
 package main;
 
 record struct P(int X, int Y);

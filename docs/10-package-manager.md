@@ -47,7 +47,7 @@ import json.lex.Token;
 The usual rules hold across packages: what is not public in `json` stays out of reach (see [20.3](20-module-system-and-visibility.md#203-access-modifiers)), and scripts, files without a `package` line, belong to no package. A package may import only its own packages and those of its **direct** dependencies. When `json` depends on `text` and the project does not, the project's `import text.Utf8;` is an error:
 
 ```text
-Error: `text` is not a dependency of `app`, so `text` cannot be imported here; add `text` to `Dependencies` in the `Package.nz` of `app`
+Error NZ3055: `text` is not a dependency of `app`, so `text` cannot be imported here; add `text` to `Dependencies` in the `Package.nz` of `app`
 ```
 
 An import of a package that is neither a folder of the project nor a dependency says how to add one: ``package `json` not found: no folder `.../src/json`; a package of another project is added to `Dependencies` in `Package.nz` with `nzc add` ``.
