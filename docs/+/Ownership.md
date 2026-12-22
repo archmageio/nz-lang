@@ -1461,7 +1461,7 @@ A later argument may not replace what holds the reserved place (assign the objec
 
 The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
 
-An `out` argument is written by the call while it runs, and the write drops the value the place held. So the place cannot also be lent to the same call: not with `in`, `ref` or a view, not as the receiver, not to a lambda that is an argument, and not as a second `out` argument, also when one place lies inside the other or both are elements of one array. (One exception: a call whose receiver is reached through the object of a `Shared<T>` or `Arc<T>` variable may write that variable through an `out` argument, as in `x!.Parent?.TryGetTarget(out x)` or `c!.Inner.Fill(out c)`: the call keeps one more count of the object until the statement ends, so the receiver stays alive. Another argument that borrows through the same handle, `c!.Inner.Fill(out c, in c!.Name)`, is still refused, and so is the `?.` form, `c?.Inner.Fill(out c)`, which keeps no extra count.) The error says `cannot assign to` the place, or `cannot borrow` it `for writing twice at a time` for two `out` arguments. The same holds for a plain value (a number, a struct of numbers): the write frees nothing, but the `in` borrow would see the value change while it is held, so `Read(out x, in x)` of an `int` is refused too; `Read(out x, x)` passes a copy and is allowed:
+An `out` argument is written by the call while it runs, and the write drops the value the place held. So the place cannot also be lent to the same call: not with `in`, `ref` or a view, not as the receiver, not to a lambda that is an argument, and not as a second `out` argument, also when one place lies inside the other or both are elements of one array. (One exception: a call whose receiver is reached through the object of a `Shared<T>` or `Arc<T>` variable may write that variable through an `out` argument, as in `x!.Parent?.TryGetTarget(out x)` or `c!.Inner.Fill(out c)`: the call keeps one more count of the object until the statement ends, so the receiver stays alive. Another argument that borrows through the same handle, `c!.Inner.Fill(out c, in c!.Name)`, is still refused, and so is the `?.` form, `c?.Inner.Fill(out c)`, which keeps no extra count.) The error says `cannot assign to` the place, or `cannot borrow` it `for writing twice at a time` for two `out` arguments:
 
 ```nz error="cannot assign to `n` while it is borrowed"
 package main;
@@ -1483,6 +1483,8 @@ void Main(string[] args) {
     Renew(out n, in n);
 }
 ```
+
+The same holds for a plain value (a number, a struct of numbers): the write frees nothing, but the `in` borrow would see the value change while it is held, so `Read(out x, in x)` of an `int` is refused too; `Read(out x, x)` passes a copy and is allowed.
 
 ## Get or insert: `GetOrAdd`
 
