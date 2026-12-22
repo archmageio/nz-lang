@@ -62,10 +62,22 @@ The grammar is checked against the parser by the tool `grammar_check` of `nzc` (
 
 From the programs both accept, the tool also counts which rules and which alternatives were used, so a rule with no example in any program is found.
 
-MEASURED
+Measured on 2026-12-22 (Linux x86_64, 6 cores, 5 GB, Zig 0.17.1, a Debug build of `nzc` 0.0.90-dev) over 47 471 programs: the 46 385 files of the contract corpus, `examples/`, `src/testdata` and every `nz` block of this guide (a `fragment` block wrapped in `Main`, as the block checker runs it). 2 063 s.
+
+| Group | Programs |
+|---|---|
+| both accept | 32 362 |
+| both refuse | 13 790 |
+| only the parser accepts | 1 |
+| only the grammar accepts | 232 |
+| not lexed | 1 079 |
+| nested deeper than the recognizer goes (100 000 rule levels) | 7 |
+
+The 7 programs nested too deep are stress files of the corpus; the parser refuses all 7 for its own depth limits. The 232 programs only the grammar accepts are refused by the parser for the rules of section 2 (most often a `?` followed by an expression, 47, and modifiers that do not fit their declaration). Every one of the 117 syntactic rules has an example; 197 of the 206 alternatives of the syntactic rules do. The alternatives with no example are seven operators that can be declared with `operator` (`~`, `/`, `<`, `>`, `<=`, `>=`, `&`), the view name `Span`, and `typeof(T)`.
 
 ## 4. Where the grammar and the parser differ
 
-FINDINGS
+- **Operators after an `is` or `as` test.** The parser goes on after `x is T` or `x as T` with postfix operators and the operators that bind tighter, applied to the whole test: `x is int?[0]` reads as `(x is int)?[0]`, and `x is T + 1` as `(x is T) + 1`. The checker then refuses the result by its type. The grammar does not describe this; it is the one corpus program only the parser accepts (`eb79634d2c95bdc4-51`).
+- The grammar is wider than the parser where section 2 says so; each such program falls in "only the grammar accepts".
 
 [Guides](../README.md#guides)

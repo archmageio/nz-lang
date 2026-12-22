@@ -1937,7 +1937,7 @@ handlers.Add(x => x + step);
 
 **`lock`**
 
-~~~nz fragment error="`lock` is reserved for a future feature"
+~~~nz fragment error="`lock` is reserved and is not a statement"
 lock (args) { }
 ~~~
 
