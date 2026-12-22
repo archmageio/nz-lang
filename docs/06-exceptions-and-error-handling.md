@@ -58,7 +58,7 @@ See [Error Handling: `try` and `finally`](+/Error-Handling.md#try-and-finally) a
 
 ### `Result`
 
-A function that can fail returns `Result<T, E>`: either `Ok<T>` with the value or `Err<E>` with the error. They are declared in NZ code in the built-in package `std.result` and need no `import`:
+Exceptions are the main way to report an error, and `bool TryX(..., out T)` the way for a failure the caller expects (section 6.3 and [Error Handling](+/Error-Handling.md)). `Result<T, E>` is an optional library type for a program's own functions: either `Ok<T>` with the value or `Err<E>` with the error. They are declared in NZ code in the package `std.result`, and a file that uses them imports them:
 
 ```nz-api
 public union Result<T, E>(Ok<T>, Err<E>);
@@ -73,6 +73,7 @@ package main;
 
 import std.io.Console;
 import std.collections.List;
+import std.result.{Result, Ok, Err};
 
 Result<int, string> Parse(string s) {
     if (s == "one") {
@@ -107,6 +108,8 @@ A `switch` that forgets a case gets the warning of section [1.6.1](01-basic-oper
 
 ```nz error="is not a case of"
 package main;
+
+import std.result.{Result, Ok};
 
 class Missing { }
 
@@ -148,6 +151,7 @@ The postfix operator `?` passes an error on. On a `Result<T, E>` it gives the `O
 package main;
 
 import std.io.Console;
+import std.result.{Result, Ok, Err};
 
 Result<int, string> Parse(string s) {
     if (s == "1") {
@@ -185,13 +189,14 @@ void Main(string[] args) {
 }
 ```
 
-The standard library itself reports failures with exceptions, and the members that read have a form `bool TryX(..., out T)` that returns `false` instead (see [22.1](22-file-system-and-os-interaction.md#221-files-and-folders)). A function of your own can turn such a form into a `Result`, so that `?` passes the failure on:
+The standard library itself reports failures with exceptions, and many members have a form `bool TryX(...)` that returns `false` instead (with the value in an `out` parameter when the member reads one) (see [22.1](22-file-system-and-os-interaction.md#221-files-and-folders)). A function of your own can turn such a form into a `Result`, so that `?` passes the failure on:
 
 ```nz output="no such file\n"
 package main;
 
 import std.io.Console;
 import std.io.File;
+import std.result.{Result, Ok, Err};
 
 Result<int, string> Count(string path) {
     if (!File.TryReadAllText(path, out string text)) {
@@ -231,6 +236,8 @@ The rules:
 ```nz error="(f()?)"
 package main;
 
+import std.result.{Result, Ok};
+
 Result<int, string> Get() {
     return new Ok<int>(3);
 }
@@ -248,6 +255,8 @@ The error types must be identical:
 
 ```nz error="must be identical"
 package main;
+
+import std.result.{Result, Ok, Err};
 
 Result<int, int> Code() {
     return new Err<int>(1);

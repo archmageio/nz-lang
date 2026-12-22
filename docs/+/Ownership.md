@@ -313,6 +313,7 @@ A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each e
 package main;
 
 import std.io.Console;
+import std.result.{Result, Err};
 
 [#Clone]
 struct Name { public string Text = ""; }
@@ -2058,6 +2059,7 @@ package main;
 
 import std.io.Console;
 import std.diag.Diag;
+import std.result.{Result, Ok, Err};
 
 class Box {
     int N;
@@ -2100,6 +2102,8 @@ For the move analysis `?` is a `return` on one path: a `defer` that reads a vari
 
 ```nz error="use of moved value"
 package main;
+
+import std.result.{Result, Ok};
 
 class C {
     int N;
@@ -2258,7 +2262,7 @@ void Main(string[] args) { }
 
 ## `IDisposable`: cleanup follows ownership
 
-`Dispose` of a type implementing `IDisposable` runs exactly once, at the drop of the value, wherever ownership puts it: the end of the owner's scope by any exit (`return`, `break`, `continue`, `?`, the end of a `switch` section, a `using` block), a replacement (`x = other;` disposes the old value at once), the drop of an object, list, dictionary or handle that holds it, or the end of the callee that took it by value. Moving a value moves its cleanup; a conditionally moved variable is disposed only on the paths where it still holds the value. `defer`s and drops (with their `Dispose`) run in one reverse registration order. `Abort` stops the program without running `Dispose`. A struct that implements `IDisposable` is an owned type: it moves instead of being copied. `x.Dispose()` written in a program ends `x` early, as a move does: it drops `x` there (so `Dispose` runs, then the fields are dropped), the end of the scope drops nothing more, and a later use of `x` or a second call is a use of a moved value. It is allowed on a variable the code owns, a local or a parameter passed by value (also of a type parameter bound by `IDisposable`), and `x?.Dispose()` ends an optional `x` whether or not it was null. On an `in` or `ref` parameter, a field, an element, `this` (a bare `Dispose()`, `this.Dispose()`, `base.Dispose()`), or through `Shared<T>` and `Arc<T>` it is an error: that value belongs to its owner, which disposes it at its drop. An exception that leaves an explicit `Dispose` stops the program, as for every drop. The `Dispose` that implements `IDisposable` cannot also implement another interface's `Dispose`.
+`Dispose` of a type implementing `IDisposable` runs exactly once, at the drop of the value, wherever ownership puts it: the end of the owner's scope by any exit (`return`, `break`, `continue`, `?`, the end of a `switch` section, a `using` block), a replacement (`x = other;` disposes the old value at once), the drop of an object, list, dictionary or handle that holds it, or the end of the callee that took it by value. Moving a value moves its cleanup; a conditionally moved variable is disposed only on the paths where it still holds the value. `defer`s and drops (with their `Dispose`) run in one reverse registration order. `Abort` stops the program without running `Dispose`. A struct that implements `IDisposable` is an owned type: it moves instead of being copied. `x.Dispose()` written in a program ends `x` early, as a move does: it drops `x` there (so `Dispose` runs, then the fields are dropped), the end of the scope drops nothing more, and a later use of `x` or a second call is a use of a moved value. It is allowed on a variable the code owns, a local or a parameter passed by value (also of a type parameter bound by `IDisposable`), and `x?.Dispose()` ends an optional `x` whether or not it was null. On an `in` or `ref` parameter, a field, an element, `this` (a bare `Dispose()`, `this.Dispose()`, `base.Dispose()`), or through `Shared<T>` and `Arc<T>` it is an error: that value belongs to its owner, which disposes it at its drop. An explicit `x.Dispose()` is an ordinary call for exceptions: an exception that leaves the `Dispose` of `x` (or of a class of its chain) reaches the `catch` around the call, after `x` has been dropped all the same (its fields and its memory), so nothing is dropped twice and nothing leaks. An exception that leaves a `Dispose` run by an implicit drop (the end of a scope, a replacement, the end of a `using` block, or the drop of what `x` owns) stops the program: no `catch` can be around the place where such a drop runs. The `Dispose` that implements `IDisposable` cannot also implement another interface's `Dispose`.
 
 A replaced or removed value is taken out of its place before it is dropped: an assignment saves the old value, stores the new one, then drops the saved one; `Clear`, `RemoveAt` and `Remove` of a list or dictionary take what they remove out first and drop it with the statement's temporaries, after the call's lends end. So a `Dispose` that reaches the same place again (through a `Shared` or weak back edge, a static) sees the new value, and nothing is dropped twice. At normal exit the statics are dropped in rounds until none holds a value, since a `Dispose` may fill one again. What a `Dispose` releases (a field set to `null` or replaced, a local leaving its scope, `Clear`) is never dropped inside it: a value that has a `Dispose` of its own, a class object or a struct, waits until that `Dispose` returns and the object that ran it has been dropped, then the waiting values are dropped in the order they were released, each completely before the next. This also holds for such a value reached inside what was released (a plain object, a struct field, a list, dictionary, array, optional, union or `Shared` payload). It is the same at every depth, so a chain released link by link (`Next = null;` in `Dispose`) needs a bounded stack however long it is and whatever its links go through. Anything else it releases is dropped at once: a `Shared` handle held directly or in a value without a `Dispose` (a list, dictionary, array, plain object, struct) counts down when it is released, so a `WeakReference` sees the object gone in the next statement; a handle inside a value that has a `Dispose` counts down when that value is dropped.
 

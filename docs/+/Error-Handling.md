@@ -13,7 +13,7 @@ Every statement is checked by tests:
 NZ has two kinds of errors.
 
 1. **Program errors** are bugs: an integer that overflows, a division by zero, an index outside an array, a failed `Assert`. Most of them raise an exception, and so does `throw`; a `try` with a `catch` can take it (section 8). One that nothing catches stops the program at once: it writes one line to standard error, `nz: <message>`, and exits with code 1. A few still stop the program even inside a `try`: a failed `Assert` and two run-time checks of `Index` (section 8).
-2. **Expected failures** are values. A function that can fail returns `Result<T, E>`: either `Ok` with the value or `Err` with the error. The caller reads it with `switch`, or passes the error on with the `?` operator. Exceptions with `try`/`catch` are the main way to report an error, and the standard library follows that rule: the members of `File`, `Directory` and `Process` throw an exception a `catch` takes, and a member that reads has a form `bool TryReadAllText(path, out string text)` that returns `false` instead. No member of the standard library returns a `Result`; `Result` stays as an optional library type for a program's own functions.
+2. **Failures the program can meet while it runs** (a missing file, text that is not a number) have one main channel: exceptions. A member that fails throws, and a `try` with a `catch` takes it (section 8). When the caller expects the failure and wants no exception, the member has a second form, `bool TryX(...)`: it does the same work and returns `false` instead of throwing, with its value, if it has one, in an `out` parameter (`bool File.TryReadAllText(path, out string text)`, section 5). The standard library offers these two forms only. `Result<T, E>` is an optional library type for a program's own functions: a value that holds either `Ok` with the value or `Err` with the error, read with `switch` or passed on with the `?` operator (section 4). It lives in the package `std.result`, and a file that uses it imports it.
 
 A third thing looks like an error but is not one: a mistake the compiler can see. Using a `T?` without a check, assigning `null` to a `string`, or a constant that overflows is refused before the program runs:
 
@@ -361,6 +361,8 @@ void Main(string[] args) {
 ~~~nz error="entry point `Main` must be"
 package main;
 
+import std.result.{Result, Ok};
+
 Result<int, string> Main(string[] args) {
     return new Ok<int>(1);
 }
@@ -400,7 +402,7 @@ void Main(string[] args) {
 
 ## 4. Result, Ok, Err and the `?` operator
 
-A function that can fail in an expected way returns `Result<T, E>`. It holds either `Ok<T>` with the value or `Err<E>` with the error. `Result`, `Ok` and `Err` need no `import`. They are declared in NZ code:
+`Result<T, E>` is a library type a program may use for its own functions: it holds either `Ok<T>` with the value or `Err<E>` with the error. The standard library does not use it (it throws, or offers a `Try` form, sections 5 and 8). `Result`, `Ok` and `Err` are declared in NZ code in the package `std.result`, so a file imports them, by name (`import std.result.{Result, Ok, Err};`) or with `import std.result.*;`:
 
 ```nz-api
 public union Result<T, E>(Ok<T>, Err<E>);
@@ -415,6 +417,7 @@ package main;
 
 import std.io.Console;
 import std.collections.List;
+import std.result.{Result, Ok, Err};
 
 Result<int, string> Parse(string s) {
     if (s == "one") {
@@ -445,16 +448,30 @@ void Main(string[] args) {
 }
 ~~~
 
+A file that names `Result`, `Ok` or `Err` without importing them is refused, and the message names the import:
+
+~~~nz error="unknown type `Result`; import it with `import std.result.Result;`"
+package main;
+
+Result<int, string> Half(int n) {
+    return n % 2 == 0 ? n / 2 : -1;
+}
+
+void Main() {
+}
+~~~
+
 A `switch` that forgets a case gets a warning. A `Result` is an ordinary value: it is not a stop and nothing forces you to look at it. A discarded `Result` is dropped at the end of its statement (section 6).
 
 ### Passing an error on with `?`
 
-Writing `?` after an expression means: if this is an error, leave the function with that error now. On a `Result<T, E>`, `?` gives the `Ok` value, or makes the enclosing function return the `Err`. On a `T?`, `?` gives the value, or makes the function return `null`.
+Writing `?` after an expression means: if this is an error, leave the function with that error now. On a `Result<T, E>`, `?` gives the `Ok` value, or makes the enclosing function return the `Err`. On a `T?`, `?` gives the value, or makes the function return `null`. On a `T?` it is not an error channel: `null` means "no value", and `?` passes the absence on, so it needs no import.
 
 ```nz output="digits 1234\nbad character at 2 in 12x4\n"
 package main;
 
 import std.io.Console;
+import std.result.{Result, Ok, Err};
 
 class ParseError {
     string Text = "";
@@ -538,6 +555,7 @@ void Main(string[] args) {
 package main;
 
 import std.io.Console;
+import std.result.{Result, Ok, Err};
 
 Result<bool, string> Check(int n) {
     if (n < 0) {
@@ -581,6 +599,8 @@ Each limit is checked:
 ~~~nz error="needs the function to return a `Result`; `Main` returns `void`"
 package main;
 
+import std.result.{Result, Ok};
+
 Result<int, string> F() {
     return new Ok<int>(1);
 }
@@ -592,6 +612,8 @@ void Main(string[] args) {
 
 ~~~nz error="`?` cannot be used inside `defer`"
 package main;
+
+import std.result.{Result, Ok};
 
 Result<int, string> F() {
     return new Ok<int>(1);
@@ -608,6 +630,8 @@ void Main(string[] args) {
 
 ~~~nz error="needs the function to return a `Result`; `G` returns `int?`"
 package main;
+
+import std.result.{Result, Ok};
 
 Result<int, string> F() {
     return new Ok<int>(1);
@@ -637,6 +661,8 @@ void Main(string[] args) {
 ```nz error="must be identical"
 package main;
 
+import std.result.{Result, Ok, Err};
+
 Result<int, int> Code() {
     return new Err<int>(1);
 }
@@ -653,6 +679,8 @@ void Main(string[] args) {
 ```nz error="(f()?)"
 package main;
 
+import std.result.{Result, Ok};
+
 Result<int, string> Get() {
     return new Ok<int>(3);
 }
@@ -668,7 +696,7 @@ void Main(string[] args) {
 
 ## 5. The `Try` forms with `out`
 
-The members of the standard library throw an exception when they fail (section 8). The members that read a value also have a `Try` form that takes the same arguments, does the same work, and returns `false` instead of throwing, with the value in an `out` parameter:
+The members of the standard library throw an exception when they fail (section 8). Many also have a `Try` form that does the same work and returns `false` instead of throwing. A member that reads a value takes the same arguments and gives the value in an `out` parameter; a member that writes or deletes takes the same arguments and gives nothing else:
 
 | Member | Same work as |
 |---|---|
@@ -676,6 +704,11 @@ The members of the standard library throw an exception when they fail (section 8
 | `bool File.TryReadAllLines(path, out string[] lines)` | `File.ReadAllLines` |
 | `bool File.TryReadAllBytes(path, out byte[] bytes)` | `File.ReadAllBytes` |
 | `bool Directory.TryGetFiles(path, out string[] files)`, `(path, searchPattern, out files)` | `Directory.GetFiles` |
+| `bool File.TryWriteAllText(path, contents)`, `File.TryAppendAllText(path, contents)` | `File.WriteAllText`, `File.AppendAllText` |
+| `bool File.TryWriteAllBytes(path, bytes)` | `File.WriteAllBytes` |
+| `bool File.TryDelete(path)` | `File.Delete` |
+| `bool Directory.TryCreateDirectory(path)` | `Directory.CreateDirectory` |
+| `bool Directory.TryDelete(path)`, `(path, recursive)` | `Directory.Delete` |
 | `bool Process.TryStart()` | `Process.Start` |
 | `bool DateTime.TryParse(text, out DateTime value)` | `DateTime.Parse` |
 | `bool int.TryParse(text, out int value)`, and the same for every number type | `int.Parse` |
@@ -688,13 +721,26 @@ The members of the standard library throw an exception when they fail (section 8
 
 When a `Try` form returns `false`, its `out` value is empty (zero, an empty string or array, or `null`), never undefined, so it is safe to drop. A collection's `Try` members therefore need an element or value type that has such a value: for a class, use an optional type (`Queue<Job?>`). The failure itself is not kept: a program that needs to know why catches the exception of the throwing member instead.
 
-The `Try` members that returned `Result<T, IOError>` (`File.TryReadAllText(path)`, `File.TryDelete(path)` and others) were removed, and with them `IOError` and `IOErrorKind`: the library reports failures by exceptions and the `out` forms only. A function of your own can still return a `Result` and pass it on with `?`:
+The `Try` members that returned `Result<T, IOError>` were removed, and with them `IOError` and `IOErrorKind`: the library reports failures by exceptions and the `Try` forms only. A call written in the old form is refused with a message that names the form to write:
+
+~~~nz error="`File.TryReadAllText(path)` returned a `Result` and was removed; write `File.TryReadAllText(path, out string contents)`, which returns `bool`"
+package main;
+
+import std.io.File;
+
+void Main() {
+    var r = File.TryReadAllText("notes.txt");
+}
+~~~
+
+A function of your own can still return a `Result` and pass it on with `?`:
 
 ```nz output="no such file\nok 5\n"
 package main;
 
 import std.io.Console;
 import std.io.File;
+import std.result.{Result, Ok, Err};
 
 Result<int, string> Count(string path) {
     if (!File.TryReadAllText(path, out string text)) {
@@ -737,6 +783,7 @@ package main;
 import std.io.Console;
 import std.collections.List;
 import std.diag.Diag;
+import std.result.{Result, Ok, Err};
 
 class Reading {
     int Value;
@@ -794,6 +841,7 @@ package main;
 
 import std.io.Console;
 import std.diag.Diag;
+import std.result.{Result, Ok, Err};
 
 class Box {
     int N = 1;
