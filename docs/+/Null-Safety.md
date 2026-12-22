@@ -259,7 +259,7 @@ void Main(string[] args) {
 
 ```nz fragment output="True 0\n"
 string? s = null;
-char? c = s?[0];
+byte? c = s?[0];
 List<string>? names = null;
 string shown = names?[0] ?? "none";
 Console.WriteLine($"{c == null} {shown.Length - 4}");

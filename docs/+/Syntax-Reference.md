@@ -395,12 +395,12 @@ ushort u = c;
 
 ## 2.6 `string`
 
-A `string` is an immutable sequence of UTF-8 bytes. `Length` counts bytes, and `s[i]` is the `char` that starts at byte `i`. `foreach (char c in s)` gives the characters. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
+A `string` is an immutable sequence of UTF-8 bytes. A character (`char`) takes one to four of them, so a text has two units, and the byte is the one a string counts in: `Length` counts bytes, and `s[i]` is the `byte` at offset `i`. Characters are read where the code names them: `foreach (char c in s.Chars())` gives the characters, and `s.CharAt(i)` the one that starts at byte `i`. `==` compares bytes, and comparisons and case changes are ordinal (they never depend on a culture). A string is copied freely, never moved.
 
-```nz fragment output="6 é True -31\n97\n233\n"
+```nz fragment output="6 195 é True -31\n97\n233\n"
 string s = "héllo";
-Console.WriteLine($"{s.Length} {s[1]} {s == "héllo"} {"B".CompareTo("a")}");
-foreach (char c in "aé") {
+Console.WriteLine($"{s.Length} {s[1]} {s.CharAt(1)} {s == "héllo"} {"B".CompareTo("a")}");
+foreach (char c in "aé".Chars()) {
     Console.WriteLine($"{(int)c}");
 }
 ```
@@ -888,14 +888,14 @@ void Main(string[] args) {
 
 `a[i]` reads or writes an element of an array, a list, a string or a span. `a[^1]` is the last element.
 
-```nz fragment output="3 10 1 l\n"
+```nz fragment output="3 10 1 108\n"
 int[] a = [3, 1];
 List<int> l = [1, 2, 10];
 int i = 0;
 Console.WriteLine($"{a[0]} {l[^1]} {a[^1]} {"hello"[2]}");
 ```
 
-- A string index is a byte position (2.6); `a[i]` of a class element is a borrowed alias, not a copy of a reference.
+- A string's index is a byte position and its element is that `byte` (2.6): `"hello"[2]` is `108`, the byte of `l`; `a[i]` of a class element is a borrowed alias, not a copy of a reference.
 
 ## 4.8 Ranges
 
