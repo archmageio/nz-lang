@@ -826,7 +826,7 @@ void Main(string[] args) {
 
 A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) is `Copy` when every case is `Copy`, counted when a case holds a string and none is owned (copied freely, the copy holding its own count on the active case's strings, as a struct of strings is), and owned otherwise. An owned union is moved as a whole, like a struct that owns something: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
 
-A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read and changed, and the change is seen through the union, but it cannot be moved out:
+A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, and changed when the union is in a `mut` place, and the change is seen through the union, but it cannot be moved out:
 
 ```nz output="1 3\n"
 package main;
@@ -841,7 +841,7 @@ class Dog { }
 union Pet(Cat, Dog);
 
 void Main(string[] args) {
-    Pet p = new Cat();
+    mut Pet p = new Cat();
     if (p is Cat c) {
         c.Toys.Add(1);
     }
