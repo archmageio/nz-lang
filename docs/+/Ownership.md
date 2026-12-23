@@ -2860,7 +2860,7 @@ void Main(string[] args) {
 }
 ```
 
-Reading a part that owns nothing, such as an `int` field, takes no lend. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
+Reading a part that owns nothing, such as an `int` field, takes no lend, but a read through `Borrow()` while a `ref` or `out` argument of the cell is lent stops with `nz: RefCell borrowed for reading while it is borrowed for writing`. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
 
 Shared objects that change hold a cell. A `Shared<RefCell<T>>` is an object that every handle may change through `BorrowMut()` under these checks, and a `Shared<Cell<int>>` a counter. A `mut` call through `BorrowMut()` needs no `mut` on the variable that holds the handle. On an optional handle, `h?.Borrow()` is not supported yet: test the handle for null first.
 
