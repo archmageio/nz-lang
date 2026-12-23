@@ -159,10 +159,10 @@ package main;
 import std.io.Console;
 
 const int Max = 10;
-static readonly int Base = 3;
+static readonly int start = 3;
 
 void Main(string[] args) {
-    Console.WriteLine($"{Max * 2 + Base}");
+    Console.WriteLine($"{Max * 2 + start}");
 }
 ```
 
@@ -170,11 +170,16 @@ Top-level fields and constants are allowed.
 
 ---
 
-## 2. Visibility
+## 2. Visibility and naming
 
-### 2.1 The first-letter rule for members
+Access and casing are two separate rules. Access says which code may use a declaration, and it is written with a keyword. Casing is how a name is spelled, and it follows from the kind of declaration. The first letter of a name never changes who may use it.
 
-For functions, methods, fields, properties, constants and type aliases, the **first letter of the name** decides the visibility when no keyword is written: `Add` is public, `add` and `_add` are private. Private means: inside the declaring type for a member, inside the declaring package for a top-level declaration.
+### 2.1 `public`, `private` and no keyword
+
+- `public`: any code may name it.
+- `private`: only code inside the type it is declared in.
+- No keyword: private for a member of a type (fields, methods, properties, constructors and indexers alike), and visible in its own package for a top-level declaration.
+- Interface members are public.
 
 ```nz error="is local"
 package main;
@@ -189,40 +194,76 @@ void Main(string[] args) {
 }
 ```
 
-A member without a keyword is private; the letter of its name decides nothing.
+A top-level type needs `public` to be used from another package. A declaration that another package can use must not show, in its signature, a type that package cannot name (NZ4950). This check holds in every package, `main` included.
 
-### 2.2 `public` and `private`
-
-The keywords may be written. An explicit keyword wins over the letter, but `public` on a name that starts with a lowercase letter is an error, and `private` on an uppercase name gives a warning.
-
-~~~nz error="a `public` name must start with an uppercase letter"
+```nz error="NZ4950"
 package main;
 
-public class C {
-    public int x;
-}
+class Secret { }
 
-void Main(string[] args) { }
-~~~
-
-The naming checks are part of NZ.
-
-### 2.3 Visibility of types
-
-A `class`, `struct`, `record`, `interface`, `enum` or `union` without a keyword is visible inside its package; `public` makes it visible to other packages. A constructor is as visible as its type, and cannot be more visible than its type.
-
-```nz error="a constructor cannot be more visible than its type"
-package main;
-
-class Point {
-    int x;
-    public Point(int x) { this.x = x; }
+public class Shop {
+    public Secret Get() => new Secret();
 }
 
 void Main(string[] args) { }
 ```
 
-A constructor cannot be more visible than its type, so the example above is refused.
+### 2.2 Casing by kind
+
+| Starts with an uppercase letter (NZ0563) | Starts with a lowercase letter or `_` (NZ0564) |
+|---|---|
+| types, methods, functions, local functions, properties, events, constants, delegates, type aliases | fields, statics, parameters, locals |
+
+Names are ASCII. Each refusal names the spelling to write. The positional parameters of a record are PascalCase, as they are its properties.
+
+~~~nz error="must start with an uppercase letter"
+package main;
+
+class Counter {
+    public int next() => 1;
+}
+
+void Main(string[] args) { }
+~~~
+
+Names that `import c` brings in, and `extern` functions and their parameters, keep their C spelling and are not checked. Every declaration that `import c` brings in is public.
+
+### 2.3 Fields of classes
+
+A class keeps its fields to itself: a public instance field of a class is refused (NZ0565), and a public property shows the value instead. Fields of structs and records may be public. Two fields of the standard library are the exceptions: `Box<T>.value` and the `value` of the lock guards, which are read, written and lent with `in` and `ref`.
+
+~~~nz error="NZ0565"
+package main;
+
+class Counter {
+    public int count;
+}
+
+void Main(string[] args) { }
+~~~
+
+```nz output="2\n"
+package main;
+
+import std.io.Console;
+
+class Counter {
+    int count;
+
+    public int Count => count;
+
+    public mut void Add() {
+        count++;
+    }
+}
+
+void Main(string[] args) {
+    mut var c = new Counter();
+    c.Add();
+    c.Add();
+    Console.WriteLine(c.Count);
+}
+```
 
 ---
 
@@ -264,22 +305,22 @@ package main;
 import std.io.Console;
 
 public struct V {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 
     public V(int x, int y) {
-        X = x;
-        Y = y;
+        this.x = x;
+        this.y = y;
     }
 
-    public int Sum() => X + Y;
+    public int Sum() => x + y;
 }
 
 void Main(string[] args) {
     var a = new V(2, 3);
     mut var b = a;
-    b.X = 0;
-    Console.WriteLine($"{a.Sum()} {a.X}");
+    b.x = 0;
+    Console.WriteLine($"{a.Sum()} {a.x}");
 }
 ```
 
@@ -337,8 +378,8 @@ package main;
 
 import std.io.Console;
 
-class Cat { public string Name = "Tom"; }
-class Dog { public int Age = 3; }
+class Cat { public string Name { get; set; } = "Tom"; }
+class Dog { public int Age { get; set; } = 3; }
 
 union Pet(Cat, Dog);
 
@@ -436,8 +477,8 @@ import std.io.Console;
 
 public class Shape {
     public class Point {
-        public int X = 1;
-        public int Y = 2;
+        public int X { get; set; } = 1;
+        public int Y { get; set; } = 2;
     }
 
     public enum Kind { Low, High }
@@ -471,9 +512,9 @@ package main;
 import std.io.Console;
 
 class User {
-    public string Name = "no name";
-    public int Age;
-    public string? Note;
+    public string Name { get; set; } = "no name";
+    public int Age { get; set; }
+    public string? Note { get; set; }
 }
 
 void Main(string[] args) {
@@ -488,7 +529,7 @@ package main;
 class Label { }
 
 class User {
-    Label Name;
+    Label name;
 }
 
 void Main(string[] args) { }
@@ -535,10 +576,10 @@ package main;
 import std.io.Console;
 
 class Order {
-    public readonly int Id;
+    public int Id { get; }
 
-    Order(int id) {
-        Id = id;
+    public Order(int id) {
+        this.Id = id;
     }
 }
 
@@ -596,7 +637,7 @@ import std.io.Console;
 class Cell {
     int n;
 
-    Cell(int n) {
+    public Cell(int n) {
         this.n = n;
     }
 
@@ -622,8 +663,8 @@ package main;
 import std.io.Console;
 
 class Rect {
-    public int W = 3;
-    public int H = 4;
+    public int W { get; set; } = 3;
+    public int H { get; set; } = 4;
     public int Area => W * H;
     public int Half() => Area / 2;
 }
@@ -705,7 +746,7 @@ package main;
 import std.io.Console;
 
 class User {
-    public required string Name;
+    public required string Name { get; set; }
     public int Age { get; init; }
 }
 
@@ -719,7 +760,7 @@ void Main(string[] args) {
 package main;
 
 class User {
-    public required string Name;
+    public required string Name { get; set; }
 }
 
 void Main(string[] args) {
@@ -766,16 +807,16 @@ package main;
 import std.io.Console;
 
 struct Vec {
-    public int X;
+    public int x;
 
-    public static Vec operator +(Vec a, Vec b) => Make(a.X + b.X);
-    public static Vec operator *(Vec a, int k) => Make(a.X * k);
-    public static bool operator ==(Vec a, Vec b) => a.X == b.X;
-    public static bool operator !=(Vec a, Vec b) => a.X != b.X;
+    public static Vec operator +(Vec a, Vec b) => Make(a.x + b.x);
+    public static Vec operator *(Vec a, int k) => Make(a.x * k);
+    public static bool operator ==(Vec a, Vec b) => a.x == b.x;
+    public static bool operator !=(Vec a, Vec b) => a.x != b.x;
 
     public static Vec Make(int x) {
         mut var v = new Vec();
-        v.X = x;
+        v.x = x;
         return v;
     }
 }
@@ -784,7 +825,7 @@ void Main(string[] args) {
     var a = Vec.Make(2);
     var b = Vec.Make(3);
     var c = a + b * 2;
-    Console.WriteLine($"{c.X} {a == b}");
+    Console.WriteLine($"{c.x} {a == b}");
 }
 ```
 
@@ -804,15 +845,15 @@ package main;
 import std.io.Console;
 
 class Person {
-    public string Name;
-    public int Age;
+    public string Name { get; set; }
+    public int Age { get; set; }
 
-    Person(string name, int age) {
-        Name = name;
-        Age = age;
+    public Person(string name, int age) {
+        this.Name = name;
+        this.Age = age;
     }
 
-    Person() : this("nobody", 0) { }
+    public Person() : this("nobody", 0) { }
 }
 
 void Main(string[] args) {
@@ -840,8 +881,8 @@ package main;
 import std.io.Console;
 
 class Labelled(string label, int a, int b) {
-    public string Label = label;
-    public int Total = a + b;
+    public string Label { get; set; } = label;
+    public int Total { get; set; } = a + b;
 }
 
 void Main(string[] args) {
@@ -860,8 +901,8 @@ package main;
 import std.io.Console;
 
 class Point {
-    public int X;
-    public int Y;
+    public int X { get; set; }
+    public int Y { get; set; }
 }
 
 void Main(string[] args) {
@@ -884,7 +925,7 @@ A parameter without a modifier receives a copy of a value type, and **takes owne
 package main;
 
 class Box {
-    public int V;
+    public int V { get; set; }
 }
 
 void Take(Box b) { }
@@ -908,7 +949,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    public int Count;
+    public int Count { get; set; }
 }
 
 void Show(in Counter c) {
@@ -985,7 +1026,7 @@ import std.io.Console;
 import std.collections.List;
 
 class Counter {
-    public int N;
+    public int N { get; set; }
 }
 
 int Double(this int x) => x * 2;
@@ -1027,10 +1068,10 @@ package main;
 import std.io.Console;
 
 struct Box<T> {
-    public T V;
+    public T v;
 
-    Box(T v) {
-        V = v;
+    public Box(T v) {
+        this.v = v;
     }
 }
 
@@ -1041,7 +1082,7 @@ T Id<T>(T x) => x;
 void Main(string[] args) {
     var b = new Box<double>(1.5);
     var s = Swap(1, "y");
-    Console.WriteLine($"{b.V} {Id(5)} {Id<string>("z")} {s.Item1}");
+    Console.WriteLine($"{b.v} {Id(5)} {Id<string>("z")} {s.Item1}");
 }
 ```
 
@@ -1089,7 +1130,7 @@ interface IShape {
 }
 
 class Square : IShape {
-    public int Side = 3;
+    public int Side { get; set; } = 3;
     public int Area() => Side * Side;
 }
 
@@ -1144,19 +1185,19 @@ package main;
 import std.io.Console;
 
 abstract class Animal {
-    protected string Name;
-    Animal(string name) { Name = name; }
-    abstract string Speak();
-    virtual string Describe() => Speak();
+    protected string name;
+    public Animal(string name) { this.name = name; }
+    public abstract string Speak();
+    public virtual string Describe() => Speak();
 }
 
 class Dog(string name) : Animal(name) {
-    override string Speak() => "woof";
+    public override string Speak() => "woof";
 }
 
 class Puppy : Dog {
-    Puppy() : base("pup") { }
-    override string Describe() => "small " + base.Describe();
+    public Puppy() : base("pup") { }
+    public override string Describe() => "small " + base.Describe();
 }
 
 void Main(string[] args) {
@@ -1184,14 +1225,14 @@ import std.io.Console;
 
 void Main(string[] args) {
     int k = 3;
-    int times(int x) {
+    int Times(int x) {
         return x * k;
     }
-    Console.WriteLine($"{times(5)}");
+    Console.WriteLine($"{Times(5)}");
 }
 ```
 
-An uppercase name gives a warning (a local function is never visible outside its block).
+A local function is named in PascalCase, as every function is.
 
 ### 10.2 `delegate`
 
@@ -1238,7 +1279,7 @@ package main;
 [Cache(60 * 60)]
 class UsersController {
     [Column("id")]
-    int Id;
+    int id;
 }
 
 void Main(string[] args) { }
@@ -1277,7 +1318,7 @@ See section 16.
 
 A macro writes code at compile time. It is written `[#Name]` on a line of its own before a class, struct, union or record, one macro per line; `[#...]` is only for macros. The macros are `[#Clone]` ([Copies and `Clone()`](Ownership.md#copies-and-clone)), `[#Equals]`, `[#Hash]`, `[#Format]` ([Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format)) and `[#Json]` ([JSON](Ownership.md#json-json)).
 
-```nz output="Point { X = 1, Y = 2 } True\n"
+```nz output="Point { x = 1, y = 2 } True\n"
 package main;
 
 import std.io.Console;
@@ -1285,13 +1326,13 @@ import std.io.Console;
 [#Equals]
 [#Format]
 struct Point {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 }
 
 void Main(string[] args) {
-    Point p = new Point { X = 1, Y = 2 };
-    Console.WriteLine($"{p} {p == new Point { X = 1, Y = 2 }}");
+    Point p = new Point { x = 1, y = 2 };
+    Console.WriteLine($"{p} {p == new Point { x = 1, y = 2 }}");
 }
 ```
 
@@ -1470,8 +1511,8 @@ import std.interop.*;
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 struct Header {
-    public byte Tag;
-    public int Size;
+    public byte tag;
+    public int size;
 }
 
 void Main(string[] args) {
@@ -1539,19 +1580,19 @@ import std.io.Console;
 import std.interop.Volatile;
 
 struct Device {
-    public int Status;
-    public int Count;
+    public int status;
+    public int count;
 }
 
 void Main(string[] args) {
     unsafe {
         Device d = new Device();
         Device* p = &d;
-        Volatile.Write(&p->Status, 3);
+        Volatile.Write(&p->status, 3);
         for (int i = 0; i < 7; i++) {
-            Volatile.Write(&p->Count, Volatile.Read(&p->Count) + 1);
+            Volatile.Write(&p->count, Volatile.Read(&p->count) + 1);
         }
-        Console.WriteLine($"{Volatile.Read(&p->Status)} {Volatile.Read(&p->Count)}");
+        Console.WriteLine($"{Volatile.Read(&p->status)} {Volatile.Read(&p->count)}");
     }
 }
 ```
@@ -1587,7 +1628,7 @@ import std.memory.Shared;
 import std.memory.WeakReference;
 
 class Node {
-    public Cell<int> V = new Cell<int>(1);
+    public Cell<int> V { get; set; } = new Cell<int>(1);
 }
 
 void Main(string[] args) {
@@ -1615,7 +1656,7 @@ import std.io.Console;
 import std.memory.Arc;
 
 class Config {
-    public int Port = 80;
+    public int Port { get; set; } = 80;
 }
 
 void Main(string[] args) {
@@ -1641,7 +1682,7 @@ package main;
 import std.io.Console;
 
 class Res {
-    public int V = 1;
+    public int V { get; set; } = 1;
 }
 
 void Main(string[] args) {
@@ -1859,8 +1900,8 @@ void Main(string[] args) { }
 package main;
 
 struct Meters {
-    public double V;
-    public static implicit operator double(Meters m) => m.V;
+    public double v;
+    public static implicit operator double(Meters m) => m.v;
 }
 
 void Main(string[] args) { }

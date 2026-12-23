@@ -272,8 +272,8 @@ import std.io.Console;
 import std.result.{Result, Ok, Err};
 
 class Point {
-    public int X = 0;
-    public int Y = 0;
+    public int X { get; set; } = 0;
+    public int Y { get; set; } = 0;
 }
 
 record struct Pair(int A, int B);
@@ -324,7 +324,7 @@ package main;
 
 import std.io.Console;
 
-class Dog { public int Age = 0; }
+class Dog { public int Age { get; set; } = 0; }
 class Cat { }
 
 union Pet(Dog, Cat);
@@ -512,7 +512,7 @@ import std.io.Console;
 
 class Res : IDisposable {
     string name;
-    Res(string n) { name = n; }
+    public Res(string n) { name = n; }
     public void Dispose() { Console.WriteLine("drop " + name); }
 }
 

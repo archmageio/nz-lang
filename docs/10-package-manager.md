@@ -11,7 +11,7 @@ A project (a folder with a `Package.nz`, see [20.1](20-module-system-and-visibil
 A dependency is an object initializer of the library type `PackageDependency`, as the manifest is one of `PackageManifest`. It has a `Name` and exactly one source:
 
 ```nz output=""
-PackageManifest Package = new PackageManifest {
+PackageManifest manifest = new PackageManifest {
     Name = "app",
     Source = "src",
     Dependencies = [
