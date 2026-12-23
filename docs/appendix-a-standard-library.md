@@ -113,7 +113,7 @@ import std.collections.List;
 
 | Member | Signature | Description |
 |---|---|---|
-| constructor | `new List<T>()`<br>`new List<T>(int capacity)` | An empty list, or an empty one with room for `capacity` elements (a negative capacity stops). |
+| constructor | `new List<T>()`<br>`new List<T>(int capacity)` | An empty list, or an empty one with room for `capacity` elements (a negative capacity throws `ArgumentOutOfRangeException`). |
 | `Add` | `void Add(T)` | Adds the element at the end; the list owns it from then on. |
 | `Count` | `int Count { get; }` | The number of elements. |
 | `Clear` | `void Clear()` | Removes and drops every element. |
@@ -147,7 +147,7 @@ import std.collections.Dictionary;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Add` | `void Add(TKey, TValue)` | Adds the pair; a present key stops (`ArgumentException`). The dictionary owns both from then on. |
+| `Add` | `void Add(TKey, TValue)` | Adds the pair; a present key throws `ArgumentException`. The dictionary owns both from then on. |
 | `Remove` | `bool Remove(TKey)` | Removes the key and drops its value; `false` when the key is not present. |
 | `Clear` | `void Clear()` | Removes and drops every pair. |
 | `ContainsKey` | `bool ContainsKey(TKey)` | Whether the key is present. |
@@ -199,10 +199,10 @@ import std.collections.Stack;
 
 | Member | Signature | Description |
 |---|---|---|
-| constructor | `new Stack<T>()`<br>`new Stack<T>(int capacity)` | An empty stack, or an empty one with room for `capacity` elements (a negative capacity stops). |
+| constructor | `new Stack<T>()`<br>`new Stack<T>(int capacity)` | An empty stack, or an empty one with room for `capacity` elements (a negative capacity throws `ArgumentOutOfRangeException`). |
 | `Push` | `void Push(T)` | Puts the element on top; the stack owns it from then on. |
-| `Pop` | `T Pop()` | Removes the top element and gives it to the caller; an empty stack stops (`InvalidOperationException`: Stack empty.). |
-| `Peek` | `T Peek()` | A copy of the top element (elements that are copied only); an empty stack stops. |
+| `Pop` | `T Pop()` | Removes the top element and gives it to the caller; an empty stack throws `InvalidOperationException` (Stack empty.). |
+| `Peek` | `T Peek()` | A copy of the top element (elements that are copied only); an empty stack throws `InvalidOperationException`. |
 | `TryPop` | `bool TryPop(out T)` | Whether the stack had an element: removes the top element and gives it to the caller in `result` (the zero value when the stack is empty; only for elements that have one). |
 | `TryPeek` | `bool TryPeek(out T)` | Whether the stack has an element, and a copy of the top one in `result` (the zero value when the stack is empty; elements that are copied and have a zero value only). |
 | `Clear` | `void Clear()` | Removes and drops every element. |
@@ -218,10 +218,10 @@ import std.collections.Queue;
 
 | Member | Signature | Description |
 |---|---|---|
-| constructor | `new Queue<T>()`<br>`new Queue<T>(int capacity)` | An empty queue, or an empty one with room for `capacity` elements (a negative capacity stops). |
+| constructor | `new Queue<T>()`<br>`new Queue<T>(int capacity)` | An empty queue, or an empty one with room for `capacity` elements (a negative capacity throws `ArgumentOutOfRangeException`). |
 | `Enqueue` | `void Enqueue(T)` | Adds the element at the end; the queue owns it from then on. |
-| `Dequeue` | `T Dequeue()` | Removes the first element and gives it to the caller; an empty queue stops (`InvalidOperationException`: Queue empty.). |
-| `Peek` | `T Peek()` | A copy of the first element (elements that are copied only); an empty queue stops. |
+| `Dequeue` | `T Dequeue()` | Removes the first element and gives it to the caller; an empty queue throws `InvalidOperationException` (Queue empty.). |
+| `Peek` | `T Peek()` | A copy of the first element (elements that are copied only); an empty queue throws `InvalidOperationException`. |
 | `TryDequeue` | `bool TryDequeue(out T)` | Whether the queue had an element: removes the first element and gives it to the caller in `result` (the zero value when the queue is empty; only for elements that have one). |
 | `TryPeek` | `bool TryPeek(out T)` | Whether the queue has an element, and a copy of the first one in `result` (the zero value when the queue is empty; elements that are copied and have a zero value only). |
 | `Clear` | `void Clear()` | Removes and drops every element. |
@@ -696,11 +696,11 @@ import std.Math;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Abs` (static) | `int Abs(int)`<br>`sbyte Abs(sbyte)`<br>`short Abs(short)`<br>`long Abs(long)`<br>`nint Abs(nint)`<br>`float Abs(float)`<br>`double Abs(double)`<br>`decimal Abs(decimal)` | The absolute value; the minimum value of a signed integer type stops (OverflowException). |
+| `Abs` (static) | `int Abs(int)`<br>`sbyte Abs(sbyte)`<br>`short Abs(short)`<br>`long Abs(long)`<br>`nint Abs(nint)`<br>`float Abs(float)`<br>`double Abs(double)`<br>`decimal Abs(decimal)` | The absolute value; the minimum value of a signed integer type throws `OverflowException`. |
 | `Max` (static) | `int Max(int, int)`<br>`sbyte Max(sbyte, sbyte)`<br>`byte Max(byte, byte)`<br>`short Max(short, short)`<br>`ushort Max(ushort, ushort)`<br>`uint Max(uint, uint)`<br>`long Max(long, long)`<br>`ulong Max(ulong, ulong)`<br>`nint Max(nint, nint)`<br>`nuint Max(nuint, nuint)`<br>`float Max(float, float)`<br>`double Max(double, double)`<br>`decimal Max(decimal, decimal)` | The larger of two numbers; NaN if either is NaN. |
 | `Min` (static) | `int Min(int, int)`<br>`sbyte Min(sbyte, sbyte)`<br>`byte Min(byte, byte)`<br>`short Min(short, short)`<br>`ushort Min(ushort, ushort)`<br>`uint Min(uint, uint)`<br>`long Min(long, long)`<br>`ulong Min(ulong, ulong)`<br>`nint Min(nint, nint)`<br>`nuint Min(nuint, nuint)`<br>`float Min(float, float)`<br>`double Min(double, double)`<br>`decimal Min(decimal, decimal)` | The smaller of two numbers; NaN if either is NaN. |
-| `Clamp` (static) | `int Clamp(int, int, int)`<br>`sbyte Clamp(sbyte, sbyte, sbyte)`<br>`byte Clamp(byte, byte, byte)`<br>`short Clamp(short, short, short)`<br>`ushort Clamp(ushort, ushort, ushort)`<br>`uint Clamp(uint, uint, uint)`<br>`long Clamp(long, long, long)`<br>`ulong Clamp(ulong, ulong, ulong)`<br>`nint Clamp(nint, nint, nint)`<br>`nuint Clamp(nuint, nuint, nuint)`<br>`float Clamp(float, float, float)`<br>`double Clamp(double, double, double)` | The value limited to `min`..`max`; `min > max` stops (ArgumentException). |
-| `Sign` (static) | `int Sign(int)`<br>`int Sign(sbyte)`<br>`int Sign(short)`<br>`int Sign(long)`<br>`int Sign(nint)`<br>`int Sign(float)`<br>`int Sign(double)` | -1, 0 or 1; NaN stops (ArithmeticException). |
+| `Clamp` (static) | `int Clamp(int, int, int)`<br>`sbyte Clamp(sbyte, sbyte, sbyte)`<br>`byte Clamp(byte, byte, byte)`<br>`short Clamp(short, short, short)`<br>`ushort Clamp(ushort, ushort, ushort)`<br>`uint Clamp(uint, uint, uint)`<br>`long Clamp(long, long, long)`<br>`ulong Clamp(ulong, ulong, ulong)`<br>`nint Clamp(nint, nint, nint)`<br>`nuint Clamp(nuint, nuint, nuint)`<br>`float Clamp(float, float, float)`<br>`double Clamp(double, double, double)` | The value limited to `min`..`max`; `min > max` throws `ArgumentException`. |
+| `Sign` (static) | `int Sign(int)`<br>`int Sign(sbyte)`<br>`int Sign(short)`<br>`int Sign(long)`<br>`int Sign(nint)`<br>`int Sign(float)`<br>`int Sign(double)` | -1, 0 or 1; NaN throws `ArithmeticException`. |
 | `Sqrt` (static) | `double Sqrt(double)` | The square root. |
 | `Pow` (static) | `double Pow(double, double)` | `x` raised to the power `y`. |
 | `Floor` (static) | `double Floor(double)`<br>`decimal Floor(decimal)` | The largest integral value not above. |
