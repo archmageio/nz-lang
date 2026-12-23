@@ -27,7 +27,8 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
-| `object o = 5;` | `object` holds class objects only; a value is never boxed | `object o = new Box<int>(5);` ([22](#22-object-holds-class-objects-only)) |
+| `object o = 5;` | `object` holds class objects only; a value is never boxed | `object o = new Box<int>(5);` ([22](#22-object-holds-class-objects-only-and-has-no-members)) |
+| `o.ToString()`, `o.GetType()` on an `object` | `object` has no members, and no value has `GetType()` | `o is C c ? c.ToString() : "?"`, `typeof(C).Name` ([22](#22-object-holds-class-objects-only-and-has-no-members)) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 | `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
 | `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
@@ -626,9 +627,9 @@ void Main(string[] args) {
 
 Use a generic, an interface, or a union of the types a value may have.
 
-## 22. `object` holds class objects only
+## 22. `object` holds class objects only, and has no members
 
-`object` is the type of any class object. A class or interface value converts to it by a move, and `typeof` and `GetType()` give a type's name. A number or a struct never converts to `object`: NZ does not box values.
+`object` is the type of any class object. A class or interface value converts to it by a move. A number or a struct never converts to `object`: NZ does not box values.
 
 ```nz fragment error="only class objects convert to `object`"
 object o = 5;
@@ -646,8 +647,23 @@ class C { }
 void Main(string[] args) {
     object o = new C();
     object n = new Box<int>(5);
-    Console.WriteLine(o.GetType().Name);
+    if (o is C) {
+        Console.WriteLine(typeof(C).Name);
+    }
     Console.WriteLine(typeof(int).Name);
+}
+```
+
+`object` has no members at all: no `ToString()`, `Equals`, `GetHashCode()` or `GetType()`, so nothing runs behind a call the code does not show. Take the class out with `is`, `as` or a `switch`, then use the class's own members. No value has `GetType()`; `typeof(C).Name` names a type.
+
+```nz error="`object` has no members, so it has no `ToString`"
+package main;
+
+class C { }
+
+void Main(string[] args) {
+    object o = new C();
+    string s = o.ToString();
 }
 ```
 

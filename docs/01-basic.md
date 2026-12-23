@@ -488,7 +488,7 @@ This section is not written yet.
 Outline:
 
 - `is` type tests
-- `typeof` and `GetType()`
+- `typeof`
 
 ## 1.2 Conversion, type checks and casting
 
