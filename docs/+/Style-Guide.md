@@ -16,10 +16,13 @@ A name tells the reader what a thing is. NZ sets who can see a declaration by ke
 | Enum members | PascalCase | `Color.Red` |
 | Functions, methods and properties, public or not | PascalCase | `Add`, `Count`, `ReadAll` |
 | Constants | PascalCase | `Max`, `DefaultPort` |
-| Fields | camelCase | `count`, `lineCount` |
+| Events, local functions | PascalCase | `Changed`, `Twice` |
+| Fields and statics | camelCase | `count`, `lineCount` |
 | Local variables and parameters | camelCase | `total`, `lineCount` |
 | Packages | lowercase words | `package app.net;` |
 | Files | lowercase, `.nz` | `counter.nz` |
+
+The compiler checks the case of every name but packages and files, and each refusal names the spelling to write (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). The case sets no access: that is `public` or `private`.
 
 - A field is data of its type, never read from outside: a public property shows it (`public int Count => count;`). So a field and its property never clash.
 - A name is a word or a few words, without `_` between them: `lineCount`, not `line_count`. A leading `_` adds nothing to a name, so it is not used.

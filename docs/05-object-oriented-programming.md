@@ -24,7 +24,7 @@ class Counter {
     int count;
     string label = "counter";
 
-    mut int Next() {
+    public mut int Next() {
         count += 1;
         return count;
     }
@@ -45,7 +45,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Show(Counter c) {
@@ -67,7 +67,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Show(in Counter c) {
@@ -94,7 +94,7 @@ package main;
 class Label { }
 
 class User {
-    Label Name;
+    Label name;
 }
 
 void Main(string[] args) { }
@@ -104,9 +104,9 @@ void Main(string[] args) { }
 package main;
 
 class User {
-    string Name = "no name";
-    string? Note;
-    int Age;
+    string name = "no name";
+    string? note;
+    int age;
 }
 
 void Main(string[] args) { }
@@ -251,18 +251,18 @@ package main;
 import std.io.Console;
 
 struct Vec {
-    public int X;
+    public int x;
 
-    public static Vec operator +(Vec a, Vec b) => Make(a.X + b.X);
-    public static Vec operator *(Vec a, int k) => Make(a.X * k);
-    public static Vec operator -(Vec a) => Make(-a.X);
-    public static Vec operator ++(Vec a) => Make(a.X + 1);
-    public static bool operator ==(Vec a, Vec b) => a.X == b.X;
-    public static bool operator !=(Vec a, Vec b) => a.X != b.X;
+    public static Vec operator +(Vec a, Vec b) => Make(a.x + b.x);
+    public static Vec operator *(Vec a, int k) => Make(a.x * k);
+    public static Vec operator -(Vec a) => Make(-a.x);
+    public static Vec operator ++(Vec a) => Make(a.x + 1);
+    public static bool operator ==(Vec a, Vec b) => a.x == b.x;
+    public static bool operator !=(Vec a, Vec b) => a.x != b.x;
 
     public static Vec Make(int x) {
         mut var v = new Vec();
-        v.X = x;
+        v.x = x;
         return v;
     }
 }
@@ -273,7 +273,7 @@ void Main(string[] args) {
     var c = a + b * 2;
     a += b;
     a++;
-    Console.WriteLine($"{c.X} {a.X} {(-a).X} {a == b} {a != b}");
+    Console.WriteLine($"{c.x} {a.x} {(-a).x} {a == b} {a != b}");
 }
 ```
 
@@ -306,15 +306,15 @@ package main;
 import std.io.Console;
 
 class Person {
-    string Name;
-    int Age;
+    public string Name { get; set; }
+    public int Age { get; set; }
 
-    Person(string name, int age) {
-        Name = name;
-        Age = age;
+    public Person(string name, int age) {
+        this.Name = name;
+        this.Age = age;
     }
 
-    Person() : this("nobody", 0) { }
+    public Person() : this("nobody", 0) { }
 }
 
 void Main(string[] args) {
@@ -333,11 +333,11 @@ package main;
 class Label { }
 
 class Token {
-    Label Text;
+    Label text;
 
     Token(bool empty) {
         if (!empty) {
-            Text = new Label();
+            text = new Label();
         }
     }
 }
@@ -355,8 +355,8 @@ package main;
 import std.io.Console;
 
 class Labelled(string label, int a, int b) {
-    string Label = label;
-    int Total = a + b;
+    public string Label { get; set; } = label;
+    public int Total { get; set; } = a + b;
 }
 
 void Main(string[] args) {
@@ -375,8 +375,8 @@ package main;
 import std.io.Console;
 
 class Point {
-    int X;
-    int Y;
+    public int X { get; set; }
+    public int Y { get; set; }
 }
 
 void Main(string[] args) {
@@ -391,11 +391,11 @@ A `required` member is set by the object initializer of every `new`; it has no i
 package main;
 
 class User {
-    required string Id;
-    readonly int Created;
+    required string id;
+    readonly int created;
 
-    User() {
-        Created = 1;
+    public User() {
+        created = 1;
     }
 }
 
@@ -461,20 +461,20 @@ import std.io.Console;
 import std.collections.List;
 
 abstract class Animal {
-    string Name;
-    Animal(string name) { Name = name; }
-    abstract string Speak();
-    virtual string Describe() { return $"I say {Speak()}"; }
+    public string Name { get; }
+    public Animal(string name) { Name = name; }
+    public abstract string Speak();
+    public virtual string Describe() { return $"I say {Speak()}"; }
 }
 
 class Dog : Animal {
-    Dog(string name) : base(name) { }
-    override string Speak() { return "woof"; }
+    public Dog(string name) : base(name) { }
+    public override string Speak() { return "woof"; }
 }
 
 class Puppy(string name) : Dog(name) {
-    override string Speak() { return "yip"; }
-    override string Describe() { return "small " + base.Describe(); }
+    public override string Speak() { return "yip"; }
+    public override string Describe() { return "small " + base.Describe(); }
 }
 
 void Main(string[] args) {
@@ -497,8 +497,8 @@ package main;
 
 import std.io.Console;
 
-class Animal { public string Name = "rex"; }
-class Dog : Animal { public int Bark = 3; }
+class Animal { public string Name { get; set; } = "rex"; }
+class Dog : Animal { public int Bark { get; set; } = 3; }
 class Cat : Animal { }
 
 int BarkOf(Animal a) {
@@ -521,15 +521,15 @@ A constructor of a class that has derived classes runs before the derived constr
 package main;
 
 class Animal {
-    string Label = "";
-    Animal() { Label = Describe(); }
-    virtual string Describe() { return "animal"; }
+    string label = "";
+    public Animal() { label = Describe(); }
+    public virtual string Describe() { return "animal"; }
 }
 
 class Dog : Animal {
-    string Breed;
-    Dog() { Breed = "collie"; }
-    override string Describe() { return Breed; }
+    string breed;
+    public Dog() { breed = "collie"; }
+    public override string Describe() { return breed; }
 }
 
 void Main(string[] args) {
@@ -546,8 +546,8 @@ import std.io.Console;
 import std.collections.List;
 
 class Animal {
-    public string Name = "";
-    public int Age;
+    public string Name { get; set; } = "";
+    public int Age { get; set; }
 }
 
 class Dog : Animal { }
@@ -757,7 +757,7 @@ package main;
 import std.io.Console;
 
 static mut int counter;
-static readonly string Greeting = "hi";
+static readonly string greeting = "hi";
 
 unsafe void Bump() {
     counter++;
@@ -767,7 +767,7 @@ void Main(string[] args) {
     unsafe {
         Bump();
         Bump();
-        Console.WriteLine($"{Greeting} {counter}");
+        Console.WriteLine($"{greeting} {counter}");
     }
 }
 ```
@@ -782,7 +782,7 @@ void Main(string[] args) {
 }
 ~~~
 
-- **Initializers are constant.** A static starts with a constant expression, a `char`, `float` or `double` literal (`static readonly char Sep = ',';`), `null` (optional types), `default`, or nothing when its type has a default value (numbers, `bool`, `char`, `string`, optionals). An array static starts with an array of such values, written as a collection expression or in braces (`static readonly string[] Keywords = ["if", "else"];`): its values are known when the program is compiled, so no code runs before `Main`; the array is made before `Main`, as the same expression in a function makes it, and freed at exit. A spread (`[..xs]`) and any other value computed when the program starts (`static List<int> xs = new List<int>();`) are not supported yet. A static of an enum type starts with a member of that enum (`static readonly Color c = Color.Red;`, `static Color? d = Color.Red;`) or is optional (`static Color? e = null;`; enums have no default). A member keeps its enum's type there too: `static int n = Color.Red;` and `const int K = Color.Red;` are errors (``cannot implicitly convert `Color` to `int`; write `(int)Color.Red` ``), and `(int)Color.Red` works. The same holds for a tuple: `(int, int)` needs `(int, int)?`, as a tuple field needs an initializer.
+- **Initializers are constant.** A static starts with a constant expression, a `char`, `float` or `double` literal (`static readonly char sep = ',';`), `null` (optional types), `default`, or nothing when its type has a default value (numbers, `bool`, `char`, `string`, optionals). An array static starts with an array of such values, written as a collection expression or in braces (`static readonly string[] keywords = ["if", "else"];`): its values are known when the program is compiled, so no code runs before `Main`; the array is made before `Main`, as the same expression in a function makes it, and freed at exit. A spread (`[..xs]`) and any other value computed when the program starts (`static List<int> xs = new List<int>();`) are not supported yet. A static of an enum type starts with a member of that enum (`static readonly Color c = Color.Red;`, `static Color? d = Color.Red;`) or is optional (`static Color? e = null;`; enums have no default). A member keeps its enum's type there too: `static int n = Color.Red;` and `const int K = Color.Red;` are errors (``cannot implicitly convert `Color` to `int`; write `(int)Color.Red` ``), and `(int)Color.Red` works. The same holds for a tuple: `(int, int)` needs `(int, int)?`, as a tuple field needs an initializer.
 
 ```nz output="Green 1\n"
 package main;
@@ -791,11 +791,11 @@ import std.io.Console;
 
 enum Color { Red, Green }
 
-static readonly Color Start = Color.Green;
-static readonly int Index = (int)Color.Green;
+static readonly Color start = Color.Green;
+static readonly int index = (int)Color.Green;
 
 void Main(string[] args) {
-    Console.WriteLine($"{Start} {Index}");
+    Console.WriteLine($"{start} {index}");
 }
 ```
 
@@ -804,7 +804,7 @@ package main;
 
 enum Color { Red, Green }
 
-static readonly int Index = Color.Green;
+static readonly int index = Color.Green;
 
 void Main(string[] args) {
 }
@@ -817,12 +817,12 @@ package main;
 
 import std.io.Console;
 
-static readonly string[] Keywords = ["if", "else", "while"];
-static readonly char[] Blanks = [' ', '\t'];
+static readonly string[] keywords = ["if", "else", "while"];
+static readonly char[] blanks = [' ', '\t'];
 
 int Find(string word) {
-    for (int i = 0; i < Keywords.Length; i++) {
-        if (Keywords[i] == word) {
+    for (int i = 0; i < keywords.Length; i++) {
+        if (keywords[i] == word) {
             return i;
         }
     }
@@ -831,7 +831,7 @@ int Find(string word) {
 
 void Main(string[] args) {
     Console.WriteLine(Find("else"));
-    Console.WriteLine("|" + " ab \t".Trim(Blanks) + "|");
+    Console.WriteLine("|" + " ab \t".Trim(blanks) + "|");
 }
 ```
 - **Never narrowed.** Any call can change a static, so `if (s != null) { ... }` does not make `s` non-null inside; test it with a pattern (`if (s is int v)`) or copy it into a local first.
@@ -852,7 +852,7 @@ package main;
 import std.io.Console;
 
 class Node {
-    int V;
+    public int V { get; set; }
 }
 
 static mut Node? head;
@@ -874,7 +874,7 @@ void Main(string[] args) {
 package main;
 
 class Node {
-    int V;
+    int v;
 }
 
 static Node? head;
@@ -899,7 +899,7 @@ These rules also refuse some safe code. The fix is the same each time: compute t
 package main;
 
 class Node {
-    int V;
+    public int V { get; set; }
 }
 
 static mut Node? head;
@@ -924,7 +924,7 @@ package main;
 import std.io.Console;
 
 class Node {
-    int V;
+    public int V { get; set; }
 }
 
 static mut Node? head;
@@ -968,8 +968,8 @@ import std.io.Console;
 
 public class Shape {
     public class Point {
-        public int X = 1;
-        public int Y = 2;
+        public int X { get; set; } = 1;
+        public int Y { get; set; } = 2;
     }
 
     public Point Origin() { return new Point(); }
@@ -991,12 +991,12 @@ import std.io.Console;
 
 class Shape {
     public enum Kind { Round, Square }
-    public class Tag { public int Id = 7; }
+    public class Tag { public int Id { get; set; } = 7; }
 }
 
 class Circle : Shape {
     public Kind KindOf() => Kind.Square;
-    public Tag Label = new Tag();
+    public Tag Label { get; set; } = new Tag();
 }
 
 void Main(string[] args) {
@@ -1047,10 +1047,10 @@ import std.io.Console;
 
 public class Box<T> {
     public class Cell {
-        public T? Value;
+        public T? Value { get; set; }
     }
 
-    public Cell C = new Cell();
+    public Cell C { get; set; } = new Cell();
 }
 
 void Main(string[] args) {
@@ -1069,8 +1069,8 @@ import std.io.Console;
 
 class O<T> {
     public class I {
-        public class K { public int V = 3; }
-        public T? A;
+        public class K { public int V { get; set; } = 3; }
+        public T? A { get; set; }
     }
 
     public int Get() {

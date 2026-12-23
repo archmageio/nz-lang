@@ -12,7 +12,7 @@ package main;
 import std.io.Console;
 
 class Box {
-    int N;
+    public int N { get; set; }
 }
 
 void Main(string[] args) {
@@ -88,17 +88,17 @@ void Main(string[] args) {
 
 A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`.
 
-```nz error="cannot assign to `p.X`: `p` is not `mut`; declare it `mut Point p`"
+```nz error="cannot assign to `p.x`: `p` is not `mut`; declare it `mut Point p`"
 package main;
 
 struct Point {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 }
 
 void Main(string[] args) {
     Point p = new Point();
-    p.X = 1;
+    p.x = 1;
 }
 ```
 
@@ -215,46 +215,46 @@ package main;
 import std.io.Console;
 
 struct Block {
-    public long A0;
-    public long A1;
-    public long A2;
-    public long A3;
-    public long A4;
-    public long A5;
-    public long A6;
-    public long A7;
-    public long A8;
-    public long A9;
-    public long A10;
-    public long A11;
-    public long A12;
-    public long A13;
-    public long A14;
-    public long A15;
-    public long A16;
-    public long A17;
-    public long A18;
-    public long A19;
-    public long A20;
-    public long A21;
-    public long A22;
-    public long A23;
-    public long A24;
-    public long A25;
-    public long A26;
-    public long A27;
-    public long A28;
-    public long A29;
-    public long A30;
-    public long A31;
+    public long a0;
+    public long a1;
+    public long a2;
+    public long a3;
+    public long a4;
+    public long a5;
+    public long a6;
+    public long a7;
+    public long a8;
+    public long a9;
+    public long a10;
+    public long a11;
+    public long a12;
+    public long a13;
+    public long a14;
+    public long a15;
+    public long a16;
+    public long a17;
+    public long a18;
+    public long a19;
+    public long a20;
+    public long a21;
+    public long a22;
+    public long a23;
+    public long a24;
+    public long a25;
+    public long a26;
+    public long a27;
+    public long a28;
+    public long a29;
+    public long a30;
+    public long a31;
 }
 
 long First(Block b) {
-    return b.A0;
+    return b.a0;
 }
 
 long Last(in Block b) {
-    return b.A31;
+    return b.a31;
 }
 
 void Main(string[] args) {
@@ -273,8 +273,8 @@ import std.collections.List;
 
 [#Clone]
 class Token {
-    public string Text = "";
-    public List<string> Spans = new List<string>();
+    public string Text { get; set; } = "";
+    public List<string> Spans { get; set; } = new List<string>();
 }
 
 void Main(string[] args) {
@@ -296,12 +296,12 @@ Every stored field (every case of a union) must itself be `Clone`: plain data, a
 package main;
 
 class Node {
-    public int Value;
+    public int Value { get; set; }
 }
 
 [#Clone]
 class Tree {
-    public Node Root = new Node();
+    public Node Root { get; set; } = new Node();
 }
 
 void Main(string[] args) { }
@@ -316,16 +316,16 @@ import std.io.Console;
 import std.result.{Result, Err};
 
 [#Clone]
-struct Name { public string Text = ""; }
+struct Name { public string text = ""; }
 
 void Main(string[] args) {
-    (Name, int) a = (new Name { Text = "a" }, 1);
+    (Name, int) a = (new Name { text = "a" }, 1);
     mut var b = a.Clone();
-    b.Item1.Text = "b";
+    b.Item1.text = "b";
     Result<int, string> r = new Err<string>("failed");
     Result<int, string> copy = r.Clone();
     string shown = copy is Err<string> e ? e.Error : "ok";
-    Console.WriteLine($"{b.Item1.Text} {a.Item1.Text} {shown}");
+    Console.WriteLine($"{b.Item1.text} {a.Item1.text} {shown}");
 }
 ```
 
@@ -339,7 +339,7 @@ Three more macros write members from the fields of a class, struct, union or rec
 - `[#Hash]` writes `GetHashCode()`, which mixes the hashes of the same fields. It needs `[#Equals]` on the same type, so equal values always have equal hashes. The hash of a string, like the hash of a dictionary key, depends on a seed chosen when the program starts, so a hash is the same within one run but may differ between runs.
 - `[#Format]` writes `ToString()`. A struct, class or record gives its name and its public fields, `Point { X = 1, Y = 2 }`; a field that is not public is left out, and a type without public fields gives `Empty { }`. A string is written as it is, without quotes, a null optional as nothing, a list or an array as `[1, 2]`, a tuple as `(1, x)`, and a union as the text of the case it holds. An interpolation `$"{p}"`, a `+` with a string and `Console.WriteLine(p)` use it.
 
-```nz output="True False True\nPoint { X = 1, Y = 2 }\nLine { From = Point { X = 1, Y = 2 }, To = Point { X = 3, Y = 4 }, Label = a \"b\" }\n2 one\n"
+```nz output="True False True\nPoint { x = 1, y = 2 }\nLine { From = Point { x = 1, y = 2 }, To = Point { x = 3, y = 4 }, Label = a \"b\" }\n2 one\n"
 package main;
 
 import std.io.Console;
@@ -349,29 +349,29 @@ import std.collections.Dictionary;
 [#Hash]
 [#Format]
 struct Point {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 }
 
 [#Equals]
 [#Format]
 class Line {
-    public Point From = new Point();
-    public Point To = new Point();
-    public string Label = "";
+    public Point From { get; init; } = new Point();
+    public Point To { get; init; } = new Point();
+    public string Label { get; init; } = "";
 }
 
 void Main(string[] args) {
-    Point p = new Point { X = 1, Y = 2 };
-    Point q = new Point { X = 1, Y = 2 };
-    Line a = new Line { From = p, To = new Point { X = 3, Y = 4 }, Label = "a \"b\"" };
-    Line b = new Line { From = q, To = new Point { X = 3, Y = 4 }, Label = "a \"b\"" };
+    Point p = new Point { x = 1, y = 2 };
+    Point q = new Point { x = 1, y = 2 };
+    Line a = new Line { From = p, To = new Point { x = 3, y = 4 }, Label = "a \"b\"" };
+    Line b = new Line { From = q, To = new Point { x = 3, y = 4 }, Label = "a \"b\"" };
     Console.WriteLine($"{p == q} {p != q} {a == b}");
     Console.WriteLine(p);
     Console.WriteLine(a);
     mut Dictionary<Point, string> names = new Dictionary<Point, string>();
     names[p] = "one";
-    names[new Point { X = 3, Y = 4 }] = "two";
+    names[new Point { x = 3, y = 4 }] = "two";
     Console.WriteLine($"{names.Count} {names[q]}");
 }
 ```
@@ -380,17 +380,17 @@ A type with `[#Equals]` and `[#Hash]` can be a `Dictionary` key and a `HashSet` 
 
 Each field must have what the macro needs: the values above, or a type that has the macro too. A type may also write the member itself and implement `IEquatable<T>` (`bool Equals(in T other)`) or `IFormattable` (`string ToString()`); a macro then calls it for a field of that type, and `IFormattable` is enough for `$"{x}"` and `Console.WriteLine(x)`. A generated hash needs fields with `[#Hash]`. A field that does not have it is refused at the macro, with its name:
 
-```nz error="cannot derive `Equals` for `Order`: field `Customer` of type `Customer` is not `Equals`"
+```nz error="cannot derive `Equals` for `Order`: field `customer` of type `Customer` is not `Equals`"
 package main;
 
 class Customer {
-    public string Name = "";
+    string name = "";
 }
 
 [#Equals]
 class Order {
-    public Customer Customer = new Customer();
-    public int Count;
+    Customer customer = new Customer();
+    int count;
 }
 
 void Main(string[] args) { }
@@ -426,12 +426,12 @@ enum Level { Low, High }
 
 [#Json]
 class Config {
-    public string Name = "default";
-    public int Port;
-    public List<string> Tags = new List<string>();
-    public Level Mode = Level.Low;
-    public int? Timeout;
-    public double Ratio = 0.5;
+    public string Name { get; set; } = "default";
+    public int Port { get; set; }
+    public List<string> Tags { get; set; } = new List<string>();
+    public Level Mode { get; set; } = Level.Low;
+    public int? Timeout { get; set; }
+    public double Ratio { get; set; } = 0.5;
 }
 
 void Main(string[] args) {
@@ -456,13 +456,13 @@ import std.io.Console;
 
 [#Json]
 struct Pixel {
-    public byte R;
-    public byte G;
+    public byte r;
+    public byte g;
 }
 
 void Main(string[] args) {
     try {
-        Pixel p = Pixel.FromJson("{\"R\": 1, \"G\": 300}");
+        Pixel p = Pixel.FromJson("{\"r\": 1, \"g\": 300}");
     } catch (FormatException e) {
         Console.WriteLine(e.Message);
     }
@@ -477,7 +477,7 @@ package main;
 
 [#Json]
 class Line {
-    public (int, int) Ends = (1, 2);
+    public (int, int) Ends { get; set; } = (1, 2);
 }
 
 void Main(string[] args) { }
@@ -495,12 +495,12 @@ package main;
 import std.io.Console;
 
 class Inner {
-    public int N;
+    public int N { get; set; }
 }
 
 class Outer {
-    public Inner I = new Inner();
-    public Inner J = new Inner();
+    public Inner I { get; set; } = new Inner();
+    public Inner J { get; set; } = new Inner();
 }
 
 void Main(string[] args) {
@@ -519,12 +519,12 @@ package main;
 import std.io.Console;
 
 class Node {
-    public int Value;
-    public Node? Next;
+    public int Value { get; set; }
+    public Node? Next { get; set; }
 }
 
 class Stack {
-    public Node? Head;
+    public Node? Head { get; set; }
 
     public mut void Push(int v) {
         mut Node n = new Node { Value = v };
@@ -561,7 +561,7 @@ A call that may throw while the field is out is refused:
 package main;
 
 class Node {
-    public int Value;
+    public int Value { get; set; }
 }
 
 void Check(int n) {
@@ -571,7 +571,7 @@ void Check(int n) {
 }
 
 class Holder {
-    public Node Body = new Node();
+    public Node Body { get; set; } = new Node();
 
     public mut Node Swap(Node next) {
         Node old = Body;
@@ -584,6 +584,8 @@ class Holder {
 void Main(string[] args) { }
 ```
 
+The same rule holds for a `ref` parameter and for an `out` parameter whose value was moved out: the function writes the caller's own variable, and a `catch` or `finally` of the caller can read it after the exception, so it must hold a value again before anything that may throw.
+
 `Mem` of `std.memory` puts the new value in at the moment it takes the old one: `Mem.Replace(ref place, value)` gives back what `place` held, `Mem.Take(ref place)` leaves an optional place null and gives back what it held, and `Mem.Swap(ref a, ref b)` swaps two places:
 
 ```nz output="1 True 2 0\n20 10\n"
@@ -594,25 +596,34 @@ import std.collections.List;
 import std.memory.Mem;
 
 class Node {
-    public int Value;
+    public int Value { get; init; }
 }
 
 class Holder {
-    public Node? Head;
-    public List<Node> Items = new List<Node>();
+    Node? head;
+    List<Node> items = new List<Node>();
 
-    public mut Node? Pop() => Mem.Take(ref Head);
+    public Holder(Node head) {
+        this.head = head;
+    }
 
-    public mut List<Node> Drain() => Mem.Replace(ref Items, new List<Node>());
+    public bool Empty => head == null;
+    public int Count => items.Count;
+
+    public mut void Add(Node n) => items.Add(n);
+
+    public mut Node? Pop() => Mem.Take(ref head);
+
+    public mut List<Node> Drain() => Mem.Replace(ref items, new List<Node>());
 }
 
 void Main(string[] args) {
-    mut Holder h = new Holder { Head = new Node { Value = 1 } };
-    h.Items.Add(new Node { Value = 2 });
-    h.Items.Add(new Node { Value = 3 });
+    mut Holder h = new Holder(new Node { Value = 1 });
+    h.Add(new Node { Value = 2 });
+    h.Add(new Node { Value = 3 });
     Node? n = h.Pop();
     List<Node> taken = h.Drain();
-    Console.WriteLine($"{n?.Value} {h.Head == null} {taken.Count} {h.Items.Count}");
+    Console.WriteLine($"{n?.Value} {h.Empty} {taken.Count} {h.Count}");
     mut int a = 10;
     mut int b = 20;
     Mem.Swap(ref a, ref b);
@@ -628,7 +639,7 @@ package main;
 import std.collections.List;
 
 class Inner {
-    int N;
+    int n;
 }
 
 void Take(Inner i) { }
@@ -649,7 +660,7 @@ import std.io.Console;
 import std.collections.List;
 
 class Inner {
-    public int N;
+    public int N { get; set; }
 }
 
 void Take(Inner i) {
@@ -676,8 +687,8 @@ import std.io.Console;
 import std.collections.List;
 
 class Token {
-    public int Kind;
-    public string Text = "";
+    public int Kind { get; set; }
+    public string Text { get; set; } = "";
 }
 
 void Main(string[] args) {
@@ -699,7 +710,7 @@ import std.io.Console;
 import std.collections.List;
 
 class Token {
-    public int Kind;
+    public int Kind { get; set; }
 }
 
 void Main(string[] args) {
@@ -720,12 +731,12 @@ import std.io.Console;
 import std.collections.List;
 
 class Token {
-    public int Kind;
+    public int Kind { get; set; }
 }
 
 class Parser {
-    public List<Token> Tokens = new List<Token>();
-    public int Pos;
+    public List<Token> Tokens { get; set; } = new List<Token>();
+    public int Pos { get; set; }
 
     public mut void Advance() { Pos++; }
 
@@ -751,12 +762,12 @@ import std.io.Console;
 import std.collections.List;
 
 class Token {
-    public int Kind;
+    public int Kind { get; set; }
 }
 
 class Parser {
-    public List<Token> Tokens = new List<Token>();
-    public int Pos;
+    public List<Token> Tokens { get; set; } = new List<Token>();
+    public int Pos { get; set; }
 
     public mut void Advance() { Pos++; }
 
@@ -792,7 +803,7 @@ An element can be moved out of a tuple a variable owns, as a field can: the tupl
 package main;
 
 class C {
-    int N;
+    int n;
 }
 
 void Main(string[] args) {
@@ -809,7 +820,7 @@ import std.io.Console;
 import std.diag.Diag;
 
 class C {
-    int N;
+    int n;
 }
 
 void Main(string[] args) {
@@ -836,7 +847,7 @@ import std.io.Console;
 import std.diag.Diag;
 import std.collections.List;
 
-class Cat { public List<int> Toys = new List<int>(); }
+class Cat { public List<int> Toys { get; set; } = new List<int>(); }
 class Dog { }
 
 union Pet(Cat, Dog);
@@ -906,7 +917,7 @@ import std.collections.List;
 class Animal { }
 
 class Dog : Animal {
-    public string Name = "rex";
+    public string Name { get; set; } = "rex";
 }
 
 void Main(string[] args) {
@@ -931,7 +942,7 @@ The value is not taken over when it is an argument of the function, when droppin
 package main;
 
 class Token {
-    int Kind;
+    int kind;
 }
 
 void Main(string[] args) {
@@ -965,7 +976,7 @@ Inside the function, a span parameter follows the rules of the array it views: a
 package main;
 
 class C {
-    int N;
+    public int N { get; set; }
 }
 
 int Count(params Span<C> cs) {
@@ -993,7 +1004,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Show(in Counter c) {
@@ -1022,7 +1033,7 @@ import std.memory.Cell;
 import std.memory.Shared;
 
 class Box {
-    public Cell<int> N = new Cell<int>(1);
+    public Cell<int> N { get; set; } = new Cell<int>(1);
 }
 
 void Show(in Cell<int> n, Shared<Box> other) {
@@ -1084,7 +1095,7 @@ import std.collections.List;
 import std.io.Console;
 
 class Node {
-    public int V;
+    public int V { get; set; }
 }
 
 (in Node)? Find(in List<Node> l, int v) {
@@ -1160,7 +1171,7 @@ void Main(string[] args) {
 }
 ```
 
-`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
+`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
 `c ? in a : in b` and `c ? ref a : ref b` choose one of two borrows, and keep both owners borrowed while the result is used; `c ? in a : null` is an optional borrow. `??` on an optional borrow gives the borrow when one is present, else its right side: another borrow (`ob ?? in other`), or a copy when the borrowed type is copied, a number or a string for instance (`ob ?? "none"`). For a type that owns something the right side must be a borrow too (NZ4472):
 
@@ -1443,20 +1454,20 @@ package main;
 import std.io.Console;
 
 ref struct Reader {
-    ReadOnlySpan<int> Items;
-    int Pos;
+    public ReadOnlySpan<int> items;
+    public int pos;
 
-    bool Done() {
-        return Pos >= Items.Length;
+    public bool Done() {
+        return pos >= items.Length;
     }
 
-    int Peek() {
-        return Items[Pos];
+    public int Peek() {
+        return items[pos];
     }
 }
 
 Reader Open(in int[] a) {
-    return new Reader { Items = in a[..], Pos = 0 };
+    return new Reader { items = in a[..], pos = 0 };
 }
 
 void Main(string[] args) {
@@ -1465,7 +1476,7 @@ void Main(string[] args) {
     mut int total = 0;
     while (!r.Done()) {
         total += r.Peek();
-        r.Pos = r.Pos + 1;
+        r.pos = r.pos + 1;
     }
     Console.WriteLine(total);
 }
@@ -1483,22 +1494,22 @@ package main;
 import std.io.Console;
 
 ref struct Two<life a, life b> {
-    public ReadOnlySpan<int> on a Left;
-    public str on b Name;
-    public ReadOnlySpan<int> on b Right;
+    public ReadOnlySpan<int> on a left;
+    public str on b name;
+    public ReadOnlySpan<int> on b right;
 
-    public ReadOnlySpan<int> on b Second() => Right;
-    public ReadOnlySpan<int> on a First() => Left;
+    public ReadOnlySpan<int> on b Second() => right;
+    public ReadOnlySpan<int> on a First() => left;
 }
 
-int Sum(Two t) => t.Left.Length + t.Right.Length + t.Name.Length;
+int Sum(Two t) => t.left.Length + t.right.Length + t.name.Length;
 
 void Main(string[] args) {
     int[] keep = [1, 2, 3];
     mut ReadOnlySpan<int> r = in keep[0..1];
     {
         int[] brief = [7, 8];
-        var t = new Two { Left = in brief[..], Name = "abcde", Right = in keep[..] };
+        var t = new Two { left = in brief[..], name = "abcde", right = in keep[..] };
         Console.WriteLine(Sum(t));
         Console.WriteLine(t.First()[1]);
         r = t.Second();
@@ -1522,12 +1533,12 @@ import std.collections.List;
 import std.io.Console;
 
 ref struct Tally {
-    ref int Total;
-    in List<int> Items;
+    public ref int total;
+    public in List<int> items;
 
-    mut void Add() {
-        foreach (var x in Items) {
-            Total += x;
+    public mut void Add() {
+        foreach (var x in items) {
+            total += x;
         }
     }
 }
@@ -1538,10 +1549,10 @@ void Main(string[] args) {
     items.Add(3);
     items.Add(4);
     {
-        mut var t = new Tally { Total = ref sum, Items = in items };
+        mut var t = new Tally { total = ref sum, items = in items };
         t.Add();
         t.Add();
-        t.Total += 7;
+        t.total += 7;
     }
     Console.WriteLine(sum);
     mut int a = 0;
@@ -1563,7 +1574,7 @@ At every point of a function a value has either one borrow for writing in use, o
 package main;
 
 class Box {
-    int N;
+    public int N { get; set; }
 }
 
 void Two(ref Box a, in Box b) {
@@ -1584,7 +1595,7 @@ package main;
 import std.io.Console;
 
 class Counter {
-    public int N;
+    public int N { get; set; }
 }
 
 int Next(ref Counter c) {
@@ -1618,8 +1629,8 @@ package main;
 import std.io.Console;
 
 class Node {
-    string Name;
-    Node(string name) { Name = name; }
+    public string Name { get; set; }
+    public Node(string name) { name = name; }
 }
 
 void Renew(out Node fresh, in Node old) {
@@ -1726,17 +1737,17 @@ Inside the local function a captured variable follows the rules of an `in` param
 package main;
 
 class Counter {
-    int Count;
+    int count;
 }
 
 void Take(Counter c) { }
 
 void Main(string[] args) {
     Counter c = new Counter();
-    void f() {
+    void F() {
         Take(c);
     }
-    f();
+    F();
 }
 ~~~
 
@@ -1746,18 +1757,18 @@ A call of a local function is a read of every variable it captures (also those t
 package main;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Take(Counter c) { }
 
 void Main(string[] args) {
     Counter c = new Counter();
-    int f() {
+    int F() {
         return c.Count;
     }
     Take(c);
-    int r = f();
+    int r = F();
 }
 ```
 
@@ -1767,15 +1778,15 @@ Each call also lends every captured variable for the call, like an extra `in` ar
 package main;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Main(string[] args) {
     mut Counter c = new Counter();
-    int f(ref Counter d) {
+    int F(ref Counter d) {
         return d.Count + c.Count;
     }
-    int r = f(ref c);
+    int r = F(ref c);
 }
 ```
 
@@ -1787,15 +1798,15 @@ package main;
 import std.io.Console;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Main(string[] args) {
     Counter c = new Counter();
-    int f(in Counter d) {
+    int F(in Counter d) {
         return d.Count + c.Count;
     }
-    int r = f(in c);
+    int r = F(in c);
     Console.WriteLine($"{r}");
 }
 ```
@@ -1811,17 +1822,17 @@ import std.io.Console;
 import std.diag.Diag;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Main(string[] args) {
     long start = Diag.LiveObjects();
     {
         Counter c = new Counter();
-        int f() {
+        int F() {
             return c.Count;
         }
-        int r = f();
+        int r = F();
         Console.WriteLine($"{Diag.LiveObjects() - start}");
     }
     Console.WriteLine($"{Diag.LiveObjects() - start}");
@@ -2003,7 +2014,7 @@ package main;
 import std.io.Console;
 
 class Note {
-    public string Text = "";
+    public string Text { get; set; } = "";
 }
 
 Note Take(FuncOnce<Note> f) => f();
@@ -2021,7 +2032,7 @@ void Main(string[] args) {
 package main;
 
 class Note {
-    public string Text = "";
+    public string Text { get; set; } = "";
 }
 
 void Main(string[] args) {
@@ -2043,7 +2054,7 @@ import std.diag.Diag;
 import std.io.Console;
 
 class Box {
-    int N;
+    public int N { get; set; }
 }
 
 Func<int> Keep(int n) {
@@ -2127,7 +2138,7 @@ import std.io.Console;
 import std.diag.Diag;
 
 class Box {
-    int N;
+    public int N { get; set; }
 }
 
 long Live(long start) {
@@ -2175,13 +2186,13 @@ package main;
 import std.io.Console;
 
 class Leaf {
-    int N;
+    int n;
 }
 
 class Node {
-    Leaf First = new Leaf();
-    Node? Next;
-    Leaf Last = new Leaf();
+    Leaf first = new Leaf();
+    public Node? Next { get; set; }
+    Leaf last = new Leaf();
 }
 
 void Main(string[] args) {
@@ -2212,7 +2223,7 @@ import std.diag.Diag;
 import std.result.{Result, Ok, Err};
 
 class Box {
-    int N;
+    int n;
 }
 
 int Use(Box b, int n) {
@@ -2256,7 +2267,7 @@ package main;
 import std.result.{Result, Ok};
 
 class C {
-    int N;
+    public int N { get; set; }
 }
 
 Result<C, string> Make() {
@@ -2290,7 +2301,7 @@ import std.memory.RefCell;
 import std.memory.Shared;
 
 class Box {
-    public string Label = "old";
+    public string Label { get; set; } = "old";
 }
 
 void Show(in string s, Shared<RefCell<Box>> other) {
@@ -2315,7 +2326,7 @@ package main;
 import std.io.Console;
 
 class Box {
-    int N;
+    public int N { get; set; }
 }
 
 void Swap<T>(ref T a, ref T b) {
@@ -2392,14 +2403,14 @@ A base class's constructor runs before the derived constructor assigns its field
 package main;
 
 class Counter {
-    int N;
-    virtual int Peek() { return N; }
-    mut virtual void Bump() { }
+    public int N { get; set; }
+    public virtual int Peek() { return N; }
+    public mut virtual void Bump() { }
 }
 
 class Loud : Counter {
-    override int Peek() { return N; }
-    override mut void Bump() { N++; }
+    public override int Peek() { return N; }
+    public override mut void Bump() { N++; }
 }
 
 void Show(in Counter a) {
@@ -2422,8 +2433,8 @@ package main;
 import std.io.Console;
 
 class Log : IDisposable {
-    string Name = "";
-    void Dispose() { Console.WriteLine($"close {Name}"); }
+    public string Name { get; init; } = "";
+    public void Dispose() { Console.WriteLine($"close {Name}"); }
 }
 
 void Main(string[] args) {
@@ -2473,7 +2484,7 @@ package main;
 import std.memory.Shared;
 
 class Counter {
-    int N;
+    public int N { get; set; }
 }
 
 void Main(string[] args) {
@@ -2568,7 +2579,7 @@ import std.memory.RefCell;
 import std.memory.Shared;
 
 class Group {
-    public RefCell<List<int>> Items = new RefCell<List<int>>(new List<int>());
+    public RefCell<List<int>> Items { get; set; } = new RefCell<List<int>>(new List<int>());
 }
 
 void Main(string[] args) {
@@ -2592,7 +2603,7 @@ import std.collections.List;
 import std.memory.Arc;
 
 class Item {
-    int N;
+    public int N { get; set; }
 }
 
 void Main(string[] args) {
@@ -2618,8 +2629,8 @@ import std.io.Console;
 import std.memory.Arc;
 
 class Config {
-    string Name = "";
-    int Port;
+    public string Name { get; set; } = "";
+    public int Port { get; set; }
 }
 
 void Main(string[] args) {
@@ -2640,7 +2651,7 @@ package main;
 import std.memory.Arc;
 
 class Config {
-    int Port;
+    public int Port { get; set; }
 }
 
 void Main(string[] args) {
@@ -2660,11 +2671,11 @@ import std.memory.Arc;
 import std.memory.Shared;
 
 class Node {
-    int N;
+    int n;
 }
 
 class Holder {
-    Shared<Node>? Inner;
+    Shared<Node>? inner;
 }
 
 void Main(string[] args) {
@@ -2688,12 +2699,12 @@ import std.memory.Shared;
 import std.memory.WeakReference;
 
 public class Node : IDisposable {
-    public string Name;
-    public WeakReference<RefCell<Node>>? Parent;
-    public List<Shared<RefCell<Node>>> Children = new List<Shared<RefCell<Node>>>();
+    public string Name { get; set; }
+    public WeakReference<RefCell<Node>>? Parent { get; set; }
+    public List<Shared<RefCell<Node>>> Children { get; set; } = new List<Shared<RefCell<Node>>>();
 
     public Node(string name) {
-        Name = name;
+        this.Name = name;
     }
 
     public void Dispose() {
@@ -2788,7 +2799,7 @@ import std.collections.List;
 import std.memory.RefCell;
 
 class Log {
-    public RefCell<List<string>> Lines = new RefCell<List<string>>(new List<string>());
+    public RefCell<List<string>> Lines { get; set; } = new RefCell<List<string>>(new List<string>());
 }
 
 void Note(in Log log, string s) {
@@ -2863,7 +2874,7 @@ import std.memory.RefCell;
 import std.memory.Shared;
 
 class Item {
-    public int N;
+    public int N { get; set; }
 }
 
 void Main(string[] args) {
@@ -2892,16 +2903,16 @@ Dropping shared objects needs a bounded C stack whatever their shape, as for own
 package main;
 
 class Node {
-    int V;
+    int v;
 }
 
 class Pair {
-    Node A;
-    Node B;
+    Node a;
+    Node b;
 
-    Pair(Node a, Node b) {
-        A = a;
-        B = b;
+    public Pair(Node a, Node b) {
+        this.a = a;
+        this.b = b;
     }
 }
 
@@ -2922,11 +2933,11 @@ import std.io.Console;
 import std.diag.Diag;
 
 class Node {
-    int V = 1;
+    int v = 1;
 }
 
 class Crate {
-    Node N = new Node();
+    public Node N { get; init; } = new Node();
 }
 
 void Main(string[] args) {

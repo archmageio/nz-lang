@@ -168,11 +168,11 @@ async Task Main() {
     };
     Console.WriteLine(await greet("nz"));
 
-    async Task<int> step(int x) {
+    async Task<int> Step(int x) {
         await Task.Yield();
         return x + bonus;
     }
-    Console.WriteLine(await step(8));
+    Console.WriteLine(await Step(8));
 }
 ```
 
@@ -286,7 +286,7 @@ async Task Main() {
 
 ### Time limits
 
-`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited, and gives its result. When the time runs out first, the task is cancelled (its drops and `finally` blocks run, a spawned task's too) and a `TimeoutException` is thrown at the `await`, as a failure is reported everywhere else in the library.
+`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited, and gives its result. The clock starts before the task first runs, and the time is looked at before each step of the task: a task whose next step comes after the time ran out is not resumed. A task cannot be stopped in the middle of a step, so one that finishes in a step that began in time gives its result. When the time runs out first, the task is cancelled (its drops and `finally` blocks run, a spawned task's too) and a `TimeoutException` is thrown at the `await`, as a failure is reported everywhere else in the library.
 
 ```nz output="left\ntimed out\n7\n"
 package main;
@@ -382,7 +382,7 @@ void Main() {
 }
 ```
 
-`Join()` ends the handle, as a move does: a handle cannot be joined twice, and only a variable the code owns can be joined. A handle that is dropped without `Join()` waits for its thread at the drop, so no thread runs longer than its handle. An exception that a thread does not catch stops the program, as on the program's own thread. A thread's stack has the size of the program's stack.
+`Join()` ends the handle, as a move does: a handle cannot be joined twice, and only a variable the code owns can be joined. A handle that is dropped without `Join()` waits for its thread at the drop, so no thread runs longer than its handle. An exception that a thread does not catch stops the program, as on the program's own thread. A thread's stack has the size of the program's stack. One call of `Console.WriteLine` writes its whole line at once, so the lines of several threads are never mixed; their order is the order in which the calls run.
 
 ### What may cross threads
 
@@ -400,7 +400,7 @@ import std.threading.Thread;
 import std.memory.Shared;
 
 class Counter {
-    public int N;
+    public int N { get; set; }
 }
 
 void Main() {
@@ -424,7 +424,7 @@ A race condition happens when two threads use one value at the same time and at 
 
 ### `Mutex<T>`
 
-A `Mutex<T>` owns a value and gives it to one thread at a time. `Lock()` waits until no other thread holds the mutex and gives a **guard**, a `MutexGuard<T>`. The guard borrows the mutex, and its `Value` reaches the value inside; through a `mut` guard it can be changed. When the guard is dropped, at the end of its block or by `Dispose()`, the mutex is free again. A borrow taken from `Value` cannot outlive the guard, so no code can reach the value without holding the lock. The guard is the one way to lock: there is no `lock (m) { }` statement, since it would give no name to the value inside, and `lock` is a reserved word. `using var g = m.Lock();` ends the lock at the end of the enclosing block, as any `using` declaration does.
+A `Mutex<T>` owns a value and gives it to one thread at a time. `Lock()` waits until no other thread holds the mutex and gives a **guard**, a `MutexGuard<T>`. The guard borrows the mutex, and its `value` reaches the value inside; through a `mut` guard it can be changed. When the guard is dropped, at the end of its block or by `Dispose()`, the mutex is free again. A borrow taken from `value` cannot outlive the guard, so no code can reach the value without holding the lock. The guard is the one way to lock: there is no `lock (m) { }` statement, since it would give no name to the value inside, and `lock` is a reserved word. `using var g = m.Lock();` ends the lock at the end of the enclosing block, as any `using` declaration does.
 
 To share a mutex between threads, put it in an `Arc<T>`: the `Arc<T>` is read-only, and the mutex inside it is the one place where the value changes.
 
@@ -439,7 +439,7 @@ import std.memory.Arc;
 int Count(Arc<Mutex<int>> total) {
     for (int i = 0; i < 2000; i++) {
         mut var g = total.Lock();
-        g.Value = g.Value + 1;
+        g.value = g.value + 1;
     }
     return 0;
 }
@@ -456,7 +456,7 @@ void Main() {
     var t4 = Thread.Spawn(move () => Count(d));
     int done = t1.Join() + t2.Join() + t3.Join() + t4.Join();
     var g = total.Lock();
-    Console.WriteLine(g.Value);
+    Console.WriteLine(g.value);
 }
 ```
 
@@ -474,9 +474,9 @@ import std.threading.Mutex;
 
 async Task<int> Add(Mutex<int> m) {
     mut var g = m.Lock();
-    g.Value = g.Value + 1;
+    g.value = g.value + 1;
     await Task.Yield();
-    return g.Value;
+    return g.value;
 }
 
 void Main() {
@@ -493,11 +493,11 @@ import std.threading.Mutex;
 async Task<int> Add(Mutex<int> m) {
     {
         mut var g = m.Lock();
-        g.Value = g.Value + 1;
+        g.value = g.value + 1;
     }
     await Task.Yield();
     var after = m.Lock();
-    return after.Value;
+    return after.value;
 }
 
 async Task Main() {
@@ -508,7 +508,7 @@ async Task Main() {
 
 ### `RwLock<T>`
 
-An `RwLock<T>` lets many threads read its value at once, or one thread change it. `Read()` gives an `RwLockReadGuard<T>`, whose `Value` is read-only; `Write()` gives an `RwLockWriteGuard<T>`, which changes the value through a `mut` guard. Readers share the value, so an `RwLock<T>` can be shared between threads only when its value can be shared too: a `Cell<T>` belongs in a `Mutex<T>`.
+An `RwLock<T>` lets many threads read its value at once, or one thread change it. `Read()` gives an `RwLockReadGuard<T>`, whose `value` is read-only; `Write()` gives an `RwLockWriteGuard<T>`, which changes the value through a `mut` guard. Readers share the value, so an `RwLock<T>` can be shared between threads only when its value can be shared too: a `Cell<T>` belongs in a `Mutex<T>`.
 
 ```nz output="2000 name0\n"
 package main;
@@ -519,8 +519,8 @@ import std.threading.RwLock;
 import std.memory.Arc;
 
 class Table {
-    public long Total;
-    public string Name = "t";
+    public long Total { get; set; }
+    public string Name { get; set; } = "t";
 }
 
 void Main() {
@@ -529,13 +529,13 @@ void Main() {
     var writer = Thread.Start(move () => {
         for (int i = 0; i < 1000; i++) {
             mut var g = w.Write();
-            g.Value.Total = g.Value.Total + 2;
-            g.Value.Name = "name" + i % 3;
+            g.value.Total = g.value.Total + 2;
+            g.value.Name = "name" + i % 3;
         }
     });
     writer.Join();
     var r = shared.Read();
-    Console.WriteLine(r.Value.Total + " " + r.Value.Name);
+    Console.WriteLine(r.value.Total + " " + r.value.Name);
 }
 ```
 

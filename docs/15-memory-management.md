@@ -37,7 +37,7 @@ The core tier of the memory model is checked by the compiler. The full descripti
 package main;
 
 class Box {
-    int N;
+    int n;
 }
 
 void Take(Box b) { }
@@ -97,8 +97,8 @@ package main;
 import std.io.Console;
 
 struct Point {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 }
 
 void Main(string[] args) {
@@ -112,10 +112,10 @@ void Main(string[] args) {
         }
         Point pt = new Point();
         Point* q = &pt;
-        q->Y = 9;
+        q->y = 9;
         int* s = &sum;
         *s = values[0] + values[1] + values[2];
-        Console.WriteLine($"{sum} {pt.Y}");
+        Console.WriteLine($"{sum} {pt.y}");
     }
 }
 ```
@@ -126,7 +126,7 @@ void Main(string[] args) {
 
 ### `stackalloc`
 
-`byte* buf = stackalloc byte[64];` and `byte* s = stackalloc byte[] { 104, 105, 0 };` allocate on the stack. The buffer lives until the function returns, also when it is allocated in an inner block, and it is zeroed. The length must be a constant, and a `stackalloc` stands only as the initializer of a pointer local. Inside a loop each pass takes more stack, so the compiler warns:
+`byte* buf = stackalloc byte[64];` and `byte* s = stackalloc byte[] { 104, 105, 0 };` allocate on the stack. The buffer lives until the function returns, also when it is allocated in an inner block, and it is zeroed. The length must be a constant, and a `stackalloc` stands only as the initializer of a pointer local. Inside a loop (a loop statement, or the statements between a label and a `goto` that jumps back to it) each pass takes new stack, so the compiler warns:
 
 ~~~nz warning="`stackalloc` in a loop"
 package main;
@@ -238,9 +238,9 @@ import std.collections.Table;
 import std.collections.Id;
 
 public class Node {
-    public string Name;
-    public List<Id<Node>> Edges = new List<Id<Node>>();
-    public Node(string name) { Name = name; }
+    public string Name { get; set; }
+    public List<Id<Node>> Edges { get; set; } = new List<Id<Node>>();
+    public Node(string name) { this.Name = name; }
 }
 
 void Print(in Table<Node> graph) {
@@ -301,7 +301,7 @@ import std.io.Console;
 import std.collections.Table;
 
 public class Node {
-    public string Name = "n";
+    public string Name { get; set; } = "n";
 }
 
 void Main(string[] args) {
@@ -320,7 +320,7 @@ import std.io.Console;
 import std.collections.Table;
 
 public class Node {
-    public string Name = "n";
+    public string Name { get; set; } = "n";
 }
 
 void Main(string[] args) {
@@ -359,7 +359,7 @@ Not supported yet: `?[` on a table (check it for `null` and index it), an `Id<T>
 A `Box<T>` is one value on the heap with one owner. Use it for a struct that holds itself (a tree, a chain of nodes, an expression) and for a large struct that should move as one pointer instead of being copied. `Box` is in `std.core`, so it needs no import; a program that declares its own `Box` uses its own.
 
 - **Made with `new`.** `new Box<T>(value)` moves the value into the box. `new Box<T>(new T(...))` and `new Box<T>(new T { ... })` of a struct build the struct in the box's memory, as `new` builds a class object in its own: the struct never passes through the stack.
-- **`.Value` is the value in place.** It is read (a plain value copies), written (`b.Value = v` drops the old value first), lent with `in` or `ref`, and its members are reached through it: `b.Value.X = 5`. A value that owns something (a class, a collection, a struct holding one) does not move out of its box: lend it, or move the whole box.
+- **`.value` is the value in place.** It is a public field of the box, the one public class field besides the `value` of a lock guard. It is read (a plain value copies), written (`b.value = v` drops the old value first), lent with `in` or `ref`, and its members are reached through it: `b.value.x = 5`. A value that owns something (a class, a collection, a struct holding one) does not move out of its box: lend it, or move the whole box.
 - **One owner.** A box moves as one pointer when it is assigned, passed or returned. It is dropped with its owner: its value is dropped (the value's `Dispose` runs, then its fields drop), then the box's memory is freed. `Box<T>?` holds a box or `null`.
 - **Copies.** A type that uses `[#Clone]` and holds a box clones the box with its value, and `b.Clone()` copies a box whose value can be cloned.
 - `T` can be a struct, a class, a union or any plain type, and boxes go into lists, tables and other collections like any owned value.
@@ -371,37 +371,37 @@ package main;
 import std.io.Console;
 
 struct Tree {
-    public int V;
-    public Box<Tree>? Left;
-    public Box<Tree>? Right;
+    public int v;
+    public Box<Tree>? left;
+    public Box<Tree>? right;
 }
 
 Box<Tree> Leaf(int v) {
-    return new Box<Tree>(new Tree { V = v });
+    return new Box<Tree>(new Tree { v = v });
 }
 
 Box<Tree> Node(int v, Box<Tree> left, Box<Tree> right) {
-    return new Box<Tree>(new Tree { V = v, Left = left, Right = right });
+    return new Box<Tree>(new Tree { v = v, left = left, right = right });
 }
 
 int Sum(in Tree t) {
-    mut int s = t.V;
-    if (t.Left is Box<Tree> l) { s += Sum(in l.Value); }
-    if (t.Right is Box<Tree> r) { s += Sum(in r.Value); }
+    mut int s = t.v;
+    if (t.left is Box<Tree> l) { s += Sum(in l.value); }
+    if (t.right is Box<Tree> r) { s += Sum(in r.value); }
     return s;
 }
 
 int Depth(in Tree t) {
-    int l = t.Left is Box<Tree> a ? Depth(in a.Value) : 0;
-    int r = t.Right is Box<Tree> b ? Depth(in b.Value) : 0;
+    int l = t.left is Box<Tree> a ? Depth(in a.value) : 0;
+    int r = t.right is Box<Tree> b ? Depth(in b.value) : 0;
     return 1 + (l > r ? l : r);
 }
 
 void Main(string[] args) {
     mut var t = Node(1, Node(2, Leaf(4), Leaf(5)), Leaf(3));
-    Console.WriteLine($"{Sum(in t.Value)} {Depth(in t.Value)}");
-    t.Value.Right = Node(6, Leaf(7), Leaf(8));
-    Console.WriteLine($"{Sum(in t.Value)} {Depth(in t.Value)}");
+    Console.WriteLine($"{Sum(in t.value)} {Depth(in t.value)}");
+    t.value.right = Node(6, Leaf(7), Leaf(8));
+    Console.WriteLine($"{Sum(in t.value)} {Depth(in t.value)}");
 }
 ```
 
@@ -420,7 +420,7 @@ union Expr(Num, Add);
 int Eval(in Expr e) {
     return e switch {
         Num n => n.V,
-        Add a => Eval(in a.L.Value) + Eval(in a.R.Value),
+        Add a => Eval(in a.L.value) + Eval(in a.R.value),
     };
 }
 
@@ -433,7 +433,7 @@ void Main(string[] args) {
 }
 ```
 
-`.Value` is a place, and the box drops what it holds:
+`.value` is a place, and the box drops what it holds:
 
 ```nz output="1 13 15\ndispose old\nend\ndispose new\n"
 package main;
@@ -441,26 +441,26 @@ import std.io.Console;
 
 class Noisy : IDisposable {
     string name;
-    Noisy(string n) { name = n; }
+    public Noisy(string n) { name = n; }
     public void Dispose() { Console.WriteLine("dispose " + name); }
 }
 
 struct Pt {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 }
 
-void Bump(ref Pt p) { p.X += 10; }
-int Len(in Pt p) { return p.X + p.Y; }
+void Bump(ref Pt p) { p.x += 10; }
+int Len(in Pt p) { return p.x + p.y; }
 
 void Main(string[] args) {
-    mut var p = new Box<Pt>(new Pt { X = 1, Y = 2 });
-    Pt copy = p.Value;
-    p.Value.X = 3;
-    Bump(ref p.Value);
-    Console.WriteLine($"{copy.X} {p.Value.X} {Len(in p.Value)}");
+    mut var p = new Box<Pt>(new Pt { x = 1, y = 2 });
+    Pt copy = p.value;
+    p.value.x = 3;
+    Bump(ref p.value);
+    Console.WriteLine($"{copy.x} {p.value.x} {Len(in p.value)}");
     mut var n = new Box<Noisy>(new Noisy("old"));
-    n.Value = new Noisy("new");
+    n.value = new Noisy("new");
     Console.WriteLine("end");
 }
 ```
@@ -475,7 +475,7 @@ void Keep(List<int> l) { }
 
 void Main(string[] args) {
     var b = new Box<List<int>>(new List<int>());
-    Keep(b.Value);
+    Keep(b.value);
 }
 ~~~
 
@@ -485,12 +485,12 @@ A box moves as a whole, so the old variable is empty after the move:
 package main;
 import std.io.Console;
 
-struct Pt { public int X; }
+struct Pt { public int x; }
 
 void Main(string[] args) {
-    var a = new Box<Pt>(new Pt { X = 1 });
+    var a = new Box<Pt>(new Pt { x = 1 });
     var b = a;
-    Console.WriteLine($"{a.Value.X}");
+    Console.WriteLine($"{a.value.x}");
 }
 ~~~
 
@@ -510,8 +510,8 @@ void Main(string[] args) { }
 package main;
 
 struct Tree {
-    int V;
-    Tree? Left;
+    int v;
+    Tree? left;
 }
 
 void Main(string[] args) { }
@@ -541,14 +541,14 @@ import std.io.Console;
 import std.memory.Arena;
 
 struct Header {
-    public string Name;
-    public string Value;
+    public string name;
+    public string value;
 }
 
 class Request {
-    public string Method = "";
-    public string Path = "";
-    public List<Header> Headers = new List<Header>();
+    public string Method { get; set; } = "";
+    public string Path { get; set; } = "";
+    public List<Header> Headers { get; set; } = new List<Header>();
 }
 
 ref Request Parse(in Arena arena, string text) {
@@ -564,8 +564,8 @@ ref Request Parse(in Arena arena, string text) {
         int colon = lines[i].IndexOf(':');
         r.Headers.Add(
             new Header {
-                Name = lines[i].Substring(0, colon),
-                Value = lines[i].Substring(colon + 1).Trim()
+                name = lines[i].Substring(0, colon),
+                value = lines[i].Substring(colon + 1).Trim()
             }
         );
     }
@@ -578,7 +578,7 @@ void Handle(string text) {
         ref List<string> log = ref arena.Alloc(new List<string>());
         log.Add($"{r.Method} {r.Path}");
         foreach (Header h in r.Headers) {
-            log.Add($"{h.Name}={h.Value}");
+            log.Add($"{h.name}={h.value}");
         }
         foreach (string line in log) {
             Console.WriteLine(line);
@@ -607,16 +607,16 @@ import std.io.Console;
 import std.memory.Arena;
 
 ref struct Holder {
-    ref int N;
+    public ref int n;
 }
 
 void Main(string[] args) {
     mut int start = 0;
-    mut Holder h = new Holder { N = ref start };
+    mut Holder h = new Holder { n = ref start };
     using (var arena = new Arena()) {
-        h = new Holder { N = ref arena.Alloc(7) };
+        h = new Holder { n = ref arena.Alloc(7) };
     }
-    Console.WriteLine(h.N);
+    Console.WriteLine(h.n);
 }
 ```
 
@@ -630,8 +630,8 @@ import std.memory.Arena;
 import std.memory.Mem;
 
 class Noisy : IDisposable {
-    public string Name;
-    Noisy(string n) { Name = n; }
+    public string Name { get; set; }
+    public Noisy(string n) { Name = n; }
     public void Dispose() { Console.WriteLine("drop " + Name); }
 }
 

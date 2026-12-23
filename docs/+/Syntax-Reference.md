@@ -52,7 +52,7 @@ A name with a letter outside ASCII is refused:
 int café = 1;    // Error: non-ASCII identifier
 ```
 
-- The first letter of a function, method, field or property name also decides its visibility (see [Declarations](Syntax-Declarations.md)).
+- Access is set with `public` and `private`, and the case of a name follows its kind (see [Declarations](Syntax-Declarations.md#2-visibility-and-naming)).
 
 ## 1.4 Keywords
 
@@ -685,7 +685,7 @@ package main;
 
 import std.io.Console;
 
-class Box { public int V = 1; }
+class Box { public int V { get; set; } = 1; }
 
 void Main(string[] args) {
     Box a = new Box();
@@ -708,8 +708,8 @@ package main;
 import std.io.Console;
 
 class Point {
-    public int X = 1;
-    public int Y = 2;
+    public int X { get; set; } = 1;
+    public int Y { get; set; } = 2;
     public int Sum() { return this.X + Y; }
 }
 
@@ -917,8 +917,8 @@ package main;
 import std.io.Console;
 
 class Point {
-    public int X = 0;
-    public int Y = 0;
+    public int X { get; set; } = 0;
+    public int Y { get; set; } = 0;
 }
 
 void Main(string[] args) {
@@ -1434,7 +1434,7 @@ package main;
 
 import std.io.Console;
 
-class R { public int V = 1; }
+class R { public int V { get; set; } = 1; }
 
 void Main(string[] args) {
     using (var r = new R()) {
@@ -1521,21 +1521,21 @@ A function declared directly inside a block is visible in that block, before or 
 
 ```nz fragment output="16 6\n"
 int factor = 3;
-int square(int v) {
-    return v * v;
-}
-int times(int v) => v * factor;
-Console.WriteLine($"{square(4)} {times(2)}");
-```
-
-```nz fragment warning="visible only in its block"
 int Square(int v) {
     return v * v;
 }
-Console.WriteLine($"{Square(2)}");
+int Times(int v) => v * factor;
+Console.WriteLine($"{Square(4)} {Times(2)}");
 ```
 
-- A local function cannot change the variables it captures; an uppercase name gives a warning (lowercase means "not public").
+```nz fragment error="must start with an uppercase letter"
+int square(int v) {
+    return v * v;
+}
+Console.WriteLine($"{square(2)}");
+```
+
+- A local function cannot change the variables it captures. Its name is PascalCase, as every function's is.
 
 ## 5.19 `try`, `catch` and `finally`
 
@@ -1680,8 +1680,8 @@ package main;
 import std.io.Console;
 
 class Point {
-    public int X = 0;
-    public int Y = 0;
+    public int X { get; set; } = 0;
+    public int Y { get; set; } = 0;
 }
 
 void Main(string[] args) {
@@ -1900,7 +1900,7 @@ dynamic o = 1;
 ```nz error="`as` takes a class out of an `object`, not out of a value of type `A?`"
 package main;
 
-class A { public int X = 0; }
+class A { public int X { get; set; } = 0; }
 
 void Main(string[] args) {
     A? a = new A();

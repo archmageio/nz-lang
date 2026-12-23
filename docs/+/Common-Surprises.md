@@ -8,7 +8,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 |---|---|---|
 | `var b = a;` for a class, expecting two names for one object | a class instance has one owner: `var b = a;` moves it and `a` cannot be used afterwards | pass it with `in` to lend it, or use `Shared<T>` ([1](#1-assignment-moves-an-owned-value), [2](#2-lend-with-in-instead-of-sharing-a-reference)) |
 | a method that stores a parameter in a field | an `in` parameter is borrowed from the caller, and a class field cannot keep a borrow | take the parameter by value and move it in, or keep the borrow in a `ref struct` ([3](#3-only-a-ref-struct-keeps-a-borrow)) |
-| `public` and `private` to set access | the first letter decides: `Count` is public, `count` is private | spell the name for the access you mean ([4](#4-the-first-letter-sets-the-access)) |
+| the first letter of a name to set access (`Count` public, `count` private) | access is set by `public` and `private`; with no keyword a member is private | write `public` on what other types use ([4](#4-access-is-set-by-a-keyword-not-by-the-first-letter)) |
 | `string s = null;` | a non-optional type never holds `null` | `string? s = null;` ([5](#5-null-is-for-optional-types-only)) |
 | `int x;` with the value given later | a local must be given a value when it is declared | `int x = 0;` ([6](#6-a-local-must-have-a-value)) |
 | `a as B`, `(B)a` on a class value | `as` and a downcast take a class out of an `object` only; on a base class value they are refused | `if (a is B b) { ... }` ([7](#7-as-and-downcasts)) |
@@ -42,7 +42,7 @@ package main;
 
 import std.io.Console;
 
-class Box { public int V; }
+class Box { public int V { get; set; } }
 
 void Main(string[] args) {
     Box a = new Box();
@@ -62,7 +62,7 @@ package main;
 
 import std.io.Console;
 
-class Box { public int V = 1; }
+class Box { public int V { get; set; } = 1; }
 
 void Show(in Box b) { Console.WriteLine(b.V); }
 
@@ -80,7 +80,7 @@ The borrow of an `in` parameter belongs to the caller. A class cannot keep it in
 ~~~nz error="cannot move out of `in` parameter `b`"
 package main;
 
-class Box { public int V; }
+class Box { public int V { get; set; } }
 
 class Holder {
     Box? held;
@@ -97,29 +97,31 @@ package main;
 
 import std.io.Console;
 
-class Box { public int V; }
+class Box { public int V { get; set; } }
 
 ref struct Holder {
-    in Box Held;
+    public in Box held;
 }
 
 void Main(string[] args) {
     var b = new Box { V = 7 };
-    var h = new Holder { Held = in b };
-    Console.WriteLine(h.Held.V);
+    var h = new Holder { held = in b };
+    Console.WriteLine(h.held.V);
 }
 ```
 
-## 4. The first letter sets the access
+## 4. Access is set by a keyword, not by the first letter
 
-A name that starts with an uppercase letter is public and one that starts with a lowercase letter is private, whatever else is written, so every use of a name shows its access:
+Access says which code may name a declaration. `public` lets any code name it. `private` keeps a member inside its type. With no keyword, a member (field, method, property, constructor) is private, and a top-level declaration (type, function, delegate, alias) is visible inside its package only. The first letter of a name does not change access: the case of a name follows its kind (see the [Style Guide](Style-Guide.md#1-names)), so `Read` with no keyword is a private method.
 
-~~~nz error="member `count` is local to `Counter`"
+Write `public` on every member that another type uses, as below.
+
+~~~nz error="count"
 package main;
 
 class Counter {
-    int Count;
-    int count;
+    private int count;
+    public int Count => count;
 }
 
 void Main(string[] args) {
@@ -129,7 +131,7 @@ void Main(string[] args) {
 }
 ~~~
 
-`c.Count` is allowed. Marking an uppercase name `private`, or a lowercase one `public`, is a warning or an error that tells you to rename it.
+`c.Count` is allowed: the property is `public`. `c.count` is refused: the field is `private` to `Counter`.
 
 ## 5. `null` is for optional types only
 
@@ -208,7 +210,7 @@ A class has no base class with a `ToString` to override, so an `override` of it 
 package main;
 
 class P {
-    public int X;
+    public int X { get; set; }
     public override string ToString() { return "p"; }
 }
 
@@ -223,7 +225,7 @@ package main;
 import std.io.Console;
 
 class P {
-    public int X = 3;
+    public int X { get; set; } = 3;
     public string Describe() { return $"P({X})"; }
 }
 
@@ -283,7 +285,7 @@ import std.io.Console;
 import std.memory.Cell;
 import std.memory.Shared;
 
-class Box { public Cell<int> V = new Cell<int>(0); }
+class Box { public Cell<int> V { get; set; } = new Cell<int>(0); }
 
 void Main(string[] args) {
     Shared<Box> s = new Shared<Box>(new Box());
@@ -319,7 +321,7 @@ package main;
 import std.io.Console;
 
 class R : IDisposable {
-    void Dispose() { Console.WriteLine("closed"); }
+    public void Dispose() { Console.WriteLine("closed"); }
 }
 
 void Main(string[] args) {
@@ -351,7 +353,7 @@ Managed features such as a tracing collector would come as opt-in libraries, use
 package main;
 
 class G<T> {
-    static int N;
+    static int n;
 }
 
 void Main(string[] args) { }
@@ -398,7 +400,7 @@ package main;
 
 import std.io.Console;
 
-class Box { public int V = 1; }
+class Box { public int V { get; set; } = 1; }
 
 void Show(in Box b) { Console.WriteLine(b.V); }
 
@@ -494,16 +496,16 @@ package main;
 import std.io.Console;
 
 struct Point {
-    public int X;
-    public int Y;
+    public int x;
+    public int y;
 }
 
 void Main(string[] args) {
     mut Point a = new Point();
-    a.X = 1;
+    a.x = 1;
     mut Point b = a;
-    b.X = 2;
-    Console.WriteLine($"{a.X} {b.X}");
+    b.x = 2;
+    Console.WriteLine($"{a.x} {b.x}");
 }
 ```
 
@@ -515,12 +517,12 @@ package main;
 import std.io.Console;
 import std.collections.List;
 
-struct Bag { public List<int> Items = new List<int>(); }
+struct Bag { public List<int> items = new List<int>(); }
 
 void Main(string[] args) {
     Bag a = new Bag();
     Bag b = a;
-    Console.WriteLine(a.Items.Count);
+    Console.WriteLine(a.items.Count);
 }
 ~~~
 
@@ -532,13 +534,13 @@ package main;
 import std.io.Console;
 
 [#Clone]
-struct Tag { public string Name = ""; }
+struct Tag { public string name = ""; }
 
 void Main(string[] args) {
-    Tag a = new Tag { Name = "a" };
+    Tag a = new Tag { name = "a" };
     mut Tag b = a.Clone();
-    b.Name = "b";
-    Console.WriteLine($"{b.Name} {a.Name}");
+    b.name = "b";
+    Console.WriteLine($"{b.name} {a.name}");
 }
 ```
 
@@ -556,9 +558,9 @@ import std.collections.Table;
 import std.collections.Id;
 
 public class Person {
-    public string Name;
-    public Id<Person> Friend;
-    public Person(string name) { Name = name; }
+    public string Name { get; set; }
+    public Id<Person> Friend { get; set; }
+    public Person(string name) { this.Name = name; }
 }
 
 void Main(string[] args) {

@@ -155,7 +155,7 @@ import std.collections.Dictionary;
 | `GetValueOrDefault` | `TValue GetValueOrDefault(TKey)`<br>`TValue GetValueOrDefault(TKey, TValue)` | A copy of the key's value, or `defaultValue`, or the zero value (`0`, `false`, null); only for values that are copied, and the one-argument form not for `string` values. |
 | `Keys` | `List<TKey> Keys { get; }` | The keys in insertion order, as a new list of copies (a snapshot: later changes of the dictionary do not reach it). |
 | `Values` | `List<TValue> Values { get; }` | The values in insertion order, as a new list of copies (a snapshot); only for values that are copied. |
-| `GetOrAdd` | `ref TValue GetOrAdd(TKey, TValue)` | The key's value, after adding the pair when the key is missing (the dictionary keeps a copy of `key` and of `value`; when the key is present nothing is added). The caller keeps its arguments. Read as a value, the result is a copy; only for values that are copied. |
+| `GetOrAdd` | `ref TValue GetOrAdd(TKey, TValue)` | The key's value, after adding the pair when the key is missing (the dictionary keeps a copy of `key` and of `value`; when the key is present nothing is added). The caller keeps its arguments. The result is always read as a value, a copy, so `GetOrAdd` is only for values that are copied: an owned value (a list, a class object) is refused with NZ1229, and `ref d.GetOrAdd(k, v)` or `d.GetOrAdd(k, v) += 1` is refused as for any call. For an owned value use `ContainsKey`, `Add` and the indexer. |
 | `Count` | `int Count { get; }` | The number of pairs. |
 | indexer | `this[TKey] -> TValue` | Reads or writes the element (of a dictionary: the value of the key). |
 
@@ -402,7 +402,7 @@ import std.threading.Mutex;
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new Mutex<T>(T value)` | Moves the value in. |
-| `Lock` | `MutexGuard<T> Lock()` | Waits until no other thread holds the mutex. The guard's `Value` (`ref T`) reaches the value, and dropping the guard unlocks. Locking again on the thread that holds it stops the program. |
+| `Lock` | `MutexGuard<T> Lock()` | Waits until no other thread holds the mutex. The guard's `value` (`ref T`) reaches the value, and dropping the guard unlocks. Locking again on the thread that holds it stops the program. |
 | `Dispose` | `void Dispose()` | Frees the lock; the value is dropped with the mutex. |
 
 #### `MutexGuard<T>`
@@ -415,7 +415,7 @@ import std.threading.MutexGuard;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Value` | `ref T Value` | The value: read through any guard, written through a `mut` one. |
+| `value` | `ref T value` | The value: read through any guard, written through a `mut` one. |
 | `Dispose` | `void Dispose()` | Unlocks the mutex, as dropping the guard does. |
 
 #### `RwLock<T>`
@@ -429,8 +429,8 @@ import std.threading.RwLock;
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new RwLock<T>(T value)` | Moves the value in. |
-| `Read` | `RwLockReadGuard<T> Read()` | Waits until no thread writes; the guard's `Value` (`in T`) reads the value. |
-| `Write` | `RwLockWriteGuard<T> Write()` | Waits until no thread reads or writes; the guard's `Value` (`ref T`) changes the value. Writing on a thread that reads or writes the lock already stops the program. |
+| `Read` | `RwLockReadGuard<T> Read()` | Waits until no thread writes; the guard's `value` (`in T`) reads the value. |
+| `Write` | `RwLockWriteGuard<T> Write()` | Waits until no thread reads or writes; the guard's `value` (`ref T`) changes the value. Writing on a thread that reads or writes the lock already stops the program. |
 | `Dispose` | `void Dispose()` | Frees the lock; the value is dropped with the lock. |
 
 #### `RwLockReadGuard<T>`
@@ -443,7 +443,7 @@ import std.threading.RwLockReadGuard;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Value` | `in T Value` | The value, for reading. |
+| `value` | `in T value` | The value, for reading. |
 | `Dispose` | `void Dispose()` | Ends this read, as dropping the guard does. |
 
 #### `RwLockWriteGuard<T>`
@@ -456,7 +456,7 @@ import std.threading.RwLockWriteGuard;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Value` | `ref T Value` | The value: read through any guard, written through a `mut` one. |
+| `value` | `ref T value` | The value: read through any guard, written through a `mut` one. |
 | `Dispose` | `void Dispose()` | Unlocks the `RwLock<T>`, as dropping the guard does. |
 
 ### Package `std.async`
@@ -819,7 +819,7 @@ A value on the heap with one owner. It moves as a pointer; a struct that holds i
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new Box<T>(T value)` | Moves the value in. A struct written `new T(...)` or `new T { ... }` as the argument is built in the box, never on the stack. |
-| `Value` | `T Value` | The value as a place: read, written, lent with `in` or `ref`. The box drops it when its owner drops the box. |
+| `value` | `T value` | The value as a place: read, written, lent with `in` or `ref`. The box drops it when its owner drops the box. |
 
 #### `Type`
 

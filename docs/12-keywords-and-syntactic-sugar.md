@@ -30,7 +30,7 @@ package main;
 import std.io.Console;
 
 class P {
-    int X;
+    public int X { get; set; }
 }
 
 void Main(string[] args) {
