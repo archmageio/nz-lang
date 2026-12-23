@@ -10,7 +10,7 @@
 | 2 | Semantic analysis: symbols, types, imports, `null` and `T?` |
 | 3 | Ownership and borrow checking: owned objects are freed when they leave scope, strings with their last holder |
 | 4 | Code generation: the program as C, which includes the runtime header `nz.h` |
-| 5 | The C compiler: TCC for a debug build for this machine when one is found, else `clang`; `clang` for `--release` and `--sanitize`, `zig cc` for another target, or the compiler named by `NZ_CC` (see "Build units and the object cache") |
+| 5 | The C compiler: `clang` for a debug and a release build alike, `zig cc` for another target, the compiler named by `NZ_CC`, or TCC with `--cc tcc` (see "Build units and the object cache") |
 
 `nzc check` runs stages 1 to 3; `build`, `run` and `test` run all five.
 
@@ -102,10 +102,10 @@ The VS Code extension `vscode-nz` starts the server as `nzc lsp`, with the `nzc`
 
 ## Help on the command line
 
-`nzc help` (or `nzc -h`, `nzc --help`) prints what `nzc` is, every command with one line, and the options used most. `nzc help <command>`, or `nzc <command> --help` (`-h`), prints the usage of that command, each of its options in one line, the environment variables it reads, and examples:
+`nzc help` (or `nzc -h`, `nzc --help`) prints what `nzc` is, every command with one line, and the options used most. `nzc <command> --help` (`-h`) prints the short help of that command: its usage, one line of what it does, each of its options in one line, the environment variables it reads, and examples. `nzc help <command>` prints the same and then the full description of the command, the text of its entry in "Commands" below:
 
 ```text
-$ nzc help fmt
+$ nzc fmt --help
 usage: nzc fmt [--check] <file.nz|file.md|folder>...
 
 Format NZ code in place, in its one format.
@@ -120,6 +120,8 @@ Environment:
 Examples:
   nzc fmt src
   nzc fmt --check README.md src
+
+Run `nzc help fmt` for the full description.
 ```
 
 `-h` and `--help` count anywhere after the command up to a `--`, but as the value of an option (`-o --help`); after `--`, and after the file of a script (`nzc app.nz --help`), they are the program's. The help goes to stdout and exits with 0. `nzc` with no argument prints the overview on stderr and exits with 2, as a wrong command line does.
@@ -156,7 +158,22 @@ nzc clean hello           remove what build wrote in hello/bin
 
 ## Tools and machine
 
-**`nzc env`** shows what `nzc` works with: its version, commit and build date, its own path, the runtime folder, the cache folder and the package store, the C compiler (`NZ_CC`, else `clang`), TCC and `zig` with the path found and the first line of their version, or `not found`, and the `NZ_` variables that are set. It changes nothing and exits with 0. **`nzc targets`** lists the targets `--target` takes, with their short names, triples and whether a program built for them runs on this machine. Both take `--format json` for one JSON object.
+**`nzc env`** shows what a build would use and where each came from: the version, commit and build date of `nzc` and its own path; the runtime folder (from `NZ_RUNTIME`, next to `nzc`, or the source tree `nzc` was built from); the default target (this machine, unless `--target` names another); the cache folder (from `NZ_CACHE_DIR`, `XDG_CACHE_HOME` or `HOME`) and the package store; the C compiler (`NZ_CC`, else `clang` for every build), TCC (used only with `--cc tcc`) and `zig` (from `NZ_ZIG`, next to `nzc`, the `zig` that built `nzc`, or the PATH), each with the path found and the first line of its version, or `not found`; and the `NZ_` variables that are set. It changes nothing and exits with 0:
+
+```text
+$ nzc env
+nzc            0.0.105 (96f0250dca93 2026-12-23)
+path           /home/u/.local/bin/nzc
+host           x86_64-linux
+runtime        /home/u/.local/bin/runtime  (from next to nzc)
+target         x86_64-linux  (this machine; --target picks another)
+cache          /home/u/.cache/nzc  (from HOME)
+package store  /home/u/.cache/nzc/pkg
+C compiler     /usr/bin/clang (Debian clang version 19.1.7 (3+b1))  (from the default for every build; `zig cc` for another target)
+TCC            not found  (looked in: PATH; used only with --cc tcc)
+zig            /home/u/.local/zig/zig (0.17.1)  (from PATH)
+```
+ **`nzc targets`** lists the targets `--target` takes, with their short names, triples and whether a program built for them runs on this machine. Both take `--format json` for one JSON object.
 
 **`nzc completions <bash|zsh|fish|powershell>`** prints a completion script for the shell: the commands, the options of each command, the values of `--format`, `--cc` and `--target`, and the commands after `help`. Load it from the shell's start file:
 
@@ -317,9 +334,11 @@ The cache is the folder `NZ_CACHE_DIR` when set, else `$XDG_CACHE_HOME/nzc`, els
 
 **The TLS client.** A program that has `TlsClient` (every program with `std.net.http`, whose client speaks `https://`) links one more object: the TLS client of the Zig standard library, which `nzc` compiles from the runtime folder with `zig build-obj` for the target of the build, whatever the C compiler. It takes the `zig` that a cross build takes (`NZ_ZIG`, next to `nzc`, the `zig` that built `nzc`, the PATH). The object is kept in the cache like a unit, so only the first such build for a target compiles it. Without a `zig` the program still builds, with a note, and its TLS calls fail with `TlsError.NotAvailable`.
 
-**TCC for debug builds.** A debug build for this machine (`build`, `run` and `test` without `--release`, `--sanitize` or `--target`) uses TCC, the Tiny C Compiler, when one is found: `NZ_TCC`, else `tcc` on the PATH (an empty `NZ_TCC` turns it off). TCC compiles C many times faster than `clang`, so the edit-run loop is short. TCC is optional: it is not bundled, and without it a debug build uses `clang` as before (on a terminal, a one-line note says so). TCC is used on x86_64 Linux. A unit TCC cannot compile is compiled with `clang` instead, with a note (`nzc: note: TCC could not compile ...`), and the next build of that unit goes to `clang` at once. Objects that TCC made are linked by TCC.
+**One C compiler for debug and release builds.** A debug build uses the compiler of a release build: `clang` for this machine, `zig cc` for another target, or `NZ_CC`. Two compilers can treat undefined behaviour in C differently, so with two a program could work in a debug build and fail in a release build; with one it cannot.
 
-`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build. `--cc clang` or `--cc tcc` picks the compiler of one build; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. TCC 0.9.28 and later write the same kind of debug information as `clang` (DWARF), with less in it: a local variable has its name, type and place but not the line of its declaration (see "Debugging"). Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
+**TCC with `--cc tcc`.** `--cc tcc` builds a debug build for this machine with TCC, the Tiny C Compiler, which compiles C several times faster than `clang`: `NZ_TCC`, else `tcc` on the PATH (an empty `NZ_TCC` means none). TCC is optional and not bundled, and is used on x86_64 Linux. A unit TCC cannot compile is compiled with `clang` instead, with a note (`nzc: note: TCC could not compile ...`), and the next build of that unit goes to `clang` at once. Objects that TCC made are linked by TCC.
+
+`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build but one with `--cc tcc`. `--cc clang` is the default; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. TCC 0.9.28 and later write the same kind of debug information as `clang` (DWARF), with less in it: a local variable has its name, type and place but not the line of its declaration (see "Debugging"). Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
 
 ## `--leaks` and `--sanitize`
 
@@ -546,7 +565,7 @@ Check the program, translate it to C and compile it to an executable.
 | `--leaks` | Build in the allocation report: live objects and strings are printed at exit. |
 | `--sanitize` | Build with the address and undefined-behavior sanitizers (this machine only). |
 | `--rebuild` | Compile every C unit again, whatever the object cache holds. |
-| `--cc clang\|tcc` | The C compiler; by default TCC for a debug build here, else clang. |
+| `--cc clang\|tcc` | The C compiler: clang (the default) or TCC (a debug build here only). |
 | `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
 | `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
 | `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
@@ -583,7 +602,7 @@ Build the program in a temporary folder and run it; `--` passes arguments.
 | `--leaks` | Build in the allocation report: live objects and strings are printed at exit. |
 | `--sanitize` | Build with the address and undefined-behavior sanitizers (this machine only). |
 | `--rebuild` | Compile every C unit again, whatever the object cache holds. |
-| `--cc clang\|tcc` | The C compiler; by default TCC for a debug build here, else clang. |
+| `--cc clang\|tcc` | The C compiler: clang (the default) or TCC (a debug build here only). |
 | `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
 | `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
 | `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
@@ -619,7 +638,7 @@ Build the `[Test]` functions and run each in its own process.
 | `--leaks` | No effect: `test` always fails a test that leaves objects alive. |
 | `--sanitize` | Build with the address and undefined-behavior sanitizers (this machine only). |
 | `--rebuild` | Compile every C unit again, whatever the object cache holds. |
-| `--cc clang\|tcc` | The C compiler; by default TCC for a debug build here, else clang. |
+| `--cc clang\|tcc` | The C compiler: clang (the default) or TCC (a debug build here only). |
 | `-j n` | How many C units compile at once, 1 to 64 (default: one per processor). |
 | `--stack-size size` | The program's stack: bytes or `K`, `M`, `G` (64K to 1T); else `StackSize`. |
 | `-L dir` | Add a folder where the linker looks for `[Link]` libraries (repeatable). |
@@ -867,7 +886,7 @@ nzc targets --format json
 nzc env [--format human|json]
 ```
 
-Show the version, the tools found and the folders `nzc` uses.
+Show the zig, C compiler, runtime, target and cache a build uses, and why.
 
 | Option | Meaning |
 |---|---|
@@ -913,7 +932,7 @@ nzc parse app.nz
 nzc help [command]
 ```
 
-Print this overview, or the usage and options of one command.
+Print this overview, or the usage, options and description of one command.
 
 ```text
 nzc help
