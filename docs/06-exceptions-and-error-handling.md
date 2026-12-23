@@ -62,8 +62,10 @@ Exceptions are the main way to report an error, and `bool TryX(..., out T)` the 
 
 ```nz-api
 public union Result<T, E>(Ok<T>, Err<E>);
-public record struct Ok<T>(T Value);
-public record struct Err<E>(E Error);
+[#Record]
+public struct Ok<T>(T Value);
+[#Record]
+public struct Err<E>(E Error);
 ```
 
 `new Ok<int>(1)` converts to `Result<int, string>` as any case converts to its union, and a `switch` reads it:
@@ -124,24 +126,25 @@ void Main(string[] args) {
 }
 ```
 
-`Ok` and `Err` are positional `record struct`s: `record struct Point(int X, int y);` declares a struct whose public fields are its parameters, whatever their case. `new Point(1, 2)` gives them their values in order, `new Point()` gives each its default, and `var (a, b) = p;` takes them apart in order:
+`Ok` and `Err` are records, written with the macro `[#Record]`: `[#Record] struct Point(int X, int Y);` declares a struct whose public fields are its parameters (PascalCase), with `==`, `!=` and `ToString()` that use their values. `new Point(1, 2)` gives them their values in order, `new Point()` gives each its default, and `var (a, b) = p;` takes them apart in order:
 
 ```nz output="1 2 0\n"
 package main;
 
 import std.io.Console;
 
-record struct Point(int X, int y);
+[#Record]
+struct Point(int X, int Y);
 
 void Main(string[] args) {
     Point p = new Point(1, 2);
     var (a, b) = p;
     Point z = new Point();
-    Console.WriteLine($"{a} {p.y} {z.X}");
+    Console.WriteLine($"{a} {p.Y} {z.X}");
 }
 ```
 
-`new Point()` needs a default for every parameter: a non-optional class or struct has none in NZ, because a non-optional type never holds `null` (section [1.7](01-basic-null-safety-io.md#17-null-safety)). So `new Ok<C>()` with a class `C`, and `new P()` for `record struct P(C Item)`, are errors that ask for the values (`new Ok<C>(Value)`); declare the parameter optional (`C? Item`) to allow `new P()`. A `string` parameter is the empty string in `new P()`. `record class P(int X);` (or `record P(int X);`) is a positional record class: the same public fields and `new P(1)`, but it is not taken apart with `var (a, b) = p;`. `with`, record equality and `ToString` are not supported yet. A program's own type named `Result` hides the built-in one, and `?` (below) works only on the built-in one.
+`new Point()` needs a default for every parameter: a non-optional class or struct has none in NZ, because a non-optional type never holds `null` (section [1.7](01-basic-null-safety-io.md#17-null-safety)). So `new Ok<C>()` with a class `C`, and `new P()` for `[#Record] struct P(C Item)`, are errors that ask for the values (`new Ok<C>(Value)`); declare the parameter optional (`C? Item`) to allow `new P()`. A `string` parameter is the empty string in `new P()`. `[#Record] class P(int X);` is a record class: the same public fields, `new P(1)`, `==` and `ToString()`, but it is not taken apart with `var (a, b) = p;`. `with` is not supported. A program's own type named `Result` hides the built-in one, and `?` (below) works only on the built-in one.
 
 ### Passing errors on with `?`
 

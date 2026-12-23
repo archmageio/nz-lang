@@ -263,7 +263,7 @@ void Main(string[] args) {
 
 A `switch` on an optional is allowed: `null` matches the missing value, and every other pattern except `var`, `_` and `not ...` needs a value. A constant pattern on an `int?` tests the value, and an `int` constant matches a `double`.
 
-**Property, positional and `var` patterns**. `{ X: 0, Y: > 1 }` matches a value whose fields match; `Point { X: 0 }` also tests the type (on a union, the case; on an optional, not null), and `{ }` matches any value that is not null. `(p, q)` matches a tuple element by element, and `Pair(p, q)` a positional `record struct` by its parameters (tuples and positional records, no user `Deconstruct`). `var x` matches every value, `null` included, and binds it; a name after a property or positional pattern binds the matched value (`{ X: > 0 } p`). A variable under `or` or `not` is an error.
+**Property, positional and `var` patterns**. `{ X: 0, Y: > 1 }` matches a value whose fields match; `Point { X: 0 }` also tests the type (on a union, the case; on an optional, not null), and `{ }` matches any value that is not null. `(p, q)` matches a tuple element by element, and `Pair(p, q)` a `[#Record] struct` by its parameters (tuples and `[#Record] struct`s, no user `Deconstruct`). `var x` matches every value, `null` included, and binds it; a name after a property or positional pattern binds the matched value (`{ X: > 0 } p`). A variable under `or` or `not` is an error.
 
 ```nz output="origin y-axis 3 far\n1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz \nbig 5 bad\n"
 package main;
@@ -276,7 +276,8 @@ class Point {
     public int Y { get; set; } = 0;
 }
 
-record struct Pair(int A, int B);
+[#Record]
+struct Pair(int A, int B);
 
 Point P(int x, int y) {
     mut Point p = new Point();

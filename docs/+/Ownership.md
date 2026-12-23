@@ -333,7 +333,7 @@ There is no `[#Copy]`: plain structs copy without it, and it is refused with a m
 
 ## Equality, hashes and text: `[#Equals]`, `[#Hash]`, `[#Format]`
 
-Three more macros write members from the fields of a class, struct, union or record, at compile time: nothing is looked up while the program runs. They combine with each other and with `[#Clone]`, each on a line of its own before the type.
+Three more macros write members from the fields of a class, struct, union or record, at compile time: nothing is looked up while the program runs. They combine with each other and with `[#Clone]`, each on a line of its own before the type. The macro `[#Record]` ([Records](Syntax-Declarations.md#33-records-record)) writes the work of `[#Equals]` and `[#Format]` itself, together with the constructor from its parameters, and takes `[#Hash]` beside it.
 
 - `[#Equals]` writes `Equals(in T other)` and the operators `==` and `!=`. Two values are equal when every stored field is equal, in declaration order; two union values when they hold the same case and its values are equal. A string compares by its text, a `decimal` by its value (`1.0m` equals `1.00m`), an optional when both are null or both hold equal values, and a list, an array or a tuple element by element. A real number compares as `==` does, except that `NaN` equals `NaN`, so that a value is always equal to itself. With `[#Equals]` a class compares by value; a class without it keeps comparing by identity (the same object).
 - `[#Hash]` writes `GetHashCode()`, which mixes the hashes of the same fields. It needs `[#Equals]` on the same type, so equal values always have equal hashes. The hash of a string, like the hash of a dictionary key, depends on a seed chosen when the program starts, so a hash is the same within one run but may differ between runs.
@@ -2172,7 +2172,7 @@ Dropping a container drops what it owns: a list frees its elements, an object fr
 Dropping a value frees the **object first, then its fields in declaration order**, each field completely (with everything it owns) before the next field. The order is the same for every shape:
 
 - a class object is freed, then its fields drop from the first declared to the last; a field holding another object drops that object the same way before the next field;
-- a struct, tuple or positional `record struct` is not freed itself (it lives in its variable, field or element); its fields drop in declaration order in its place;
+- a struct, tuple or `[#Record] struct` is not freed itself (it lives in its variable, field or element); its fields drop in declaration order in its place;
 - a union drops the case it holds, in its place;
 - an optional drops its value when it has one;
 - a `List<T>`, `Dictionary<K, V>` or `HashSet<T>` is freed first, then its elements drop in order (a dictionary's entries in insertion order, the key before the value), then the storage that held them;

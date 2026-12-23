@@ -413,8 +413,10 @@ A union that holds itself through a box, an expression evaluated by a `switch`:
 package main;
 import std.io.Console;
 
-record struct Num(int V);
-record struct Add(Box<Expr> L, Box<Expr> R);
+[#Record]
+struct Num(int V);
+[#Record]
+struct Add(Box<Expr> L, Box<Expr> R);
 union Expr(Num, Add);
 
 int Eval(in Expr e) {
@@ -499,8 +501,10 @@ void Main(string[] args) {
 ~~~nz error="`Expr` contains itself by value through `Add`; hold the inner `Expr` in a `Box<Expr>`"
 package main;
 
-record struct Num(int V);
-record struct Add(Expr L, Expr R);
+[#Record]
+struct Num(int V);
+[#Record]
+struct Add(Expr L, Expr R);
 union Expr(Num, Add);
 
 void Main(string[] args) { }
