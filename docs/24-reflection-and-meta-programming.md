@@ -41,7 +41,7 @@ package main;
 [Cache(60 * 60)]
 class UsersController {
     [Column("id")]
-    int Id;
+    int id;
 }
 
 void Main(string[] args) { }
@@ -64,7 +64,7 @@ import std.io.Console;
 import std.collections.List;
 
 struct Point {
-    public int X;
+    public int x;
 }
 
 string Kind<T>() => typeof(T).FullName;
@@ -88,7 +88,7 @@ package main;
 import std.io.Console;
 
 struct Point {
-    public int X;
+    public int x;
 }
 
 string Describe(Type t) {
@@ -121,7 +121,7 @@ object o = 5;
 ```nz fragment output="5\n"
 object o = new Box<int>(5);
 if (o is Box<int> b) {
-    Console.WriteLine(b.Value);
+    Console.WriteLine(b.value);
 }
 ```
 
@@ -139,15 +139,15 @@ package main;
 import std.io.Console;
 
 class Dog {
-    public string Name;
+    public string Name { get; set; }
 
-    Dog(string name) {
-        Name = name;
+    public Dog(string name) {
+        this.Name = name;
     }
 }
 
 class Cat {
-    public int Lives = 9;
+    public int Lives { get; set; } = 9;
 }
 
 string What(in object o) {
@@ -194,10 +194,10 @@ import std.collections.List;
 [#Equals]
 [#Format]
 class Money {
-    public long Cents;
+    public long Cents { get; set; }
 
-    Money(long cents) {
-        Cents = cents;
+    public Money(long cents) {
+        this.Cents = cents;
     }
 }
 

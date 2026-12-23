@@ -30,8 +30,8 @@ import geo.{Origin, Distance2};
 void Main(string[] args) {
     Point a = Origin();
     Point b = new Point();
-    b.X = 3;
-    b.Y = 4;
+    b.x = 3;
+    b.y = 4;
     Console.WriteLine($"squared distance = {Distance2(in a, in b)}");
 }
 ```
@@ -40,9 +40,9 @@ void Main(string[] args) {
 // examples/packages/geo/point.nz
 package geo;
 
-public class Point {
-    int X;
-    int Y;
+public struct Point {
+    public int x;
+    public int y;
 }
 
 public Point Origin() {
@@ -54,12 +54,12 @@ public Point Origin() {
 // examples/packages/geo/distance.nz
 package geo;
 
-int square(int n) {
+int Square(int n) {
     return n * n;
 }
 
 public int Distance2(in Point a, in Point b) {
-    return square(b.X - a.X) + square(b.Y - a.Y);
+    return Square(b.x - a.x) + Square(b.y - a.y);
 }
 ```
 
@@ -77,7 +77,7 @@ A folder name must be a plain identifier (ASCII letters, digits and `_`, not sta
 
 ### One namespace per package
 
-The files of a package share one namespace. A function or type declared in `point.nz` is visible in `distance.nz` without an import (`Point` in `Distance2` above), and two files cannot declare the same name: the second is `duplicate declaration`. Visibility follows 2.4, and at the top level **private means visible in the whole package**: `square` above can be called from `point.nz` too, but not from `app`. Only what is public (a function that starts with an uppercase letter, a type written `public`) can be imported by another package.
+The files of a package share one namespace. A function or type declared in `point.nz` is visible in `distance.nz` without an import (`Point` in `Distance2` above), and two files cannot declare the same name: the second is `duplicate declaration`. At the top level a declaration without `public` is **visible in the whole package**: `Square` above can be called from `point.nz` too, but not from `app`. Only what is written `public` can be imported by another package (see [20.3](#203-access-modifiers)).
 
 Imports belong to one file. A file that does not write `import std.io.Console;` cannot use `Console`, even when another file of its package does.
 
@@ -190,7 +190,7 @@ hello/
 `Package.nz` is NZ, limited to one declaration whose value is an object initializer of the library type `PackageManifest`, with constant values:
 
 ```nz output=""
-PackageManifest Package = new PackageManifest {
+PackageManifest manifest = new PackageManifest {
     Name = "hello",
     Version = "0.1.0",
     Source = "src",
@@ -295,24 +295,18 @@ Importing a package of the standard library takes no part in a cycle.
 
 ## 20.3 Access modifiers
 
-The **first letter of the name** decides the visibility of functions, methods, fields and properties:
+Two rules govern a name, and they are separate. **Access** says which code may use a declaration: it is written with a keyword. **Casing** is how a name is spelled: it follows the kind of declaration, and the compiler checks it. The first letter of a name never sets access.
 
-| Spelling | Meaning |
+### Access
+
+| Keyword | Who may use it |
 |---|---|
-| `Add` | visible from outside |
-| `add` or `_add` | local |
+| `public` | any code, in any package |
+| `private` | only the type it is declared in |
+| no keyword, on a member | only the type it is declared in, as `private` |
+| no keyword, on a top-level declaration | only its own package |
 
-The keywords `public` and `private` may be written as well. An explicit keyword wins over the letter, except that `public` on a name that starts with a lowercase letter is an error.
-
-A `class`, `struct`, `interface` or `enum` is private (visible inside its package) unless it is written `public`. Local variables are not affected.
-
-```nz error="must start with an uppercase letter"
-package main;
-
-public int add() { return 1; }
-
-void Main(string[] args) { }
-```
+A member here is a field, method, property, event, constructor or indexer. Interface members are public. Local variables have no access keyword.
 
 ```nz error="local"
 package main;
@@ -327,11 +321,35 @@ void Main(string[] args) {
 }
 ```
 
+A declaration that another package can use must not show, in its signature, a type that package cannot name: a `public` method of a `public` class that returns a type without `public` is an error (NZ4950). The check holds in every package, `main` included.
+
+### Casing
+
+| Starts with an uppercase letter | Starts with a lowercase letter or `_` |
+|---|---|
+| types, methods, functions, local functions, properties, events, constants, delegates, type aliases | fields, statics, parameters, locals |
+
+A name of the wrong case is an error that names the spelling to write: NZ0563 for a name that must start with an uppercase letter, NZ0564 for one that must start with a lowercase letter. Names are ASCII.
+
+```nz error="must start with an uppercase letter"
+package main;
+
+public int add() { return 1; }
+
+void Main(string[] args) { }
+```
+
+The names that `import c` brings in, and `extern` functions and their parameters, keep the spelling of the C code and are not checked. Every name that `import c` brings in is public.
+
+### Fields of a class
+
+A class keeps its fields to itself. A public instance field of a class is an error (NZ0565): keep the field private and show it with a public property. The fields of a struct or a record may be public. The standard library has two public class fields, `Box<T>.value` and the `value` of a lock guard, because they are read, written and lent with `in` and `ref`, which a property cannot be.
+
 ```nz
 package main;
 
 class Counter {
-    int Count;
+    public int Count { get; set; }
 }
 
 void Main(string[] args) {
@@ -339,5 +357,60 @@ void Main(string[] args) {
     int n = c.Count;
 }
 ```
+
+### Across two packages
+
+A project with the packages `main` and `geo`. `Point` and the members that `main` uses are `public`; the field `moves` has no keyword and stays inside `Point`:
+
+```text
+proj/
+  main/main.nz     package main;
+  geo/point.nz     package geo;
+```
+
+```text
+package geo;
+
+public class Point {
+    int moves;
+
+    public int X { get; private set; }
+    public int Y { get; private set; }
+
+    public Point(int x, int y) {
+        X = x;
+        Y = y;
+    }
+
+    public mut void Shift(int dx) {
+        X += dx;
+        moves++;
+    }
+
+    public int Moves() => moves;
+}
+```
+
+```text
+package main;
+
+import std.io.Console;
+import geo.Point;
+
+class Walker {
+    public static int Walk(ref Point p) {
+        p.Shift(2);
+        return p.X;
+    }
+}
+
+void Main(string[] args) {
+    mut var p = new Point(1, 2);
+    Console.WriteLine(Walker.Walk(ref p));
+    Console.WriteLine(p.Moves());
+}
+```
+
+`nzc run main` in `proj` prints `3` and `1`. In `main`, `p.moves` is an error (``member `moves` is local to `Point` ``), and so is `p.X = 5`, as the `set` of `X` is private to `Point`.
 
 Previous: [19. Design patterns](19-design-patterns.md#19-design-patterns) · [Contents](README.md) · Next: [21. Networking fundamentals](21-networking-fundamentals.md#21-networking-fundamentals)

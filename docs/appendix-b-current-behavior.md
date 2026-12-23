@@ -93,16 +93,16 @@ import std.io.Console;
 import std.collections.List;
 
 struct P {
-    int X;
-    mut void Bump() { X = X + 1; }
+    public int x;
+    public mut void Bump() { x = x + 1; }
 }
 
 void Main(string[] args) {
     mut List<P> ps = new List<P>();
     ps.Add(new P());
-    ps[0].X = 5;
+    ps[0].x = 5;
     ps[0].Bump();
-    Console.WriteLine($"{ps[0].X}");
+    Console.WriteLine($"{ps[0].x}");
 }
 ```
 
@@ -112,8 +112,8 @@ A `mut` method needs a place it can change. On a value that no variable holds (t
 package main;
 
 struct P {
-    int X;
-    mut void Bump() { X = X + 1; }
+    int x;
+    public mut void Bump() { x = x + 1; }
 }
 
 P Make() { return new P(); }
@@ -150,7 +150,7 @@ import std.io.Console;
 import std.memory.Shared;
 import std.memory.WeakReference;
 
-class Node { int N = 7; }
+class Node { int n = 7; }
 
 Shared<Node> Make() { return new Shared<Node>(new Node()); }
 

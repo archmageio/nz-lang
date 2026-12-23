@@ -109,7 +109,7 @@ Structs have their own chapter: [4. Struct](04-struct.md#4-struct).
 
 ## 1.4.5 Interface
 
-An **interface** lists methods that a class or struct promises to have. A type names its interfaces after a colon (`class Dog : IPet`), and an interface may inherit other interfaces (`interface IPet : IAnimal`). Interface members are public methods, so their names start with an uppercase letter; the implementing method has the same name, parameters (with their `in`/`ref` modes) and return type, and is a public instance method. A member may have a body: a **default member**, used by every type that does not declare the member itself. An interface holds methods only: no fields, properties, operators, static members or generic methods.
+An **interface** lists methods that a class or struct promises to have. A type names its interfaces after a colon (`class Dog : IPet`), and an interface may inherit other interfaces (`interface IPet : IAnimal`). Interface members are public methods, named in PascalCase as every method is; the implementing method has the same name, parameters (with their `in`/`ref` modes) and return type, and is written `public`. A member may have a body: a **default member**, used by every type that does not declare the member itself. An interface holds methods only: no fields, properties, operators, static members or generic methods.
 
 A class converts to any interface it implements, directly or through inherited interfaces, and the **interface value** owns the object as the class variable did: the conversion moves it, and dropping the interface value drops the object. A call through an interface value runs the method of the object's class (dynamic dispatch). Interface values go wherever class values go: locals, parameters, fields, `I?`, lists, arrays and dictionary values. To share an interface value, share a class that holds it.
 
@@ -131,13 +131,13 @@ interface IPet : IAnimal {
 }
 
 class Dog : IPet {
-    string Speak() { return "woof"; }
-    string Name() { return "Rex"; }
+    public string Speak() { return "woof"; }
+    public string Name() { return "Rex"; }
 }
 
 class Cat : IAnimal {
-    string Speak() { return "meow"; }
-    string Describe() { return "a cat"; }
+    public string Speak() { return "meow"; }
+    public string Describe() { return "a cat"; }
 }
 
 void Main(string[] args) {
@@ -168,8 +168,8 @@ interface ICounter {
 
 class Counter : ICounter {
     int n;
-    int Peek() { return n; }
-    mut void Bump() { n++; }
+    public int Peek() { return n; }
+    public mut void Bump() { n++; }
 }
 
 void Show(in ICounter c) {
@@ -190,7 +190,7 @@ interface ICounter {
 
 class Counter : ICounter {
     int n;
-    mut void Bump() { n++; }
+    public mut void Bump() { n++; }
 }
 
 void Main(string[] args) { }
@@ -206,8 +206,8 @@ interface IShape {
 }
 
 struct Square : IShape {
-    int Side;
-    int Area() { return Side * Side; }
+    int side;
+    int Area() { return side * side; }
 }
 
 void Main(string[] args) {
@@ -452,7 +452,7 @@ package main;
 import std.io.Console;
 
 class C {
-    int N;
+    public int N { get; set; }
 }
 
 void Main(string[] args) {
@@ -554,9 +554,9 @@ package main;
 
 import std.io.Console;
 
-class Cat { public string Name = "Tom"; }
-class Dog { public int Age = 3; }
-struct Bird { public int Wings = 2; }
+class Cat { public string Name { get; set; } = "Tom"; }
+class Dog { public int Age { get; set; } = 3; }
+struct Bird { public int wings = 2; }
 
 union Pet(Cat, Dog, Bird);
 
@@ -564,7 +564,7 @@ string Describe(in Pet p) {
     return p switch {
         Cat c => $"cat {c.Name}",
         Dog d => $"dog of {d.Age}",
-        Bird b => $"bird with {b.Wings} wings",
+        Bird b => $"bird with {b.wings} wings",
     };
 }
 
@@ -574,7 +574,7 @@ void Main(string[] args) {
     p = new Bird();
     Console.WriteLine(Describe(in p));
     if (p is Bird b) {
-        Console.WriteLine($"{b.Wings}");
+        Console.WriteLine($"{b.wings}");
     }
     Pet q = (Pet)new Dog();
     Console.WriteLine($"{q is Dog} {Describe(in q)}");
@@ -610,12 +610,12 @@ import std.io.Console;
 
 class Cat { }
 class Dog { }
-struct Bird { public int Wings = 2; }
+struct Bird { public int wings = 2; }
 
 union Pet(Cat, Dog, Bird) {
     public int Legs() {
         return this switch {
-            Bird b => b.Wings,
+            Bird b => b.wings,
             _ => 4,
         };
     }

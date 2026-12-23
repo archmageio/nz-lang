@@ -106,9 +106,9 @@ import std.io.Console;
 import std.collections.List;
 
 class Log : IDisposable {
-    string Name = "";
-    Log(string name) { Name = name; }
-    void Dispose() { Console.WriteLine($"close {Name}"); }
+    string name = "";
+    public Log(string name) { this.name = name; }
+    public void Dispose() { Console.WriteLine($"close {this.name}"); }
 }
 
 void Keep(ref List<Log> logs, Log log) {
@@ -140,9 +140,9 @@ package main;
 import std.io.Console;
 
 class Log : IDisposable {
-    string Name = "";
-    Log(string name) { Name = name; }
-    void Dispose() { Console.WriteLine($"close {Name}"); }
+    string name = "";
+    public Log(string name) { this.name = name; }
+    public void Dispose() { Console.WriteLine($"close {this.name}"); }
 }
 
 void Main(string[] args) {
@@ -159,7 +159,7 @@ void Main(string[] args) {
 package main;
 
 class Log : IDisposable {
-    void Dispose() { }
+    public void Dispose() { }
 }
 
 void Main(string[] args) {
@@ -177,10 +177,10 @@ package main;
 import std.io.Console;
 
 class Log : IDisposable {
-    string Name = "";
-    Log(string name) { Name = name; }
-    void Dispose() {
-        Console.WriteLine($"close {Name}");
+    string name = "";
+    public Log(string name) { this.name = name; }
+    public void Dispose() {
+        Console.WriteLine($"close {this.name}");
         throw new InvalidOperationException("disk full");
     }
 }
@@ -201,7 +201,7 @@ Only the owner of a value can end it: a local variable or a parameter passed by 
 package main;
 
 class Log : IDisposable {
-    void Dispose() { }
+    public void Dispose() { }
 }
 
 void Close(in Log l) {

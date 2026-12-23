@@ -402,7 +402,7 @@ import std.threading.Mutex;
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new Mutex<T>(T value)` | Moves the value in. |
-| `Lock` | `MutexGuard<T> Lock()` | Waits until no other thread holds the mutex. The guard's `Value` (`ref T`) reaches the value, and dropping the guard unlocks. Locking again on the thread that holds it stops the program. |
+| `Lock` | `MutexGuard<T> Lock()` | Waits until no other thread holds the mutex. The guard's `value` (`ref T`) reaches the value, and dropping the guard unlocks. Locking again on the thread that holds it stops the program. |
 | `Dispose` | `void Dispose()` | Frees the lock; the value is dropped with the mutex. |
 
 #### `MutexGuard<T>`
@@ -415,7 +415,7 @@ import std.threading.MutexGuard;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Value` | `ref T Value` | The value: read through any guard, written through a `mut` one. |
+| `value` | `ref T value` | The value: read through any guard, written through a `mut` one. |
 | `Dispose` | `void Dispose()` | Unlocks the mutex, as dropping the guard does. |
 
 #### `RwLock<T>`
@@ -429,8 +429,8 @@ import std.threading.RwLock;
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new RwLock<T>(T value)` | Moves the value in. |
-| `Read` | `RwLockReadGuard<T> Read()` | Waits until no thread writes; the guard's `Value` (`in T`) reads the value. |
-| `Write` | `RwLockWriteGuard<T> Write()` | Waits until no thread reads or writes; the guard's `Value` (`ref T`) changes the value. Writing on a thread that reads or writes the lock already stops the program. |
+| `Read` | `RwLockReadGuard<T> Read()` | Waits until no thread writes; the guard's `value` (`in T`) reads the value. |
+| `Write` | `RwLockWriteGuard<T> Write()` | Waits until no thread reads or writes; the guard's `value` (`ref T`) changes the value. Writing on a thread that reads or writes the lock already stops the program. |
 | `Dispose` | `void Dispose()` | Frees the lock; the value is dropped with the lock. |
 
 #### `RwLockReadGuard<T>`
@@ -443,7 +443,7 @@ import std.threading.RwLockReadGuard;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Value` | `in T Value` | The value, for reading. |
+| `value` | `in T value` | The value, for reading. |
 | `Dispose` | `void Dispose()` | Ends this read, as dropping the guard does. |
 
 #### `RwLockWriteGuard<T>`
@@ -456,7 +456,7 @@ import std.threading.RwLockWriteGuard;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Value` | `ref T Value` | The value: read through any guard, written through a `mut` one. |
+| `value` | `ref T value` | The value: read through any guard, written through a `mut` one. |
 | `Dispose` | `void Dispose()` | Unlocks the `RwLock<T>`, as dropping the guard does. |
 
 ### Package `std.async`
@@ -819,7 +819,7 @@ A value on the heap with one owner. It moves as a pointer; a struct that holds i
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new Box<T>(T value)` | Moves the value in. A struct written `new T(...)` or `new T { ... }` as the argument is built in the box, never on the stack. |
-| `Value` | `T Value` | The value as a place: read, written, lent with `in` or `ref`. The box drops it when its owner drops the box. |
+| `value` | `T value` | The value as a place: read, written, lent with `in` or `ref`. The box drops it when its owner drops the box. |
 
 #### `Type`
 

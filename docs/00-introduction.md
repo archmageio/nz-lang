@@ -102,12 +102,13 @@ The `examples/` folder holds more programs that run the same way, for example `.
 
 **Debug and release builds.** `build`, `run` and `test` make a debug build unless `--release` is given. A debug build compiles the C without optimisation and with debug info (`-g`), and the C carries `#line` directives that name the `.nz` file and line of every statement, so gdb, lldb and sanitizer reports show NZ source: `break main.nz:12` stops on line 12 of `main.nz`. A release build compiles the C with `-O2` (and `-fwrapv -fno-strict-aliasing`, so the optimiser keeps every behaviour of the debug build) and without debug info: it runs faster and prints exactly what the debug build prints. `--release` is accepted by `build`, `run` and `test`.
 
-**Warnings.** A warning is a problem that does not stop the build. It prints as `Warning:` with the source line. After all the diagnostics of a run comes one summary line that names the path as you typed it, such as `main.nz: 1 warning(s)` or `main.nz: 1 error(s), 2 warning(s)`. `check` still ends with `ok` and exit code 0 when there are only warnings. The warnings are: `private` on a name that starts with an uppercase letter, which is public anyway; a `package` line that differs from its folder; an import of the package of the same file (see [20.1](20-module-system-and-visibility.md#201-packages)); a `///` documentation comment that is not attached to a declaration (see **Comments** below); and an attribute name the compiler does not know (see [24.1](24-reflection-and-meta-programming.md#241-attributes)). The first one:
+**Warnings.** A warning is a problem that does not stop the build. It prints as `Warning:` with the source line. After all the diagnostics of a run comes one summary line that names the path as you typed it, such as `main.nz: 1 warning(s)` or `main.nz: 1 error(s), 2 warning(s)`. `check` still ends with `ok` and exit code 0 when there are only warnings. The warnings are: a `package` line that differs from its folder; an import of the package of the same file (see [20.1](20-module-system-and-visibility.md#201-packages)); a `///` documentation comment that is not attached to a declaration (see **Comments** below); and an attribute name the compiler does not know (see [24.1](24-reflection-and-meta-programming.md#241-attributes)). The last one:
 
-```nz warning="starts with an uppercase letter"
+```nz warning="unknown attribute"
 package main;
 
-private int Add() {
+[Cache(60)]
+int Add() {
     return 1;
 }
 
@@ -118,7 +119,7 @@ The exit code of `nzc` is 0 on success, 1 when the program has errors (or when `
 
 ## 0.3 Characteristics, Rules and Naming
 
-> ⚠️ Note: NZ is **case-sensitive**, and the first letter of a name decides the visibility of functions and members, and types are private unless they are written `public` (see [20.3](20-module-system-and-visibility.md#203-access-modifiers)).
+> ⚠️ Note: NZ is **case-sensitive**. Access is set with `public` and `private`, and the case of a name follows its kind: types, functions, methods and properties start with an uppercase letter, fields, locals and parameters with a lowercase one (see [20.3](20-module-system-and-visibility.md#203-access-modifiers)).
 
 **File naming**
 
@@ -138,7 +139,7 @@ The exit code of `nzc` is 0 on success, 1 when the program has errors (or when `
 - **Familiar syntax**, with three rules of its own:
   1. `package a.b;` at the top of every file and `import a.b.C;` replace `namespace`. A folder is a package, and `import` brings in one name, an alias, a group or a whole package (see [20.1](20-module-system-and-visibility.md#201-packages)).
   2. The opening brace `{` stays on the same line.
-  3. The first letter of a name decides the visibility of functions, methods, fields and properties (`Add` is public, `add` is private); classes, structs, interfaces and enums are private unless they are written `public`.
+  3. Access is written with a keyword: a member without `public` is private to its type, and a top-level declaration without `public` is seen only in its package. The first letter of a name follows its kind and sets no access.
 
 **Comments**:
 

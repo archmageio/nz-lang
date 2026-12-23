@@ -658,7 +658,7 @@ An identity cast moves an owned object like an assignment does, so after `K b = 
 ~~~nz error="use of moved value `a`"
 package main;
 
-class K { public int V = 3; }
+class K { public int V { get; set; } = 3; }
 
 void Main(string[] args) {
     K a = new K();
@@ -792,7 +792,7 @@ void Main(string[] args) {
 - **Overflow** is checked: `const int Big = 2147483647 + 1;` is an error, and so is `2147483647 + 1` (or `1 / 0`) on constants anywhere outside `unchecked`.
 - **Scope.** A local constant is in scope in its whole block, as any local (see [Variables](#variables)): using it before its declaration is an error, even where a top-level or member constant of the same name exists, and so is naming it in its own value (`const int K = K + 1;`). A local function written after the constant reads it, wherever it is called.
 - **Writing** a constant is an error, as is passing it by `ref`.
-- **Visibility** follows the first-letter rule of members and top-level names (see [Visibility](20-module-system-and-visibility.md#203-access-modifiers)); a lowercase member constant is seen only inside its type.
+- **Visibility** is set with `public` and `private` (see [Visibility](20-module-system-and-visibility.md#203-access-modifiers)); a member constant without `public` is seen only inside its type.
 - **In `switch` patterns** a named constant works like a literal: `x switch { Max => ..., _ => ... }`; on a value of a smaller integer type an `int` constant that fits works too (`const int Five = 5;` on a `byte`), as a literal does, and one that does not fit is an error. On an enum value a name pattern is a variant (`Red` or `Color.Red`). A pattern that an earlier arm already handles is an error, and so is any arm after `_`.
 
 ### Default values (`default`)

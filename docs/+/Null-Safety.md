@@ -13,7 +13,7 @@ The main claim of NZ: **a non-optional type never holds `null`, and a `T?` canno
 ```nz error="no default value"
 package main;
 
-class Node { public int V; }
+class Node { public int V { get; set; } }
 
 void Main(string[] args) {
     var a = new Node[3];
@@ -81,9 +81,9 @@ package main;
 import std.io.Console;
 
 public class Node {
-    public int V;
-    public Node? Next;
-    public Node(int v) { V = v; }
+    public int V { get; set; }
+    public Node? Next { get; set; }
+    public Node(int v) { this.V = v; }
 }
 
 Node? Find(int k) {
@@ -116,8 +116,8 @@ package main;
 import std.io.Console;
 
 public class Node {
-    public int V;
-    public Node(int v) { V = v; }
+    public int V { get; set; }
+    public Node(int v) { v = v; }
 }
 
 Node? Find(int k) {
@@ -178,12 +178,12 @@ package main;
 import std.io.Console;
 
 public class Node {
-    public int V;
-    public Node(int v) { V = v; }
+    public int V { get; set; }
+    public Node(int v) { this.V = v; }
 }
 
 public class Holder {
-    public Node? Head;
+    public Node? Head { get; set; }
 
     public mut int Fill() {
         Head ??= new Node(5);
@@ -206,13 +206,13 @@ package main;
 import std.io.Console;
 
 public class Node {
-    public int V;
-    public Node? Next;
-    public Node(int v) { V = v; }
+    public int V { get; set; }
+    public Node? Next { get; set; }
+    public Node(int v) { this.V = v; }
 }
 
 public class List2 {
-    public Node? Head;
+    public Node? Head { get; set; }
 
     public int First() {
         if (Head == null) { return 0; }
@@ -235,12 +235,12 @@ void Main(string[] args) {
 package main;
 
 public class Node {
-    public int V;
-    public Node(int v) { V = v; }
+    public int V { get; set; }
+    public Node(int v) { v = v; }
 }
 
 public class Holder {
-    public Node? Head;
+    public Node? Head { get; set; }
     public mut void Clear() { Head = null; }
 }
 

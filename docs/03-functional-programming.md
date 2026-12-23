@@ -146,8 +146,8 @@ package main;
 import std.io.Console;
 
 public class Timer : IDisposable {
-    public string Name;
-    public Timer(string name) { Name = name; }
+    public string Name { get; set; }
+    public Timer(string name) { this.Name = name; }
     public void Dispose() { Console.WriteLine("drop " + Name); }
 }
 
@@ -414,7 +414,7 @@ import std.io.Console;
 enum Color { Red, Green }
 
 class P {
-    int X;
+    public int X { get; set; }
     public int Twice() => X * 2;
 }
 
@@ -489,23 +489,23 @@ import std.io.Console;
 int Total(int n) {
     int bonus = 10;
 
-    int sum = add(n);
+    int sum = Add(n);
 
-    int add(int x) {
+    int Add(int x) {
         return x + bonus;
     }
 
-    return sum + add(1);
+    return sum + Add(1);
 }
 
 int Fact(int n) {
-    int fact(int k) {
+    int Fact(int k) {
         if (k <= 1) {
             return 1;
         }
-        return k * fact(k - 1);
+        return k * Fact(k - 1);
     }
-    return fact(n);
+    return Fact(n);
 }
 
 void Main(string[] args) {
@@ -519,26 +519,26 @@ void Main(string[] args) {
 - **Where.** A local function is a statement directly inside a braced block: a function body, the body of an `if` or a loop, a plain block, a `defer` block. It cannot be the unbraced body of an `if`, `else`, `while`, `for`, `foreach` or `using`, a `for` initializer, or follow `defer`:
 
 ```nz fragment error="a local function must be declared directly inside a block"
-if (args.Length == 0) int g() { return 1; }
+if (args.Length == 0) int G() { return 1; }
 ```
 
 - **Visible only in its block.** The name is known from the start of the block to its end, and nowhere else:
 
 ```nz fragment error="unknown name"
 {
-    int g() { return 8; }
+    int G() { return 8; }
     Console.WriteLine($"{g()}");
 }
-int h = g();
+int h = G();
 ```
 
 - **What it can read.** The variables declared before it, in its own block or an enclosing one: locals, parameters, loop variables and `is` bindings. A variable or constant of the block declared later cannot be used inside the function (``cannot use local `x` before it is declared``, the block-scope rule of [Variables](01-basic.md#variables)). In a method it can also read the fields and properties of the object and call methods that do not change it. A local function that calls another local function reads what that one reads, too.
 - **Calls before the declaration.** A function that reads no variable can be called anywhere in its block. One that does can be called only where every variable it reads is already declared; the same holds for a call from inside another local function:
 
 ```nz fragment error="which is not declared at this point"
-int r = early();
+int r = Early();
 int x = 1;
-int early() { return x; }
+int Early() { return x; }
 ```
 
 - **Read-only.** A local function only reads what it captures. It cannot assign a captured variable (also with `++` or `+=`), pass it by `ref`, move it, write a field or element of it, or call a method on it that changes it. The same holds for `this` in a method:
@@ -548,10 +548,10 @@ package main;
 
 void Main(string[] args) {
     int count = 0;
-    void bump() {
+    void Bump() {
         count = count + 1;
     }
-    bump();
+    Bump();
 }
 ```
 
@@ -571,15 +571,15 @@ void Swap(ref int a, ref int b) {
 void Main(string[] args) {
     mut int x = 1;
     mut int y = 2;
-    void swapThem(ref int p, ref int q) {
+    void SwapThem(ref int p, ref int q) {
         Swap(ref p, ref q);
     }
-    swapThem(ref x, ref y);
+    SwapThem(ref x, ref y);
     Console.WriteLine($"{x} {y}");
-    void addTo(ref int total, int amount) {
+    void AddTo(ref int total, int amount) {
         total = total + amount;
     }
-    addTo(ref x, 5);
+    AddTo(ref x, 5);
     Console.WriteLine($"{x}");
 }
 ```
@@ -588,9 +588,9 @@ void Main(string[] args) {
 
 ```nz fragment output="5\n"
 mut int x = 1;
-int f() { return x; }
+int F() { return x; }
 x = 5;
-Console.WriteLine($"{f()}");
+Console.WriteLine($"{F()}");
 ```
 
 - **Optionals are not narrowed inside.** The body is checked once, so a captured `T?` is not known to be non-null in it, even when every call is inside an `if (x != null)`. Test it inside the function. A call does not undo the caller's own checks, except through a `ref` parameter ([Null Safety](+/Null-Safety.md)):
@@ -598,8 +598,8 @@ Console.WriteLine($"{f()}");
 ```nz fragment error="possibly null"
 string? s = null;
 if (s != null) {
-    int f() { return s.Length; }
-    int n = f();
+    int F() { return s.Length; }
+    int n = F();
 }
 ```
 
@@ -611,14 +611,14 @@ package main;
 import std.io.Console;
 
 class Counter {
-    int Step = 2;
-    int Value = 10;
+    int step = 2;
+    int value = 10;
 
-    int Next() {
-        int plus() {
-            return Value + Step;
+    public int Next() {
+        int Plus() {
+            return value + step;
         }
-        return plus();
+        return Plus();
     }
 }
 
@@ -632,29 +632,29 @@ void Main(string[] args) {
 package main;
 
 class Counter {
-    int Value = 10;
+    int value = 10;
 
     void Grow() {
-        void bump() {
-            Value = Value + 1;
+        void Bump() {
+            value = value + 1;
         }
-        bump();
+        Bump();
     }
 }
 
 void Main(string[] args) { }
 ~~~
 
-- **Names.** A local function is written with a lower-case first letter: it is visible only in its block, so the rule "an upper-case name is public" does not apply, and it takes no `public` or `private`. An upper-case name works but gives a warning (an error with `-Werror`):
+- **Names.** A local function is named in PascalCase, as every function is. It is visible only in its block and takes no `public` or `private`. A name that starts with a lowercase letter is refused:
 
-```nz warning="visible only in its block"
+```nz error="must start with an uppercase letter"
 package main;
 
 void Main(string[] args) {
-    int Helper(int x) {
+    int helper(int x) {
         return x;
     }
-    int r = Helper(1);
+    int r = helper(1);
 }
 ```
 
@@ -668,25 +668,25 @@ import std.io.Console;
 int Abs(int v) { return 100; }
 
 void Main(string[] args) {
-    int abs(int v) { return v; }
-    Console.WriteLine($"{abs(-3)}");
+    int Abs(int v) { return v; }
+    Console.WriteLine($"{Abs(-3)}");
 }
 ```
 
 ```nz fragment error="already declared"
-int n = 1;
-int n() { return 2; }
+int Next() { return 1; }
+int Next() { return 2; }
 ```
 
 - **Jumps.** `return` leaves the local function and has its own result type. `break` and `continue` cannot reach a loop of the enclosing function:
 
 ~~~nz fragment error="`break` is only valid inside a loop"
 while (true) {
-    int f() {
+    int F() {
         break;
         return 1;
     }
-    int r = f();
+    int r = F();
 }
 ~~~
 
@@ -698,9 +698,9 @@ package main;
 import std.io.Console;
 
 void Main(string[] args) {
-    int f() { return 1; }
-    Func<int> g = f;
-    var h = f;
+    int F() { return 1; }
+    Func<int> g = F;
+    var h = F;
     Console.WriteLine($"{g()} {h()}");
 }
 ```

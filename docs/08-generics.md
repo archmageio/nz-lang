@@ -83,14 +83,14 @@ interface IShape {
 }
 
 class Square : IShape {
-    int Side = 2;
-    int Area() { return Side * Side; }
+    int side = 2;
+    public int Area() { return side * side; }
 }
 
 struct Rect : IShape {
-    int W;
-    int H;
-    int Area() { return W * H; }
+    public int w;
+    public int h;
+    public int Area() { return w * h; }
 }
 
 int Total<T>(in T a, in T b) where T : IShape {
@@ -107,7 +107,7 @@ T Max<T>(T a, T b) where T : IComparable<T> {
 
 void Main(string[] args) {
     var s = Make<Square>();
-    var r = new Rect { W = 2, H = 3 };
+    var r = new Rect { w = 2, h = 3 };
     Console.WriteLine($"{Total(in s, in s)} {Total(in r, in r)}");
     Console.WriteLine($"{Max(3, 7)} {Max("pear", "apple")} {'a'.CompareTo('b')}");
 }

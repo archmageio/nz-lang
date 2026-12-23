@@ -33,7 +33,7 @@ package main;
 import std.io.Console;
 
 class Node {
-    string Name = "n";
+    public string Name { get; set; } = "n";
 }
 
 string Eat(Node n) {

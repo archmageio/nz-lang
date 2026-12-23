@@ -16,14 +16,14 @@ import std.interop.*;
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 struct Packed {
-    public byte Tag;
-    public int Value;
+    public byte tag;
+    public int value;
 }
 
 [StructLayout(LayoutKind.Sequential)]
 struct Natural {
-    public byte Tag;
-    public int Value;
+    public byte tag;
+    public int value;
 }
 
 void Main(string[] args) {
@@ -46,14 +46,14 @@ import std.interop.*;
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 struct Packed {
-    public byte Tag;
-    public int Value;
+    public byte tag;
+    public int value;
 }
 
 void Main(string[] args) {
     Packed p = new Packed();
     unsafe {
-        int* v = &p.Value;
+        int* v = &p.value;
     }
 }
 ```

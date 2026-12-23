@@ -189,7 +189,7 @@ import std.memory.RefCell;
 import std.memory.Shared;
 
 class Node {
-    public RefCell<List<int>> Items = new RefCell<List<int>>(new List<int>());
+    public RefCell<List<int>> Items { get; set; } = new RefCell<List<int>>(new List<int>());
 }
 
 void Main(string[] args) {
@@ -474,8 +474,8 @@ import std.io.Console;
 import std.result.{Result, Ok, Err};
 
 class ParseError {
-    string Text = "";
-    int Position;
+    public string Text { get; set; } = "";
+    public int Position { get; set; }
 }
 
 Result<int, ParseError> ParseDigit(string text, int position) {
@@ -786,12 +786,12 @@ import std.diag.Diag;
 import std.result.{Result, Ok, Err};
 
 class Reading {
-    int Value;
+    public int Value { get; set; }
 }
 
 class ParseError {
-    string Text = "";
-    int Position;
+    public string Text { get; set; } = "";
+    public int Position { get; set; }
 }
 
 Result<int, ParseError> ParseDigit(string text, int position) {
@@ -844,7 +844,7 @@ import std.diag.Diag;
 import std.result.{Result, Ok, Err};
 
 class Box {
-    int N = 1;
+    int n = 1;
 }
 
 Result<Box, string> Make(bool ok) {
@@ -870,7 +870,7 @@ package main;
 import std.io.Console;
 
 class Box {
-    int N = 1;
+    int n = 1;
 }
 
 void Main(string[] args) {
@@ -945,7 +945,7 @@ The compiler follows the paths that reach a `finally` block: the end of the `try
 package main;
 import std.io.Console;
 
-class Box { public int N; }
+class Box { public int N { get; set; } }
 void Keep(Box b) { }
 
 void Main(string[] args) {

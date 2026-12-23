@@ -112,16 +112,15 @@ void Main() {
 
 ## 5. Names and access
 
-The case of a name follows its kind and the compiler checks it: types, methods, properties, constants and enum members are PascalCase (`Counter`, `Add`, `Count`); fields, locals and parameters are camelCase (`count`, `lineCount`); interfaces start with `I`; packages are lowercase.
+The case of a name follows its kind and the compiler checks it: types, methods, properties, constants and enum members are PascalCase (`Counter`, `Add`, `Count`); fields, statics, locals and parameters are camelCase (`count`, `lineCount`); interfaces start with `I`; packages are lowercase.
 
-Access is set by a keyword, never by the first letter. **(being built)**
+Access is set by a keyword, never by the first letter.
 
 - `public`: any code may name it. `private`: only code inside the same type.
 - No keyword: a member (field, method, property, constructor) is private; a top-level declaration (type, function) is visible inside its package only.
-- A field of a class is private; a public property exposes it. A struct may have public fields.
-- A public declaration may not name a type that is not public in its signature.
-
-Until this is released, the compiler of today makes a member with no keyword public when its name starts with an uppercase letter. Write `public` or `private` on every member another type uses, as in the examples on this page, and the code means the same under both.
+- A field of a class is private; a public property exposes it (a public class field is an error). A struct or record may have public fields. `Box<T>.value` and the `value` of a lock guard are the two public class fields, in the standard library.
+- A public declaration may not name a type that is not public in its signature. This holds in every package.
+- Names that `import c` brings in keep their C spelling, and all of them are public.
 
 ## 6. Ownership and borrowing
 
@@ -234,7 +233,7 @@ async Task Main() {
 
 - `Thread.Spawn(move () => ...)` (in `std.threading`) starts a thread and gives a `ThreadHandle<T>`; `Join()` waits and gives the result. `Thread.Start` runs a lambda with no result.
 - The lambda is `move`: captured values move into the thread. The compiler checks that each can go to another thread: `Shared<T>`, borrows, function values and tasks cannot.
-- Data that several threads change lives in a `Mutex<T>` or `RwLock<T>`, shared through `Arc<T>`. `Lock()` gives a guard; the value is reached through the guard's `Value`, and the lock is released when the guard is dropped.
+- Data that several threads change lives in a `Mutex<T>` or `RwLock<T>`, shared through `Arc<T>`. `Lock()` gives a guard; the value is reached through the guard's `value`, and the lock is released when the guard is dropped.
 - Outside `unsafe` code, a program that compiles has no data race.
 
 ```nz output="8000\n"
@@ -250,15 +249,15 @@ void Main() {
     var a = total;
     var b = total;
     var t1 = Thread.Start(move () => {
-        for (int i = 0; i < 4000; i++) { mut var g = a.Lock(); g.Value += 1; }
+        for (int i = 0; i < 4000; i++) { mut var g = a.Lock(); g.value += 1; }
     });
     var t2 = Thread.Start(move () => {
-        for (int i = 0; i < 4000; i++) { mut var g = b.Lock(); g.Value += 1; }
+        for (int i = 0; i < 4000; i++) { mut var g = b.Lock(); g.value += 1; }
     });
     t1.Join();
     t2.Join();
     var g = total.Lock();
-    Console.WriteLine(g.Value);
+    Console.WriteLine(g.value);
 }
 ```
 
