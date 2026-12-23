@@ -155,7 +155,7 @@ import std.collections.Dictionary;
 | `GetValueOrDefault` | `TValue GetValueOrDefault(TKey)`<br>`TValue GetValueOrDefault(TKey, TValue)` | A copy of the key's value, or `defaultValue`, or the zero value (`0`, `false`, null); only for values that are copied, and the one-argument form not for `string` values. |
 | `Keys` | `List<TKey> Keys { get; }` | The keys in insertion order, as a new list of copies (a snapshot: later changes of the dictionary do not reach it). |
 | `Values` | `List<TValue> Values { get; }` | The values in insertion order, as a new list of copies (a snapshot); only for values that are copied. |
-| `GetOrAdd` | `ref TValue GetOrAdd(TKey, TValue)` | The key's value, after adding the pair when the key is missing (the dictionary keeps a copy of `key` and of `value`; when the key is present nothing is added). The caller keeps its arguments. Read as a value, the result is a copy; only for values that are copied. |
+| `GetOrAdd` | `ref TValue GetOrAdd(TKey, TValue)` | The key's value, after adding the pair when the key is missing (the dictionary keeps a copy of `key` and of `value`; when the key is present nothing is added). The caller keeps its arguments. The result is always read as a value, a copy, so `GetOrAdd` is only for values that are copied: an owned value (a list, a class object) is refused with NZ1229, and `ref d.GetOrAdd(k, v)` or `d.GetOrAdd(k, v) += 1` is refused as for any call. For an owned value use `ContainsKey`, `Add` and the indexer. |
 | `Count` | `int Count { get; }` | The number of pairs. |
 | indexer | `this[TKey] -> TValue` | Reads or writes the element (of a dictionary: the value of the key). |
 
