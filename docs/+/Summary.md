@@ -66,7 +66,7 @@ void Main() {
 - A property shows data: `public int Count => count;` or `public int Count { get; set; }`. An interface declares methods; properties in interfaces are not supported yet.
 - `object` holds any class object and has no members: test the type with `is` or `switch`.
 - User code declares one form of each name: no two methods with one name and different parameters. Only the standard library has several forms (`Console.WriteLine`).
-- A method that changes its object is written `mut` when it is public, virtual, abstract or in an interface; the caller's variable must then be `mut` too.
+- A method that changes its object is written `mut` when it is public, virtual, override, abstract, extern or in an interface; the caller's variable must then be `mut` too.
 
 ```nz output="Circle 3\n2\n"
 package main;
