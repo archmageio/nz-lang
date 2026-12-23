@@ -50,6 +50,7 @@ ARC is never the default: it is used only where it is written, so a hot path nev
 
 ## Documentation
 
+- [NZ on one page](docs/+/Summary.md): every rule needed to write correct code, in one short page
 - [Language guide](docs/README.md): the full tour of the language
 - [Syntax reference](docs/+/Syntax-Reference.md): every construct with its syntax and an example
 - [Grammar](docs/+/Grammar.md): the grammar in EBNF, `spec/grammar.ebnf`, checked against the compiler's parser

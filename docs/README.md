@@ -193,5 +193,6 @@ Deep dives that the chapters link to:
 - [Ownership and Borrowing](+/Ownership.md)
 - [Standard Library](+/Standard-Library.md)
 - [Style Guide](+/Style-Guide.md)
+- [NZ on one page](+/Summary.md)
 - [Syntax Reference, Part 2: Declarations](+/Syntax-Declarations.md)
 - [Syntax Reference](+/Syntax-Reference.md)
