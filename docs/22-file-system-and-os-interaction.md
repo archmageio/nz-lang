@@ -160,6 +160,8 @@ A `Process` owns its settings, the pipes and the captured output, and dropping i
 | `Environment.Exit(code)` | ends the program at once with the status |
 | `Environment.ExitCode` | the status a normal end of `void Main` gives |
 
+Every thread may call these members. The runtime orders the reads and writes of the environment among themselves, so a thread that lists the variables while another sets one gets a whole list, before or after the change. `ExitCode` is read and set atomically; `ExitCode += 1` on two threads at once may still lose one of the two updates, as it is a read and then a write.
+
 ## 22.4 Time and dates
 
 `std.time` has three types, all plain data that copies:

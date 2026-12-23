@@ -237,7 +237,11 @@ for_statement = "for" "(" [ for_initializer ] ";" [ expression ] ";" [ expressio
 
 for_initializer = local_declaration | deconstruction | local_constant | expression ;
 
-foreach_statement = "foreach" "(" ( "var" | type ) IDENT "in" expression ")" embedded_statement ;
+foreach_statement = "foreach" "(" foreach_variable IDENT "in" expression ")" embedded_statement ;
+
+(* The variable borrows each element in place with `in` or `ref`. It is never an optional
+   borrow and takes no lifetime: it borrows an element that is there, for one pass. *)
+foreach_variable = [ "in" | "ref" ] ( "var" | value_type ) ;
 
 switch_statement = "switch" "(" expression ")" "{" { switch_section } "}" ;
 

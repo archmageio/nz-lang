@@ -286,7 +286,7 @@ async Task Main() {
 
 ### Time limits
 
-`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited, and gives its result. When the time runs out first, the task is cancelled (its drops and `finally` blocks run, a spawned task's too) and a `TimeoutException` is thrown at the `await`, as a failure is reported everywhere else in the library.
+`Task.Timeout(task, ms)` waits for a task, or for a spawned task's handle, for at most `ms` milliseconds, counted from when it is awaited, and gives its result. The clock starts before the task first runs, and the time is looked at before each step of the task: a task whose next step comes after the time ran out is not resumed. A task cannot be stopped in the middle of a step, so one that finishes in a step that began in time gives its result. When the time runs out first, the task is cancelled (its drops and `finally` blocks run, a spawned task's too) and a `TimeoutException` is thrown at the `await`, as a failure is reported everywhere else in the library.
 
 ```nz output="left\ntimed out\n7\n"
 package main;
