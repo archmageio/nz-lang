@@ -70,7 +70,7 @@ It prints `squared distance = 25`. The `.nz` files of a package are read in orde
 Every file of a package starts with `package <name>;`. A file without one is a script, which belongs to no package (see [Scripts](#scripts)). In folder mode the name of a package is its folder: `geo/` is `geo`. A file whose `package` line says something else gets a warning, and the folder name is used:
 
 ```text
-Warning: package `application` differs from its folder `app`; the folder name is used
+Warning NZ3017: package `application` differs from its folder `app`; the folder name is used
 ```
 
 A folder name must be a plain identifier (ASCII letters, digits and `_`, not starting with a digit), and not a reserved word. A folder called `my-app`, `2app`, `my.app` or `class` cannot be a package, for example ``folder `my-app` is not a valid package name``, and for a reserved word ``folder `class` is not a valid package name: `class` is a reserved word``. The first segment `std` is reserved for the standard library, so no package of yours can be called `std` (``the package name `std` is reserved for the standard library``).
@@ -288,7 +288,7 @@ An import of a name that the file's own package also declares is an error at the
 Packages cannot import each other, directly or through other packages. The compiler reports one error per group of packages that import each other in a circle, naming the shortest cycle:
 
 ```text
-Error: import cycle: `p` imports `q`, which imports `p`; packages cannot import each other
+Error NZ3011: import cycle: `p` imports `q`, which imports `p`; packages cannot import each other
 ```
 
 Importing a package of the standard library takes no part in a cycle.
