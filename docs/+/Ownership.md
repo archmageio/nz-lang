@@ -1068,6 +1068,41 @@ void Main(string[] args) {
 }
 ```
 
+### Optional borrows
+
+An optional borrow is a borrow that may be absent: it holds either a borrow or `null`. It is not the same as a borrow of a value that may be absent, which is always there and reaches a place that holds a value or `null`. The two are written apart:
+
+- `(in T)?` and `(ref T)?` are optional borrows. The parentheses say that the `?` belongs to the borrow; they are written only directly before `?` (NZ0516).
+- `in T?` and `ref T?` borrow a `T?`, in every position: a local, a field, a return type and a parameter alike.
+
+Storing `null`, a borrow of a `T` or an optional borrow where `in T?` is written is an error that names `(in T)?` (NZ4500).
+
+```nz output="7\nTrue\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+class Node {
+    public int V;
+}
+
+(in Node)? Find(in List<Node> l, int v) {
+    foreach (in Node n in l) {
+        if (n.V == v) return in n;
+    }
+    return null;
+}
+
+void Main(string[] args) {
+    mut var l = new List<Node>();
+    l.Add(new Node { V = 7 });
+    (in Node)? hit = Find(in l, 7);
+    Console.WriteLine(hit!.V);
+    Console.WriteLine(Find(in l, 8) == null);
+}
+```
+
 A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number or a string is copied into an ordinary optional instead.
 
 ### Borrows where values go
@@ -1135,7 +1170,7 @@ package main;
 import std.collections.List;
 import std.io.Console;
 
-in string? FirstOrNone(in List<string> l) {
+(in string)? FirstOrNone(in List<string> l) {
     return l.Count > 0 ? in l[0] : null;
 }
 
