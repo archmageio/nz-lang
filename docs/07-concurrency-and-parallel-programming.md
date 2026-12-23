@@ -382,7 +382,7 @@ void Main() {
 }
 ```
 
-`Join()` ends the handle, as a move does: a handle cannot be joined twice, and only a variable the code owns can be joined. A handle that is dropped without `Join()` waits for its thread at the drop, so no thread runs longer than its handle. An exception that a thread does not catch stops the program, as on the program's own thread. A thread's stack has the size of the program's stack.
+`Join()` ends the handle, as a move does: a handle cannot be joined twice, and only a variable the code owns can be joined. A handle that is dropped without `Join()` waits for its thread at the drop, so no thread runs longer than its handle. An exception that a thread does not catch stops the program, as on the program's own thread. A thread's stack has the size of the program's stack. One call of `Console.WriteLine` writes its whole line at once, so the lines of several threads are never mixed; their order is the order in which the calls run.
 
 ### What may cross threads
 
