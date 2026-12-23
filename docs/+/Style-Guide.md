@@ -2,28 +2,27 @@
 
 A style guide is a set of choices that a language leaves open: how to name things, how to lay out code, where to write comments, and which of several correct forms to prefer. Code that follows one style reads the same whoever wrote it, so a reader spends attention on what the code does and not on how it is spelled. This page gives the style of NZ code: the style of this guide, of the examples of the compiler and of the standard library.
 
-Some choices are not left open. The compiler checks visibility by the first letter of a name, and `nzc fmt` sets the whole layout (see [Compiler](Compiler.md)). Those parts are rules the tools apply; this page explains them and adds the choices the tools leave to the writer. Every example on this page is formatted by `nzc fmt` and accepted by `nzc check`.
+Some choices are not left open. The casing of each kind of name is a rule, and `nzc fmt` sets the whole layout (see [Compiler](Compiler.md)). Those parts are rules the tools apply; this page explains them and adds the choices the tools leave to the writer. Every example on this page is formatted by `nzc fmt` and accepted by `nzc check`.
 
 ## 1. Names
 
-A name tells the reader what a thing is and, in NZ, who can see it. The first letter of the name of a function, method, field or property sets its visibility: a name that starts with an uppercase letter is visible from outside, a name that starts with a lowercase letter or `_` is local (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). So the case of a name is not only style: it is part of the program.
-
-The rest is style:
+A name tells the reader what a thing is. NZ sets who can see a declaration by keyword, not by the name: `public` lets any code name it, `private` keeps it inside its type, and with no keyword a member is private and a top-level declaration is visible inside its package (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). The case of a name follows its kind, and the compiler checks it (decision 0071):
 
 | What | Form | Examples |
 |---|---|---|
-| Types: classes, structs, interfaces, enums, unions, records | PascalCase | `Counter`, `HttpRequest` |
+| Types: classes, structs, interfaces, enums, unions, records, delegates, aliases | PascalCase | `Counter`, `HttpRequest` |
 | Interfaces | `I` and PascalCase | `IShape`, `ISource` |
 | Type parameters | `T`, or `T` and a word | `T`, `TKey`, `TValue` |
 | Enum members | PascalCase | `Color.Red` |
-| Public functions, methods, fields and properties | PascalCase | `Add`, `Count`, `ReadAll` |
-| Local functions, methods and fields | camelCase | `count`, `parseLine` |
+| Functions, methods and properties, public or not | PascalCase | `Add`, `Count`, `ReadAll` |
 | Constants | PascalCase | `Max`, `DefaultPort` |
+| Fields | camelCase | `count`, `lineCount` |
 | Local variables and parameters | camelCase | `total`, `lineCount` |
 | Packages | lowercase words | `package app.net;` |
 | Files | lowercase, `.nz` | `counter.nz` |
 
-- A name is a word or a few words, without `_` between them: `lineCount`, not `line_count`. A leading `_` is allowed for a local member and adds nothing to its meaning, so it is not used.
+- A field is data of its type, never read from outside: a public property shows it (`public int Count => count;`). So a field and its property never clash.
+- A name is a word or a few words, without `_` between them: `lineCount`, not `line_count`. A leading `_` adds nothing to a name, so it is not used.
 - A short name fits a short scope: `i` in a loop of three lines, `lineCount` in a function of thirty.
 - An abbreviation is written as a word: `HttpRequest` and `jsonText`, not `HTTPRequest`.
 - A method that returns `bool` reads as a question: `IsEmpty`, `HasKey`, `CanRead`.
@@ -38,25 +37,26 @@ import std.io.Console;
 
 const int Max = 3;
 
-interface IShape {
+public interface IShape {
     double Area();
 }
 
-class Square : IShape {
-    public double Side;
-    int corners = 4;
+public class Square : IShape {
+    double side;
 
-    public double Area() {
-        return Side * Side;
+    public Square(double side) {
+        this.side = side;
     }
 
-    public int Corners() {
-        return corners;
+    public double Side => side;
+
+    public double Area() {
+        return side * side;
     }
 }
 
 void Main(string[] args) {
-    var square = new Square { Side = 2.0 };
+    var square = new Square(2.0);
     for (int i = 0; i < Max; i++) {
         Console.WriteLine($"{square.Area()}");
     }
@@ -121,23 +121,25 @@ package main;
 
 import std.io.Console;
 
-/// A count that only goes up.
-public class Counter {
-    /// The current count, from 0.
-    public int Count;
+/// A temperature in degrees Celsius.
+public class Celsius {
+    double degrees;
 
-    /// Adds one to the count.
-    public mut void Bump() {
-        Count += 1;
+    /// Makes a temperature of `degrees` degrees.
+    public Celsius(double degrees) {
+        this.degrees = degrees;
+    }
+
+    /// The same temperature in degrees Fahrenheit.
+    public double ToFahrenheit() {
+        return degrees * 9.0 / 5.0 + 32.0;
     }
 }
 
 void Main(string[] args) {
-    mut var c = new Counter();
-    c.Bump();
-    // Twice, so the output shows that the count goes on from 1.
-    c.Bump();
-    Console.WriteLine($"{c.Count}");
+    var boiling = new Celsius(100.0);
+    // 212 is the boiling point of water at sea level.
+    Console.WriteLine($"{boiling.ToFahrenheit()}");
 }
 ```
 
@@ -146,7 +148,7 @@ void Main(string[] args) {
 Every value in NZ has one owner, and the value is freed when its owner goes out of scope (see [Ownership and Borrowing](Ownership.md)). The compiler checks the rules; style decides which of the allowed forms a program uses. The aim is code whose ownership a reader sees at once: who keeps a value, who only reads it, who changes it.
 
 - **Borrow to read, move to keep.** A function that only reads a value takes it `in`; a function that changes the caller's value takes it `ref`; a function that keeps the value (stores it in a field or a list) takes it by value, and the caller gives it up. Prefer `in` to a by-value parameter that the function only reads: the caller keeps its value and nothing is copied.
-- **`mut` only where a value changes.** A local is read-only unless it is written `mut`; a method that changes its object is written `mut`. Write `mut` where it is needed and nowhere else; the compiler warns about a `mut` on a variable that never changes.
+- **`mut` only where a value changes.** A local, a parameter or a static is read-only unless it is written `mut`; a method that changes its object can be called only on a value that may change. Write `mut` where it is needed and nowhere else; the compiler warns about a `mut` on a variable that never changes.
 - **Copy on purpose.** `Clone()` makes a copy that the code shows. Write it only where two independent values are wanted; a borrow is the usual answer.
 - **Share explicitly.** One owner is the default. When data must have several owners, the type says so: `Shared<T>` on one thread, `Arc<T>` for read-only data shared between threads (see [Shared objects](Ownership.md#shared-objects)). A `Cell<T>` or `RefCell<T>` inside a shared object is for the one part that changes.
 - **Clean up by scope.** A value that holds a resource implements `IDisposable` and is declared with `using`, so it is released when its scope ends. `defer` is for a step that is not tied to one value.
@@ -155,27 +157,24 @@ Every value in NZ has one owner, and the value is freed when its owner goes out 
 ```nz output="0\n1\n"
 package main;
 
+import std.collections.List;
 import std.io.Console;
 
-class Counter {
-    public int Count;
+/// Reads the list: borrows it for reading.
+void Show(in List<int> values) {
+    Console.WriteLine($"{values.Count}");
 }
 
-/// Reads the counter: borrows it for reading.
-void Show(in Counter c) {
-    Console.WriteLine($"{c.Count}");
-}
-
-/// Changes the caller's counter: borrows it for writing.
-void Bump(ref Counter c) {
-    c.Count += 1;
+/// Changes the caller's list: borrows it for writing.
+void Grow(ref List<int> values) {
+    values.Add(1);
 }
 
 void Main(string[] args) {
-    mut var c = new Counter();
-    Show(in c);
-    Bump(ref c);
-    Show(in c);
+    mut List<int> values = [];
+    Show(in values);
+    Grow(ref values);
+    Show(in values);
 }
 ```
 

@@ -1070,6 +1070,119 @@ void Main(string[] args) {
 
 A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number or a string is copied into an ordinary optional instead.
 
+### Borrows where values go
+
+A borrow is a type, so it goes where a value of its type goes. Four places matter most: the result of a call, the variable of a `foreach`, the two arms of `?:` and `??`, and the result of an indexer or a property. In each of them the rule is the same. Where a borrow can be kept, in a local declared `in T` or `ref T`, in a `var`, in a `return` of a function that returns a borrow, or in a field of a `ref struct`, the borrow stays a borrow and the borrow checker keeps its owner borrowed while it is used. Where a value is read, as in `string s = ...`, an argument passed by value or an operator, the place is read and its value copied.
+
+A call of a function that returns a borrow is such a borrow. `var longest = Longest(in names);` keeps `names` borrowed while `longest` is used; `string kept = Longest(in names);` copies the string, so `names` can change afterwards:
+
+```nz output="grace\ngrace\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+in string Longest(in List<string> names) {
+    mut int best = 0;
+    for (int i = 1; i < names.Count; i++) {
+        if (names[i].Length > names[best].Length) {
+            best = i;
+        }
+    }
+    return in names[best];
+}
+
+void Main(string[] args) {
+    mut var names = new List<string>();
+    names.Add("ada");
+    names.Add("grace");
+    var longest = Longest(in names);
+    Console.WriteLine(longest);
+    string kept = Longest(in names);
+    names.Add("barbara");
+    Console.WriteLine(kept);
+}
+```
+
+Changing `names` while `longest` is still used is an error:
+
+```nz error="cannot borrow `names` for writing while it is borrowed for reading"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+in string First(in List<string> names) {
+    return in names[0];
+}
+
+void Main(string[] args) {
+    mut var names = new List<string>();
+    names.Add("ada");
+    var first = First(in names);
+    names.Add("grace");
+    Console.WriteLine(first);
+}
+```
+
+`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
+
+`c ? in a : in b` and `c ? ref a : ref b` choose one of two borrows, and keep both owners borrowed while the result is used; `c ? in a : null` is an optional borrow. `??` on an optional borrow gives the borrow when one is present, else its right side: another borrow (`ob ?? in other`), or a copy when the borrowed type is copied, a number or a string for instance (`ob ?? "none"`). For a type that owns something the right side must be a borrow too (NZ4472):
+
+```nz output="30 2 1\nnone\nada\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+
+in string? FirstOrNone(in List<string> l) {
+    return l.Count > 0 ? in l[0] : null;
+}
+
+void Main(string[] args) {
+    mut int[] scores = [3, 5, 8];
+    foreach (ref int s in scores) {
+        s *= 10;
+    }
+    mut int low = 0;
+    mut int high = 0;
+    foreach (in int s in scores) {
+        ref int bucket = s < 60 ? ref low : ref high;
+        bucket += 1;
+    }
+    Console.WriteLine($"{scores[0]} {low} {high}");
+    mut var names = new List<string>();
+    Console.WriteLine(FirstOrNone(in names) ?? "none");
+    names.Add("ada");
+    Console.WriteLine(FirstOrNone(in names) ?? "none");
+}
+```
+
+An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
+
+```nz output="8 9\n"
+package main;
+
+import std.io.Console;
+
+class Grid {
+    int[] cells = new int[4];
+
+    public ref int this[int i] {
+        get { return ref cells[i]; }
+    }
+}
+
+void Main(string[] args) {
+    mut var g = new Grid();
+    g[1] = 7;
+    g[1] += 1;
+    ref int corner = ref g[3];
+    corner = 9;
+    Console.WriteLine($"{g[1]} {g[3]}");
+}
+```
+
 ## Views: `ReadOnlySpan<T>`, `Span<T>` and `str`
 
 A **view** borrows a run of values that another value owns: it is a pointer to the first value and a count, so making one copies nothing and allocates nothing. There are three:
@@ -1735,7 +1848,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs, and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
+A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so do `c.F!()` on an optional field and `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
 
 ~~~nz error="cannot borrow `inc` for writing: `inc` is not `mut`"
 package main;
@@ -2682,7 +2795,7 @@ void Main(string[] args) {
 }
 ~~~
 
-When the program runs, a borrow of a part of the value that owns something (an `in` or `ref` argument, a receiver, a `foreach`) lends the cell until the call returns or the loop is left, and replacing or changing such a part needs the cell unlent. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
+When the program runs, a borrow of a part of the value lends the cell until the call returns or the loop is left: an `in`, `ref` or `out` argument of any part, and a receiver or the collection of a `foreach` that owns something. Replacing or changing a part through `BorrowMut()` needs the cell unlent. The cell is lent as a whole, so two `ref` arguments of one call cannot both reach it, even for two different `int` fields. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
 
 ```nz stderr="nz: RefCell changed while it is borrowed" exit="1" stdout="1\n"
 package main;
@@ -2701,7 +2814,7 @@ void Main(string[] args) {
 }
 ```
 
-Parts that own nothing, such as an `int` field, are read and written without a lend: no borrow of them can be left dangling. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
+Reading a part that owns nothing, such as an `int` field, takes no lend. A value that copies goes in a `Cell<T>` instead (`new RefCell<int>(0)` is refused). The compiler checks the rest: while a borrow through a cell is in use, the cell cannot be moved, replaced or dropped, as with any borrow.
 
 Shared objects that change hold a cell. A `Shared<RefCell<T>>` is an object that every handle may change through `BorrowMut()` under these checks, and a `Shared<Cell<int>>` a counter. A `mut` call through `BorrowMut()` needs no `mut` on the variable that holds the handle. On an optional handle, `h?.Borrow()` is not supported yet: test the handle for null first.
 

@@ -476,10 +476,26 @@ import std.async.Task;
 | `Delay` (static) | `Task Delay(int)` | Waits at least the given number of milliseconds; a negative time waits no time. |
 | `Yield` (static) | `Task Yield()` | Lets the other waiting tasks run once. |
 | `Join` (static) | `Task<(A, B)> Join(Task<A>, Task<B>)` | Runs two tasks at the same time and finishes when both are done, with both results as a tuple (a task without a result adds nothing to it). When one throws, the other is cancelled. Written right after `await` or as the task of `loop.Run`. |
+| `Spawn` (static) | `TaskHandle<T> Spawn(Task<T>)` | Moves the task into one heap block that the loop of this `async` function runs beside it, and gives its handle. The task may not borrow. |
+| `WhenAll` (static) | `Task<List<T>> WhenAll(List<TaskHandle<T>>)` | Waits for every handle of the list and gives their results in its order. The first exception in the order of the list cancels the other tasks. Written right after `await` or as the task of `loop.Run`. |
+| `WhenAny` (static) | `Task<(int, T)> WhenAny(List<TaskHandle<T>>)` | Waits for the first task of the list to finish and gives its index and its result; the other tasks go on, detached. An empty list throws `ArgumentException`. Written right after `await` or as the task of `loop.Run`. |
+| `Timeout` (static) | `Task<T> Timeout(Task<T>, int)` | Waits for the task (or a handle) at most the given number of milliseconds and gives its result; when the time runs out first, the task is cancelled and `TimeoutException` is thrown. Written right after `await` or as the task of `loop.Run`. |
+
+#### `TaskHandle<T>`
+
+The handle of a spawned task: `TaskHandle` for one that gives no result, `TaskHandle<T>` for one that gives a `T`. `await h` gives the result; dropping the handle leaves the task running (detached). It moves and is never copied.
+
+```nz-api
+import std.async.TaskHandle;
+```
+
+| Member | Signature | Description |
+|---|---|---|
+| `Cancel` | `void Cancel()` | Cancels the task: it leaves from where it waits, running its drops and `finally` blocks. It ends the handle. |
 
 #### `EventLoop`
 
-Runs tasks on one thread, in order. There is no global loop: a loop is a value.
+Runs tasks on one thread, in order. There is no global loop: a loop is a value, which moves and is never copied.
 
 ```nz-api
 import std.async.EventLoop;
@@ -488,7 +504,8 @@ import std.async.EventLoop;
 | Member | Signature | Description |
 |---|---|---|
 | constructor | `new EventLoop()` | A loop with no task. |
-| `Run` | `T Run(Task<T>)` | Runs the task, and the tasks it waits for, until it finished, and gives its result. Between two polls the loop sleeps until the earliest timer of its tasks. |
+| `Run` | `T Run(Task<T>)` | Runs the task, and the tasks it waits for and the tasks spawned on the loop, until it finished, and gives its result. Between two polls the loop sleeps until the earliest timer of its tasks. |
+| `Spawn` | `TaskHandle<T> Spawn(Task<T>)` | Moves the task into one heap block that the loop runs during each `Run`, and gives its handle. Dropping the loop cancels the spawned tasks still running, newest first. |
 
 ### Package `std.interop`
 
