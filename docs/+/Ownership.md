@@ -584,6 +584,8 @@ class Holder {
 void Main(string[] args) { }
 ```
 
+The same rule holds for a `ref` parameter and for an `out` parameter whose value was moved out: the function writes the caller's own variable, and a `catch` or `finally` of the caller can read it after the exception, so it must hold a value again before anything that may throw.
+
 `Mem` of `std.memory` puts the new value in at the moment it takes the old one: `Mem.Replace(ref place, value)` gives back what `place` held, `Mem.Take(ref place)` leaves an optional place null and gives back what it held, and `Mem.Swap(ref a, ref b)` swaps two places:
 
 ```nz output="1 True 2 0\n20 10\n"

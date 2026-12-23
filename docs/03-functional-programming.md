@@ -447,7 +447,7 @@ void Main(string[] args) {
     int evens = xs.RemoveAll(x => x % 2 == 0);
     xs.Sort((a, b) => b - a);
     List<string> names = ["a", "b", "c"];
-    string[] words = Array.ConvertAll(names.ToArray(), s => s + "-");
+    mut string[] words = Array.ConvertAll(names.ToArray(), s => s + "-");
     Array.Sort(words, (a, b) => string.CompareOrdinal(b, a));
     Console.WriteLine($"{total - 5} {evens + 2} {xs[0]},{xs[1]},{xs.Count} {xs.FindIndex(x => x == 1) + 1} {words[0]}{words[1]}{words[2]}");
 }
