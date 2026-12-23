@@ -164,7 +164,11 @@ overloadable_operator = "+" | "-" | "!" | "~" | "++" | "--" | "*" | "/" | "%"
 
 (* 4. Types *)
 
-type = value_type | ( "in" | "ref" ) value_type [ "on" IDENT ] ;
+type = value_type | borrow_type | "(" borrow_type ")" "?" ;
+
+(* `in T?` is a borrow of a `T?`; `(in T)?` is an optional borrow, a borrow that may be absent.
+   A borrow type is written in parentheses only directly before "?". *)
+borrow_type = ( "in" | "ref" ) value_type [ "on" IDENT ] ;
 
 value_type = type_name { "*" } [ "?" ] [ "[" "]" ]
            | tuple_type { "*" } [ "?" ] [ "[" "]" ]
