@@ -61,7 +61,7 @@ void Main() {
 
 ## 4. Types
 
-- `class`: an object with one owner, moved by assignment (section 6). `struct`: a value; a struct of plain data is copied. `record` and `record class`: data types with equality. `interface`, `enum`, `union` (a value that holds one of its case types: `union Token(int, Plus);`) and generics `<T>` work as expected.
+- `class`: an object with one owner, moved by assignment (section 6). `struct`: a value; a struct of plain data is copied. `[#Record] class` and `[#Record] struct`: records, types whose values are their identity, with `==` and `ToString()` written by the macro. `interface`, `enum`, `union` (a value that holds one of its case types: `union Token(int, Plus);`) and generics `<T>` work as expected.
 - Constructors are written with the type's name; object initializers `new P { X = 1 }` set properties and public fields.
 - A property shows data: `public int Count => count;` or `public int Count { get; set; }`. An interface declares methods; properties in interfaces are not supported yet.
 - `object` holds any class object and has no members: test the type with `is` or `switch`.

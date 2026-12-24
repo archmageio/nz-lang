@@ -9,7 +9,7 @@ Outline:
 - Declaring a struct
 - Copy and move
 - Structs that own something
-- Records (`record struct`)
+- Records (`[#Record] struct`)
 - Structs in collections
 - C layout
 

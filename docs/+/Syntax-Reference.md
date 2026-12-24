@@ -62,7 +62,7 @@ The compiler's keyword table, generated from the compiler:
 NZ has 64 keywords: `import` `package` `void` `public` `private` `class` `struct` `enum` `interface` `var` `new` `this` `if` `else` `while` `for` `foreach` `in` `break` `continue` `return` `switch` `case` `default` `is` `ref` `using` `defer` `unsafe` `true` `false` `null` `abstract` `base` `const` `do` `nameof` `operator` `override` `params` `protected` `readonly` `mut` `sealed` `sizeof` `static` `type` `union` `virtual` `where` `async` `await` `move` `lock` `yield` `extern` `volatile` `fixed` `stackalloc` `try` `catch` `finally` `throw` `derive`.
 <!-- /GEN -->
 
-`async` and `await` mark asynchronous functions and the places where they wait ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); as a name each gives "`async` is a keyword and cannot be used as a name". `yield` is reserved and is not part of NZ: written anywhere, it gives "`yield` is reserved and is not part of NZ", and `nzc explain NZ0008` shows an iterator written as a class with `MoveNext()` and `Current()`. `move` has its one meaning before a lambda (`move x => e`), and `derive` has none: as a name each of these two gives "`move` is reserved for a future feature". `lock` is reserved and is not a statement: as a name or as a statement it gives a message that names the guard of a `Mutex<T>`, `using var g = m.Lock();`. `volatile` is reserved and is not a modifier: written anywhere, it gives a message that names `Volatile.Read` and `Volatile.Write`, which make volatile accesses through a pointer ([Syntax Declarations 16.9](Syntax-Declarations.md#169-volatile)). `derive(...)` is refused with a message that names the macro to write instead. A macro is written `[#Name]` on a line of its own before a class, struct, union or record, one per line: `[#Clone]`, `[#Equals]`, `[#Hash]`, `[#Format]` and `[#Json]` ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format), [JSON](Ownership.md#json-json), [Macros](Syntax-Declarations.md#114-macros)).
+`async` and `await` mark asynchronous functions and the places where they wait ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); as a name each gives "`async` is a keyword and cannot be used as a name". `yield` is reserved and is not part of NZ: written anywhere, it gives "`yield` is reserved and is not part of NZ", and `nzc explain NZ0008` shows an iterator written as a class with `MoveNext()` and `Current()`. `move` has its one meaning before a lambda (`move x => e`), and `derive` has none: as a name each of these two gives "`move` is reserved for a future feature". `lock` is reserved and is not a statement: as a name or as a statement it gives a message that names the guard of a `Mutex<T>`, `using var g = m.Lock();`. `volatile` is reserved and is not a modifier: written anywhere, it gives a message that names `Volatile.Read` and `Volatile.Write`, which make volatile accesses through a pointer ([Syntax Declarations 16.9](Syntax-Declarations.md#169-volatile)). `derive(...)` is refused with a message that names the macro to write instead. A macro is written `[#Name]` on a line of its own before a class, struct, union or record, one per line: `[#Clone]`, `[#Equals]`, `[#Hash]`, `[#Format]`, `[#Record]` and `[#Json]` ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format), [JSON](Ownership.md#json-json), [Macros](Syntax-Declarations.md#114-macros)).
 
 `checked` and `unchecked` are keywords: nothing can be named with them.
 
@@ -76,7 +76,7 @@ A keyword is never a name. The reserved words that are not in the table above (`
 int out = 1;
 ~~~
 
-Contextual words are keywords only in one position and ordinary names elsewhere: `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`, `record`.
+Contextual words are keywords only in one position and ordinary names elsewhere: `and`, `or`, `not`, `when` (in patterns), `get`, `set`, `init`, `value` (in properties), `required`. `record` is not a keyword in any position (a record is written `[#Record] struct P(...)`), so it is an ordinary name.
 
 ```nz fragment output="12\n"
 int when = 3;
@@ -1564,7 +1564,7 @@ try {
 
 ## 5.22 Deconstruction statement
 
-`var (a, b) = e;` splits a tuple or a positional record into new variables; `_` discards an element.
+`var (a, b) = e;` splits a tuple or a `[#Record] struct` into new variables; `_` discards an element.
 
 ```nz fragment output="1 a\n"
 var (n, s) = (1, "a");
@@ -1587,8 +1587,10 @@ package main;
 import std.io.Console;
 
 union Shape(Circle, Square);
-record struct Circle(double R);
-record struct Square(double S);
+[#Record]
+struct Circle(double R);
+[#Record]
+struct Square(double S);
 
 string Describe(Shape s) => s switch {
     Circle c => $"circle {c.R}",
@@ -1692,14 +1694,15 @@ void Main(string[] args) {
 
 ## 6.6 Positional patterns
 
-`(p1, p2, ...)` matches a tuple or a positional record by position.
+`(p1, p2, ...)` matches a tuple or a `[#Record] struct` by position.
 
 ```nz output="one 2 match\n"
 package main;
 
 import std.io.Console;
 
-record struct Pair(int A, int B);
+[#Record]
+struct Pair(int A, int B);
 
 void Main(string[] args) {
     var pr = new Pair(1, 2);
@@ -1710,7 +1713,7 @@ void Main(string[] args) {
 }
 ```
 
-- Works on tuples and positional record structs; a user `Deconstruct` method is not used.
+- Works on tuples and `[#Record] struct`s; a user `Deconstruct` method is not used.
 
 ## 6.7 `var` pattern
 
@@ -1906,7 +1909,8 @@ void Main(string[] args) {
 ```nz error="expected `;`"
 package main;
 
-record struct P(int X, int Y);
+[#Record]
+struct P(int X, int Y);
 
 void Main(string[] args) {
     P p = new P(1, 2);

@@ -414,7 +414,7 @@ Deconstruction also works in a `for` initializer. It declares new variables only
 var (a, b) = (1, 2, 3);
 ```
 
-```nz fragment error="only a tuple or a positional record struct can be deconstructed"
+```nz fragment error="only a tuple or a `[#Record] struct` can be deconstructed"
 var (a, b) = 5;
 ```
 

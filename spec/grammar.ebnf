@@ -120,7 +120,11 @@ enum_member = IDENT [ "=" expression ] ;
 
 union_declaration = "union" IDENT [ plain_type_parameters ] "(" type { "," type } ")" ( ";" | type_body ) ;
 
-record_declaration = "record" [ "struct" | "class" ] IDENT [ plain_type_parameters ]
+(* A record is a class or a struct written after a macro group that names Record, "[#Record]",
+   with its values as a parameter list (decision 0074). "record" is not a keyword: the word before
+   a type is refused (NZ0580), and "[#Record]" before any other declaration is refused (NZ0581).
+   Without the macro, a class with a parameter list is not a record. *)
+record_declaration = ( "class" | "struct" ) IDENT [ plain_type_parameters ]
                      "(" record_field { "," record_field } ")"
                      [ base_list_with_call ] { constraint } ( ";" | type_body ) ;
 

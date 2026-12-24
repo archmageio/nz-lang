@@ -326,20 +326,26 @@ void Main(string[] args) {
 
 A struct that owns an object moves instead of being copied (a copy would give the object two owners).
 
-### 3.3 `record class` and `record struct`
+### 3.3 Records, `[#Record]`
 
-A positional record declares its members in its header: `record class Person(string Name, int Age);`. Every parameter becomes a public member, and `var (a, b) = r;` deconstructs it. `record` alone means `record class`. A body may add methods.
+A record is a type whose identity is its values: two records with equal values are equal, and the type is described fully by the list of those values. NZ has no `record` keyword; a record is a class or a struct written with the macro `[#Record]` and its values as parameters in the header: `[#Record] class Person(string Name, int Age);` (owned, on the heap) or `[#Record] struct Point(int X, int Y);` (stored inline). Modifiers come after the macro: `[#Record] public struct Ok<T>(T Value);`. The parameters are PascalCase; each becomes a public field. A body may follow and add methods.
+
+The macro writes the constructor from the parameters (`new Point(1, 2)`), the operators `==` and `!=` that compare the values (no `[#Equals]` is needed), and `ToString()`, which gives `Point { X = 1, Y = 2 }` (a string unquoted: `Q { Name = a, Age = 3 }`). A `ToString` declared in the body is kept. An `Equals` declared in the body with one parameter of the record's type is kept too, and `a == b` and `a != b` call it. If a field's type has no equality, for example a class without `[#Equals]`, the record has no `==`, a `[#Record] class` as much as a `[#Record] struct`: `==` on it is refused where it is used (NZ1983), and the message names the field and its type; it never falls back to comparing which object it is. In the same way a field without a text form leaves the record without one (NZ1982). `[#Record] ref struct` is a record that may hold borrows. `[#Hash]` may be added and uses the written `Equals`. A `[#Record] struct` is taken apart with `var (a, b) = p;`.
+
+The word `record` before a type is refused (NZ0580: "`record` is not a keyword: write `[#Record] struct P(...)`"), and `[#Record]` before anything other than a class or a struct with a parameter list is refused (NZ0581). A class with a primary constructor and no macro, `class P(int x) { }`, is not a record.
 
 ```nz output="Ada Lovelace 1 2\n"
 package main;
 
 import std.io.Console;
 
-record class Person(string First, string Last) {
+[#Record]
+class Person(string First, string Last) {
     public string Full() => $"{First} {Last}";
 }
 
-record struct Point(int X, int Y);
+[#Record]
+struct Point(int X, int Y);
 
 void Main(string[] args) {
     var p = new Person("Ada", "Lovelace");
@@ -348,7 +354,7 @@ void Main(string[] args) {
 }
 ```
 
-A record class has one owner like any class.
+A `[#Record] class` has one owner like any class; a `[#Record] struct` is a value like any struct.
 
 ### 3.5 `enum`
 
@@ -1316,7 +1322,7 @@ See section 16.
 
 ### 11.4 Macros
 
-A macro writes code at compile time. It is written `[#Name]` on a line of its own before a class, struct, union or record, one macro per line; `[#...]` is only for macros. The macros are `[#Clone]` ([Copies and `Clone()`](Ownership.md#copies-and-clone)), `[#Equals]`, `[#Hash]`, `[#Format]` ([Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format)) and `[#Json]` ([JSON](Ownership.md#json-json)).
+A macro writes code at compile time. It is written `[#Name]` on a line of its own before a class, struct, union or record, one macro per line; `[#...]` is only for macros. The macros are `[#Clone]` ([Copies and `Clone()`](Ownership.md#copies-and-clone)), `[#Equals]`, `[#Hash]`, `[#Format]` ([Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format)), `[#Record]` ([3.3](#33-records-record)) and `[#Json]` ([JSON](Ownership.md#json-json)).
 
 ```nz output="Point { x = 1, y = 2 } True\n"
 package main;
@@ -1759,7 +1765,7 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | Visibility of types | [2.3](#23-visibility-of-types) |
 | `class` | [3.1](#31-class) |
 | `struct` | [3.2](#32-struct) |
-| `record class`, `record struct` | [3.3](#33-record-class-and-record-struct) |
+| `[#Record] class`, `[#Record] struct` | [3.3](#33-records-record) |
 | `enum` | [3.5](#35-enum) |
 | `union` | [3.6](#36-union) |
 | `interface` (declaration) | [3.7](#37-interface) |

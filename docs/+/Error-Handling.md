@@ -406,8 +406,10 @@ void Main(string[] args) {
 
 ```nz-api
 public union Result<T, E>(Ok<T>, Err<E>);
-public record struct Ok<T>(T Value);
-public record struct Err<E>(E Error);
+[#Record]
+public struct Ok<T>(T Value);
+[#Record]
+public struct Err<E>(E Error);
 ```
 
 `E` can be any type: a `string`, a number, a struct, a class of your own. `new Ok<int>(1)` and `new Err<string>("text")` convert to `Result<int, string>` where one is expected, for example in a `return`. Read a result with `switch`, as with any union (the `switch` statement and the `switch` expression):
