@@ -1674,15 +1674,16 @@ Objects are freed when their owner is dropped, in the order above.
 
 ### 17.6 `defer` and `using`
 
-`defer statement;` runs the statement when the enclosing block ends. `using (var x = e) { ... }` and `using var x = e;` (see Part 1) end the life of `x` at the end of the block.
+`defer statement;` runs the statement when the enclosing block ends. `using (var x = e) { ... }` and `using var x = e;` (see Part 1) call `x.Dispose()` and end the life of `x` at the end of the block.
 
-```nz output="1\nfirst\nsecond\n"
+```nz output="1\nclosed\nfirst\nsecond\n"
 package main;
 
 import std.io.Console;
 
-class Res {
+class Res : IDisposable {
     public int V { get; set; } = 1;
+    public void Dispose() { Console.WriteLine("closed"); }
 }
 
 void Main(string[] args) {
@@ -1696,7 +1697,7 @@ void Main(string[] args) {
 }
 ```
 
-`defer` is NZ only. `using` has all its forms: `using (var x = e)`, `using (T x = e)`, `using (e)`, several declarators, and the `using var x = e;` declaration. It also accepts a value that is not `IDisposable` (it then only drops it). The block owns its value, so `using (x) { }` with an existing local moves `x` into the block, and `x` cannot be used after it.
+`defer` is NZ only. `using` has all its forms: `using (var x = e)`, `using (T x = e)`, `using (e)`, several declarators, and the `using var x = e;` declaration. The value's type must implement `IDisposable` (an optional of one and a type parameter bounded by it count too); any other type is an error (NZ4549), since its `using` would only drop it. An `Arena` is the one library type taken without `IDisposable`: the end of its `using` frees what was allocated in it. The block owns its value, so `using (x) { }` with an existing local moves `x` into the block, and `x` cannot be used after it.
 
 ### 17.7 `IDisposable` and `Dispose`
 
@@ -1856,7 +1857,7 @@ These constructs are not available in NZ:
 - `#nullable`
 - `#error`, `#warning`, `#line`
 - `async void`, `ValueTask`, `await using`
-- Iterators: `yield return`
+- Iterators: `yield return` (`yield` is reserved and refused; an iterator is a class with a `MoveNext()` member)
 - Async iterators: `IAsyncEnumerable<T>`, `await foreach`
 - The `lock` statement (a `Mutex<T>` owns its value and locks it, [7.3](../07-concurrency-and-parallel-programming.md#mutext))
 - Reflection beyond names: the members of a `Type`
