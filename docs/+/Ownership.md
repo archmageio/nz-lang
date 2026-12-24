@@ -1930,7 +1930,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so do `c.F!()` on an optional field, where `!` unwraps the value; on a `FuncMut` that is not optional `f!()` is refused, NZ4603, and the call is written `f()` and `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
+A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so does `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
 
 ~~~nz error="cannot borrow `inc` for writing: `inc` is not `mut`"
 package main;
@@ -1939,6 +1939,33 @@ void Main(string[] args) {
     mut int count = 0;
     var inc = () => count++;
     inc();
+}
+~~~
+
+A function value that may be null has an optional type, such as `FuncMut<int>? g`. Its call must say what happens when it is null, and `!` never calls a `FuncMut` or a `FuncOnce` (`g!()` is NZ4604, and `f!()` on one that is not optional is NZ4603). An optional `FuncMut` is called in one of two ways: `g?.Invoke()` calls it only when it is not null and gives null otherwise, and after a null test, `if (g != null) g();`, `g` is known not to be null and is called as `g()`. Both are calls of the `FuncMut`, so both need a `mut` place, as above. An optional `FuncOnce` is used up by its call, so it is called only after a null test, which uses `g` up; `g?.Invoke()` is refused for it (NZ4602). A `ref` parameter is not narrowed by a null test, so there the call is `g?.Invoke()`.
+
+~~~nz
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int count = 0;
+    mut FuncMut<int>? next = () => ++count;
+    Console.WriteLine(next?.Invoke() ?? 0);
+    if (next != null) {
+        Console.WriteLine(next());
+    }
+}
+~~~
+
+~~~nz error="cannot call `next` with `!`"
+package main;
+
+void Main(string[] args) {
+    mut int count = 0;
+    mut FuncMut<int>? next = () => ++count;
+    int n = next!();
 }
 ~~~
 
