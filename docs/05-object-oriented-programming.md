@@ -959,7 +959,7 @@ Attributes are in [24.1 Attributes](24-reflection-and-meta-programming.md#241-at
 
 ## 5.18 Nested types
 
-A `class`, `struct`, `record`, `enum` or `union` may be declared inside a class, struct, record or union. Inside the enclosing type its bare name is enough; from outside it is written `Outer.Inner`, as a type and in expressions (`new Outer.Inner()`, `Outer.Inner.Make()`, `Outer.Mode.Fast`). A nested type is an ordinary type: it has its own members, constructors and static members, it is owned, copied and dropped like a top-level one, and it may be nested further.
+A `class`, `struct`, `enum` or `union` (also a `[#Record]` class or struct) may be declared inside a class, struct or union. Inside the enclosing type its bare name is enough; from outside it is written `Outer.Inner`, as a type and in expressions (`new Outer.Inner()`, `Outer.Inner.Make()`, `Outer.Mode.Fast`). A nested type is an ordinary type: it has its own members, constructors and static members, it is owned, copied and dropped like a top-level one, and it may be nested further.
 
 ```nz output="1 2\n"
 package main;

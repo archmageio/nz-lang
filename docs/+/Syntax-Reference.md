@@ -85,7 +85,7 @@ int value = 5;
 Console.WriteLine($"{when + record + value}");
 ```
 
-- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace` is a reserved word that NZ does not use yet, `object` names the top type of class objects and `typeof(T)` gives a `Type` (24.2), and `goto` starts a statement (5.10); `dynamic` is not reserved and stays a name.
+- `package`, `import`, `defer`, `type`, `union` and `move` are NZ keywords. `namespace` is a reserved word that NZ does not use yet, `object` names the top type of class objects and `typeof(T)` gives a `Type` (24.2), and `goto` is reserved and refused (5.10); `dynamic` is not reserved and stays a name.
 
 ## 1.5 Integer literals
 
