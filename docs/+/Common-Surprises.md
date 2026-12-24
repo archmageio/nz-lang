@@ -31,7 +31,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `o.ToString()`, `o.GetType()` on an `object` | `object` has no members, and no value has `GetType()` | `o is C c ? c.ToString() : "?"`, `typeof(C).Name` ([22](#22-object-holds-class-objects-only-and-has-no-members)) |
 | `$@"C:\{dir}"`, `@$"..."` (a verbatim string with holes) | a verbatim string `@"..."` cannot be interpolated | `$"C:\\{dir}"`, or a verbatim string in a hole ([23](#23-a-verbatim-string-is-not-interpolated)) |
 | `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
-| `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
+| `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a public method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
 
 ## 1. Assignment moves an owned value
 
@@ -756,7 +756,7 @@ void Main(string[] args) {
 }
 ```
 
-The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a method that changes its object is declared `mut void M()`, and a `get` accessor never changes its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word, and a `foreach` variable never is. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
+The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a public or `protected` method that changes its object is declared `mut void M()` (a method only its type can name needs no `mut`: the compiler sees from its body that it changes its object), and a `get` accessor never changes its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word, and a `foreach` variable never is. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
 
 ```nz output="2 1\n"
 package main;
