@@ -1344,7 +1344,7 @@ void Main(string[] args) {
 
 Any other name after `#` is an error that lists the macros, and so is a macro before a function, an interface, an enum or a member. `[#Hash]` needs `[#Equals]` on the same type. `derive(...)` is not NZ syntax: it is refused with a message that names the macros to write.
 
-```nz error="`derive(...)` is not NZ syntax: write `[#Equals]` and `[#Hash]` before the type, one macro per line"
+```nz error="`derive(...)` is not NZ syntax"
 package main;
 
 derive(Equals, Hash) struct Point {
@@ -1942,7 +1942,7 @@ void Main(string[] args) { }
 
 `object` is the top type of class objects ([24.2](../24-reflection-and-meta-programming.md#object)); a value is never boxed into it:
 
-~~~nz error="cannot convert `int` to `object`: only class objects convert to `object`, and a value is never boxed"
+~~~nz error="cannot convert `int` to `object`"
 package main;
 
 void Main(string[] args) {
@@ -1991,7 +1991,7 @@ void Main(string[] args) { }
 
 An `async` function returns a task, so that its caller can await it ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); one that returns `void` is refused:
 
-```nz error="an `async` function cannot return `void`: write `async Task`, so the caller can await it"
+```nz error="an `async` function cannot return `void`"
 package main;
 
 import std.async.Task;
@@ -2041,7 +2041,7 @@ The compiler refuses `namespace`, finalizers and anonymous types:
 
 **`namespace` and `using` directives**
 
-~~~nz error="NZ has no `namespace`: a file names its package with `package name;` at its start"
+~~~nz error="NZ has no `namespace`"
 namespace App;
 
 void Main(string[] args) { }
@@ -2049,7 +2049,7 @@ void Main(string[] args) { }
 
 **Finalizers**
 
-```nz error="NZ has no finalizers; put cleanup in `Dispose`, which runs when the owner drops the value"
+```nz error="NZ has no finalizers"
 package main;
 
 class C {

@@ -322,7 +322,7 @@ string s = @"say ""hi"";
 
 A verbatim string cannot be interpolated: `$@"..."` and `@$"..."` are errors. Write an interpolated string with `\\` for each backslash, or put a verbatim string inside a hole:
 
-~~~nz fragment error="verbatim strings cannot be interpolated; use `$\"...\"` instead"
+~~~nz fragment error="verbatim strings cannot be interpolated"
 string name = "report";
 string s = $@"C:\data\{name}.txt";
 ~~~
@@ -567,7 +567,7 @@ long x2 = r4;
 uint x3 = r8;
 ```
 
-```nz fragment error="no integer type holds both; cast one side"
+```nz fragment error="cannot apply `+` to `long` and `ulong`"
 long l = 1;
 ulong ul = 2;
 var r = l + ul;

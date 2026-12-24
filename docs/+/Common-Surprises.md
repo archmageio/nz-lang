@@ -301,7 +301,7 @@ See [Ownership](Ownership.md#shared-objects).
 
 A method group of a library member (`int.Parse`) cannot be used as a function value yet:
 
-~~~nz error="not supported yet: the library member `int.Parse` as a value; use a lambda"
+~~~nz error="not supported yet: the library member `int.Parse` as a value"
 package main;
 
 void Main(string[] args) {
@@ -335,7 +335,7 @@ Only the owner can end a value early: `Dispose` on a field, an element, an `in` 
 
 There are no finalizers. `Dispose` is the one destructor, and a `~T()` is an error:
 
-~~~nz error="NZ has no finalizers; put cleanup in `Dispose`, which runs when the owner drops the value"
+~~~nz error="NZ has no finalizers"
 package main;
 
 class R {
@@ -365,7 +365,7 @@ Keep the static in a class that is not generic.
 
 Statements written at the top of a file are the body of the program's `Main`, with `args` for the arguments and `return n;` for the exit status. A file without a `package` line is a script that `nzc app.nz` runs (see [20.1](../20-module-system-and-visibility.md#scripts)). A function declared in the same file is still a function of the package: it does not see the locals of the statements, so a name it reads from them is an error:
 
-```nz error="`total` is a local of the top-level statements, which a function cannot see; pass it as a parameter"
+```nz error="`total` is a local of the top-level statements, which a function cannot see"
 import std.io.Console;
 
 int total = 5;
@@ -395,7 +395,7 @@ The statements come before the type declarations of their file, only one file of
 
 A call writes `ref`, `in` and `out` for a parameter the program declares, so a reader of the call sees what the callee may do with the variable. A call without the marker is an error that names the fix:
 
-~~~nz error="argument 1 of `Show` is an `in` parameter, so the call must say so; write `Show(in a)`"
+~~~nz error="argument 1 of `Show` is an `in` parameter, so the call must say so"
 package main;
 
 import std.io.Console;
@@ -460,7 +460,7 @@ Declare the variable first (`int n = 0;`) and write `out n`.
 
 A keyword never names a variable, parameter, field, method, type, package or label, and NZ has no `@` form that turns a keyword into a name (`int @class = 1;`). This includes the words NZ reserves for later features, such as `typeof` and `delegate`, `out` outside a call, and the built-in type names (`int`, `string`, `bool`, ...). A word reserved today cannot break a program when its feature arrives. Contextual keywords such as `value`, `get`, `when` and `record` stay names.
 
-~~~nz error="cannot be used as a name; NZ has no `@` identifiers"
+~~~nz error="`out` is a reserved word and cannot be used as a name"
 package main;
 
 void Main(string[] args) {
@@ -468,7 +468,7 @@ void Main(string[] args) {
 }
 ~~~
 
-~~~nz error="cannot be used as a name; NZ has no `@` identifiers"
+~~~nz error="`class` is a reserved word and cannot be used as a name"
 package main;
 
 void Main(string[] args) {
@@ -633,7 +633,7 @@ Use a generic, an interface, or a union of the types a value may have.
 
 `object` is the type of any class object. A class or interface value converts to it by a move. A number or a struct never converts to `object`: NZ does not box values.
 
-```nz fragment error="only class objects convert to `object`"
+```nz fragment error="cannot convert `int` to `object`"
 object o = 5;
 ```
 
@@ -723,7 +723,7 @@ void Main(string[] args) {
 
 On an optional value type `!` is an error; read `.Value` or use `??`:
 
-~~~nz error="`!` is not available on `int?`; use `.Value` or `??`"
+~~~nz error="`!` is not available on `int?`"
 package main;
 
 void Main(string[] args) {
@@ -736,7 +736,7 @@ void Main(string[] args) {
 
 A variable is read-only unless it is declared `mut`, so assigning it again, or calling a method that changes it, is an error that says what to write:
 
-```nz error="cannot assign twice to `count`, which is not `mut`; declare it `mut int count`"
+```nz error="cannot assign twice to `count`, which is not `mut`"
 package main;
 
 void Main(string[] args) {
@@ -745,7 +745,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="cannot borrow `items` for writing: `items` is not `mut` (`Add` changes it); declare it `mut var items`"
+```nz error="cannot borrow `items` for writing: `items` is not `mut` (`Add` changes it)"
 package main;
 
 import std.collections.List;

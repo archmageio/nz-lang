@@ -77,7 +77,7 @@ void Main(string[] args) {
 
 Numbers, `bool`, `char` and enums are copied; a string or a `Shared<T>` handle gets a count of its own, as when it is passed by value. Elements that are owned (class objects, arrays, lists, and structs that hold a string or a handle) cannot be spread, because each would get a second owner; add them in a loop instead, with `.Clone()` when their type is `Clone`:
 
-```nz fragment error="its elements are owned and never copied implicitly"
+```nz fragment error="cannot spread a `List<int[]>`"
 List<int[]> rows = [[1], [2]];
 List<int[]> copy = [..rows];
 ```
@@ -158,7 +158,7 @@ void Main(string[] args) {
 
 **`mut` members.** A call through an interface cannot see which method runs, so the signature of the interface member decides what the call borrows, as it does for any method: a member written `mut` borrows the object for writing, and any other member borrows it only for reading (`in this`). So only members without `mut` can be called through an `in` interface parameter. A method that implements a member without `mut` cannot be `mut` and must not change the object; a method without `mut` may implement a `mut` member, since it changes less. `readonly` is not written on a method: a method without `mut` already only reads its object, and `readonly` there is an error.
 
-~~~nz error="cannot call `Bump` on `c`, which it changes: `c` is an `in` parameter"
+~~~nz error="cannot call `Bump` on `c`, which it changes"
 package main;
 
 interface ICounter {
@@ -198,7 +198,7 @@ void Main(string[] args) { }
 
 **Structs** implement interfaces too, but a struct is never held in an interface-typed variable (that would need boxing): it reaches an interface's members through a generic constraint, which calls the struct's method directly (see [8.5 Constraints](08-generics.md#85-constraints)). Comparing two interface values with `==` or `!=` is refused (there is no reference identity); `x == null` on an `I?` works.
 
-```nz error="a struct cannot be held in an interface-typed variable"
+```nz error="cannot convert `Square` to `IShape`"
 package main;
 
 interface IShape {
@@ -286,7 +286,7 @@ enum E : byte { A = 255, B }
 void Main(string[] args) { }
 ~~~
 
-~~~nz error="cannot implicitly convert `A` to `long`; write `(long)A.Y`"
+~~~nz error="cannot implicitly convert `A` to `long`"
 package main;
 
 enum A { X = 1, Y = 2 }
@@ -414,7 +414,7 @@ Deconstruction also works in a `for` initializer. It declares new variables only
 var (a, b) = (1, 2, 3);
 ```
 
-```nz fragment error="only a tuple or a `[#Record] struct` can be deconstructed"
+```nz fragment error="cannot deconstruct `int`"
 var (a, b) = 5;
 ```
 

@@ -443,7 +443,7 @@ try {
 }
 ```
 
-```nz fragment error="`!` is not available on `int?`; use `.Value` or `??`"
+```nz fragment error="`!` is not available on `int?`"
 int? n = 3;
 int m = n!;
 ```

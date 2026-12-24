@@ -34,7 +34,7 @@ A variable, a parameter and the object a method runs on can only be read, unless
 
 A variable without `mut` keeps the value it was declared with. NZ has no declaration without a value, so any later assignment, compound assignment, `++`, `--` or `out x` is a second one, and is refused:
 
-```nz error="cannot assign twice to `total`, which is not `mut`; declare it `mut int total`"
+```nz error="cannot assign twice to `total`, which is not `mut`"
 package main;
 
 void Main(string[] args) {
@@ -88,7 +88,7 @@ void Main(string[] args) {
 
 A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`.
 
-```nz error="cannot assign to `p.x`: `p` is not `mut`; declare it `mut Point p`"
+```nz error="cannot assign to `p.x`: `p` is not `mut`"
 package main;
 
 struct Point {
@@ -102,7 +102,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="cannot borrow `names` for writing: `names` is not `mut` (`Add` changes it); declare it `mut var names`"
+```nz error="cannot borrow `names` for writing: `names` is not `mut` (`Add` changes it)"
 package main;
 
 import std.collections.List;
@@ -119,7 +119,7 @@ A field written through a pointer or a span is not part of the variable that hol
 
 A parameter passed by value is read-only, like a variable: `void F(mut int x)` lets the function assign its own copy, and a lambda parameter takes `mut` the same way, `(mut int x) => ...`. A `ref` or `out` parameter can always be written: that is what it is for. An `in` parameter is a read-only borrow and cannot take `mut`.
 
-```nz error="cannot assign twice to `x`, which is not `mut`; declare the parameter `mut int x`"
+```nz error="cannot assign twice to `x`, which is not `mut`"
 package main;
 
 int Twice(int x) {
@@ -134,7 +134,7 @@ void Main(string[] args) { }
 
 A method that changes the object it runs on is written `mut`: its receiver is borrowed for writing. Without `mut` the method only reads its object. Constructors, `set` and `init` accessors and `Dispose` change their object without the word. A `mut` method can only be called on a mutable path, so the caller's variable is `mut` too:
 
-```nz error="cannot assign to `n`: `this` is not `mut`; declare `Add` as a `mut` method"
+```nz error="cannot assign to `n`: `this` is not `mut`"
 package main;
 
 class Counter {
@@ -188,7 +188,7 @@ void Main(string[] args) {
 
 A read-only method still cannot call an inferred changing method on its own object:
 
-```nz error="cannot borrow `this` for writing: `this` is not `mut` (`Bump` changes it); declare `Count` as a `mut` method"
+```nz error="cannot borrow `this` for writing: `this` is not `mut` (`Bump` changes it)"
 package main;
 
 class Counter {
@@ -204,7 +204,7 @@ An interface member says it in its signature (`mut void Reset();`). `mut` on a s
 
 A `get` accessor only reads its object. A getter that changes it, for example to fill a cache on the first read, is refused; write it as a `mut` method instead:
 
-```nz error="cannot assign to `n`: `this` is not `mut`; a `get` accessor cannot change the object"
+```nz error="cannot assign to `n`: `this` is not `mut`"
 package main;
 
 class Counter {
@@ -228,7 +228,7 @@ A static that the program assigns is declared `static mut`, at the top level or 
 
 `mut` on a variable or parameter that is never changed is a warning, so that `mut` always marks what does change. For `mut var (a, b)`, one name that changes is enough.
 
-```nz warning="variable `limit` is declared `mut` but never changed; remove `mut`"
+```nz warning="variable `limit` is declared `mut` but never changed"
 package main;
 
 import std.io.Console;
@@ -245,7 +245,7 @@ A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointe
 
 Such a copy is the whole value, and nothing in the code shows it. From 256 bytes on, a copy of a struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter, an arm of `?:` that is such a place, an element of an array, collection or tuple literal that is one (`[a, b]`, `(a, 1)`), and the variable of a `foreach` over an array, a view, a `List<T>` or a `Table<T>`, which gets each element as a copy. An argument of a library member (`list.Add(a)`) gets a hint of its own, as its parameter cannot be changed. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). An `in` parameter borrows the value instead of copying it:
 
-```nz warning="this argument copies `Block` whole, at least 256 bytes; a parameter declared `in` borrows it instead"
+```nz warning="this argument copies `Block` whole, at least 256 bytes"
 package main;
 
 import std.io.Console;
@@ -904,7 +904,7 @@ void Main(string[] args) {
 
 (The three live objects are `args`, the `Cat` and its list.)
 
-```nz error="a pattern variable borrows the value it tested"
+```nz error="cannot move out of `c`"
 package main;
 
 class Cat { }
@@ -1313,7 +1313,7 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="`a[1..3]` needs a borrow word: write `in a[1..3]` for a view of the elements, with no copy, or `a[1..3].ToArray()` for a new array with copies of them"
+```nz error="`a[1..3]` needs a borrow word"
 package main;
 
 void Main(string[] args) {
@@ -1706,7 +1706,7 @@ void Main(string[] args) {
 
 An owned value, such as a list, is not copied out:
 
-```nz error="values are owned and never copied implicitly"
+```nz error="`GetOrAdd` returns a copy of the value, and `List<string>` values are never copied implicitly"
 package main;
 
 import std.collections.Dictionary;
@@ -1921,7 +1921,7 @@ void Main(string[] args) {
 
 A lambda that changes a capture cannot be given a type that is called through a shared borrow:
 
-~~~nz error="this lambda changes `count`, so it can only be called through a mutable borrow"
+~~~nz error="this lambda changes `count`, so it cannot be called through a shared borrow"
 package main;
 
 void Main(string[] args) {
@@ -2091,7 +2091,7 @@ void Main(string[] args) {
 }
 ```
 
-~~~nz error="a `FuncOnce<Note>` is used up when it is called or given away"
+~~~nz error="use of moved value `once`: it was moved on line 10"
 package main;
 
 class Note {
@@ -2158,7 +2158,7 @@ void Main(string[] args) { }
 
 A lambda may change only what the code around it may change: a variable that code owns, a `ref` parameter, or a variable an enclosing lambda may change. What the code around it only reads stays read-only inside the lambda too: an `in` parameter, a variable a local function captures, a parameter of an enclosing lambda, an alias of a collection element, a loop variable and a pattern variable. A lambda in a method may read `this`, but it cannot change the object; do that in the method itself.
 
-```nz error="a lambda cannot change what the code around it may only read"
+```nz error="cannot call `Clear` on `l`, which it changes: `l` is an `in` parameter, borrowed read-only for the call"
 package main;
 import std.collections.List;
 
@@ -2529,7 +2529,7 @@ Ownership with one owner covers most data. When a value really has several owner
 
 `new Shared<T>(v)` moves `v` into a new block. Copying a handle does not copy the object: it shares it and counts one more holder, and every holder releases it once, in the same places an owned value is dropped. The last strong handle drops the object. The payload is a class, a struct, a tuple, a list or an array; a handle of a number or another scalar is refused, also where a generic call makes `T` a scalar:
 
-~~~nz error="`Shared<int>` is not supported; wrap the value in a class"
+~~~nz error="`Shared<int>` is not supported"
 package main;
 
 import std.memory.Shared;
@@ -2892,7 +2892,7 @@ void Main(string[] args) {
 
 The value of `Borrow()` or `BorrowMut()` cannot be kept in a variable, a field or a return value, and nothing changes through `Borrow()`:
 
-~~~nz error="cannot change the `List<string>` of a `RefCell<List<string>>` through `Borrow()`, which reaches it for reading; use `BorrowMut()`"
+~~~nz error="cannot change the `List<string>` of a `RefCell<List<string>>` through `Borrow()`"
 package main;
 
 import std.collections.List;

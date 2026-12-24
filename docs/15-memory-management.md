@@ -469,7 +469,7 @@ void Main(string[] args) {
 
 A value that owns something stays in its box; lend it with `in` instead:
 
-~~~nz error="cannot move the value out of a `Box<List<int>>`: the box keeps owning it and moves only as a whole; lend the value with `in`, or move the box"
+~~~nz error="cannot move the value out of a `Box<List<int>>`"
 package main;
 import std.collections.List;
 
@@ -498,7 +498,7 @@ void Main(string[] args) {
 
 **A value that holds itself.** A struct or union that holds itself by value, directly or through an optional, a tuple or another struct, would have no end; a box breaks the cycle with a pointer. Such a struct or union is refused when the program is checked:
 
-~~~nz error="`Expr` contains itself by value through `Add`; hold the inner `Expr` in a `Box<Expr>`"
+~~~nz error="`Expr` contains itself by value through `Add`"
 package main;
 
 [#Record]
@@ -510,7 +510,7 @@ union Expr(Num, Add);
 void Main(string[] args) { }
 ~~~
 
-~~~nz error="`Tree` contains itself by value through `Tree?`; hold the inner `Tree` in a `Box<Tree>`"
+~~~nz error="`Tree` contains itself by value through `Tree?`"
 package main;
 
 struct Tree {

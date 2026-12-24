@@ -705,7 +705,7 @@ void Main(string[] args) {
 
 A static member is never reached through an object:
 
-~~~nz error="is static; write `Counter.Twice(...)`"
+~~~nz error="`Twice` is static"
 package main;
 
 class Counter {
@@ -799,7 +799,7 @@ void Main(string[] args) {
 }
 ```
 
-~~~nz error="cannot implicitly convert `Color` to `int`; write `(int)Color.Green`"
+~~~nz error="cannot implicitly convert `Color` to `int`"
 package main;
 
 enum Color { Red, Green }

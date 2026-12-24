@@ -543,7 +543,7 @@ int Early() { return x; }
 
 - **Read-only.** A local function only reads what it captures. It cannot assign a captured variable (also with `++` or `+=`), pass it by `ref`, move it, write a field or element of it, or call a method on it that changes it. The same holds for `this` in a method:
 
-```nz error="captured variables are read-only"
+```nz error="cannot assign to `count`: local function `Bump` captures it"
 package main;
 
 void Main(string[] args) {
@@ -628,7 +628,7 @@ void Main(string[] args) {
 }
 ```
 
-~~~nz error="a local function only reads `this`"
+~~~nz error="cannot assign to field `value` inside local function `Bump`"
 package main;
 
 class Counter {

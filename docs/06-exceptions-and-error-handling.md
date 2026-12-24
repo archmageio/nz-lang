@@ -256,7 +256,7 @@ void Main(string[] args) {
 
 The error types must be identical:
 
-```nz error="must be identical"
+```nz error="differs from"
 package main;
 
 import std.result.{Result, Ok, Err};

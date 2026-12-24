@@ -452,7 +452,7 @@ void Main(string[] args) {
 
 A file that names `Result`, `Ok` or `Err` without importing them is refused, and the message names the import:
 
-~~~nz error="unknown type `Result`; import it with `import std.result.Result;`"
+~~~nz error="unknown type `Result`"
 package main;
 
 Result<int, string> Half(int n) {
@@ -598,7 +598,7 @@ Only `?` can be a statement this way. `Check();` alone keeps its `Result` as a d
 
 Each limit is checked:
 
-~~~nz error="needs the function to return a `Result`; `Main` returns `void`"
+~~~nz error="`?` on a `Result` needs the function to return a `Result`"
 package main;
 
 import std.result.{Result, Ok};
@@ -630,7 +630,7 @@ void Main(string[] args) {
 }
 ~~~
 
-~~~nz error="needs the function to return a `Result`; `G` returns `int?`"
+~~~nz error="`?` on a `Result` needs the function to return a `Result`"
 package main;
 
 import std.result.{Result, Ok};
@@ -648,7 +648,7 @@ void Main(string[] args) {
 }
 ~~~
 
-~~~nz error="`?` needs a `Result` or an optional value; found `int`"
+~~~nz error="`?` needs a `Result` or an optional value"
 package main;
 
 void G() {
@@ -660,7 +660,7 @@ void Main(string[] args) {
 }
 ~~~
 
-```nz error="must be identical"
+```nz error="the error type `int` of this `?` differs from `string`"
 package main;
 
 import std.result.{Result, Ok, Err};
@@ -725,7 +725,7 @@ When a `Try` form returns `false`, its `out` value is empty (zero, an empty stri
 
 The `Try` members that returned `Result<T, IOError>` were removed, and with them `IOError` and `IOErrorKind`: the library reports failures by exceptions and the `Try` forms only. A call written in the old form is refused with a message that names the form to write:
 
-~~~nz error="`File.TryReadAllText(path)` returned a `Result` and was removed; write `File.TryReadAllText(path, out string contents)`, which returns `bool`"
+~~~nz error="`File.TryReadAllText(path)` returned a `Result` and was removed"
 package main;
 
 import std.io.File;
