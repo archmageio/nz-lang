@@ -438,7 +438,7 @@ void Main(string[] args) {
 }
 ```
 
-The labels take the patterns of the `switch` expression (`case Ok<int> ok:`), and the sections share one declaration space. A statement that does not cover every value is no warning: nothing runs when no label matches. A section can also end with `goto case` or `goto default` ([`goto`](#goto)). A pattern variable in a section with more than one label, and a variable declared in one section and used in another, are not supported yet.
+The labels take the patterns of the `switch` expression (`case Ok<int> ok:`), and the sections share one declaration space. A statement that does not cover every value is no warning: nothing runs when no label matches. A pattern variable in a section with more than one label, and a variable declared in one section and used in another, are not supported yet.
 
 **Temporaries.** A value made on the spot that a `switch` or an `is` tests lives until the end of the statement that holds it, so a binding into it is valid for the whole statement; for an `if`, that is both branches.
 
@@ -487,102 +487,72 @@ outer: for (int i = 0; i < 3; i++) {
 Console.WriteLine("done");
 ```
 
-Labels have their own names (a label may share a variable's name), and an unused loop label is fine. `break label;` and `continue label;` name a loop; any statement can carry a label for `goto` (next section), and such a label that no `goto` names is a warning, ``label `done` is never used; remove it``.
+Labels have their own names (a label may share a variable's name), and an unused loop label is fine. A label names a loop and nothing else: a label before any other statement is an error, ``a label must be followed by a loop``.
 
-#### `goto`
+#### No `goto`
 
-`goto label;` jumps to a label of the same function. The label belongs to its block: it is written directly in a block, before a statement or before the closing `}`, and a `goto` reaches it from that block or from a block inside it. A jump backward repeats code, so a loop can be built with `goto`:
+A jump to any place in a function makes the order of the code hard to follow, and it makes the ownership rules harder to check: a jump can skip the declaration of a value, or leave scopes whose values must be dropped. NZ has no `goto`, `goto case` or `goto default`; writing one is an error, ``` `goto` is not part of NZ ```. Each use of a jump has a structured form:
 
-```nz fragment output="0 1 2 \n"
-mut int i = 0;
-again:
-Console.Write($"{i} ");
-i++;
-if (i < 3) {
-    goto again;
-}
-Console.WriteLine("");
-```
-
-Leaving scopes by `goto` works as with `break` and `return`: the values the scopes own are dropped, last declared first, with their `Dispose`; the `defer` statements of the scopes run; the `finally` block of each `try` statement it leaves runs. A jump back to a label also drops the variables declared after the label, as at the end of their scope.
-
-```nz output="drop c\ndrop b\nfinally\ndeferred\nout\ndrop a\n"
-package main;
-
-import std.io.Console;
-
-class Res : IDisposable {
-    string name;
-    public Res(string n) { name = n; }
-    public void Dispose() { Console.WriteLine("drop " + name); }
-}
-
-void Main(string[] args) {
-    var a = new Res("a");
-    {
-        defer Console.WriteLine("deferred");
-        try {
-            var b = new Res("b");
-            {
-                var c = new Res("c");
-                goto leave;
-            }
-        } finally {
-            Console.WriteLine("finally");
-        }
-    }
-leave:
-    Console.WriteLine("out");
-}
-```
-
-A `goto` cannot jump into a block, into a `try`, `catch` or `finally` block, or into or out of a deferred statement, and it cannot leave a `finally` block, a lambda or a local function:
-
-```nz fragment error="cannot jump into a block"
-goto inner;
-{
-inner:
-    Console.WriteLine("never");
-}
-```
-
-A label name is used once in a block and the blocks inside it. A jump forward over a declaration leaves that variable without a value at the label: it must be assigned with a plain `x = ...;` before it is read there.
-
-```nz fragment error="is not assigned here"
-goto done;
-int x = 1;
-done:
-Console.WriteLine(x);
-```
-
-A jump forward over a `defer` statement of the label's block is an error, and a jump back over one is not supported yet; a `defer` in a block of its own runs each time that block is left.
-
-**`goto case` and `goto default`** jump to a section of the innermost `switch` statement: the section with the label `case` of that constant, without a `when` guard, or the `default` section. The values of the section that is left are dropped first. A constant that no label has, or `goto default` in a `switch` without `default`, is an error.
+- **To leave nested loops**, use `break` with a condition on the outer loop, or a labeled loop (above), or move the loops into a small function and `return` from it.
+- **For cleanup on every way out**, use `defer`, `using` or `finally` ([1.9](01-basic-null-safety-io.md#19-the-using-keyword) and [6](06-exceptions-and-error-handling.md#6-exceptions-and-error-handling)).
+- **For a state machine**, write a `switch` on the state inside a loop.
 
 ```nz output="state 0\nstate 2\nstate 1\ndone\n"
 package main;
 
 import std.io.Console;
 
-void Run(int state) {
+int Step(int state) {
     switch (state) {
         case 0:
             Console.WriteLine("state 0");
-            goto case 2;
+            return 2;
         case 1:
             Console.WriteLine("state 1");
-            goto default;
+            return 3;
         case 2:
             Console.WriteLine("state 2");
-            goto case 1;
+            return 1;
         default:
             Console.WriteLine("done");
-            break;
+            return -1;
     }
 }
 
 void Main(string[] args) {
-    Run(0);
+    mut int state = 0;
+    while (state >= 0) {
+        state = Step(state);
+    }
+}
+```
+
+A small function that returns leaves every loop around the `return` at once:
+
+```nz output="found 1 2\n"
+package main;
+
+import std.io.Console;
+
+bool Find(int target, out int row, out int col) {
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            if (i * 3 + j == target) {
+                row = i;
+                col = j;
+                return true;
+            }
+        }
+    }
+    row = -1;
+    col = -1;
+    return false;
+}
+
+void Main(string[] args) {
+    if (Find(5, out int row, out int col)) {
+        Console.WriteLine($"found {row} {col}");
+    }
 }
 ```
 

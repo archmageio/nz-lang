@@ -67,7 +67,7 @@ The format in short:
 
 - 4 spaces of indentation per level. `{` at the end of the line of what it opens; `} else {`, `} catch`, `} finally` and `} while (...);` on one line.
 - One statement per line. A block that holds one statement may stay on one line (`{ return x; }`, `{ get; set; }`, `{ }`); a block that holds two or more statements or members, or that the file wrote over several lines, is written over several lines.
-- `case` and `default` one level inside the braces of a `switch`, and the statements of a section one level deeper. A label that `goto` jumps to stands on its own line, one level to the left; the label of a loop stays on the loop's line (`outer: for (...)`).
+- `case` and `default` one level inside the braces of a `switch`, and the statements of a section one level deeper. The label of a loop stays on the loop's line (`outer: for (...)`).
 - One space on each side of a binary operator, an assignment, `=>` and the `?` and `:` of a conditional; none after a prefix operator (`-x`, `!ok`) or before a postfix one (`i++`, `x?`), none inside `( )` and `[ ]`, one after a comma.
 - Blank lines are kept, at most one in a row, and never right after `{` or right before `}`. Other line breaks inside a statement stay where the file had them; a continued line is indented one level more than the line its statement started on.
 - A line longer than 100 characters is broken: before each operator of a chain of one operator (`a && b && c`) or of a conditional (`c ? a : b`), or inside the brackets of a call, a parameter list, a collection or an initializer, one element per line, the closing bracket on a line of its own. A line with no such place stays long.

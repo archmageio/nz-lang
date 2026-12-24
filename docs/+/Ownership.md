@@ -164,6 +164,42 @@ void Main(string[] args) {
 }
 ```
 
+The compiler can also find this out by itself. Mutation inference means it reads a method's body to learn whether the method changes its object. It does so only for a method that only its own type can name: an instance method with a body that is not `public` or `protected`, and not `virtual`, `override` or `abstract`. Such a method may leave out `mut`. When its body changes the object, directly or by calling another such method that does (through recursion too), it is a changing method exactly as if `mut` were written: callers need a mutable path, and the editor shows it as `mut`. A method that only reads stays read-only. Writing `mut` on such a method is still allowed. A public, `protected`, `virtual`, `override`, `abstract` or interface method always writes `mut`, so the API of a type shows which calls change the object, and a change inside a body never changes what code in another package may do:
+
+```nz output="3\n"
+package main;
+
+import std.io.Console;
+
+class Counter {
+    int n;
+    void Bump() { n += 1; }
+    void BumpTwice() { Bump(); Bump(); }
+    public int Count => n;
+    public mut void Add() { BumpTwice(); Bump(); }
+}
+
+void Main(string[] args) {
+    mut var c = new Counter();
+    c.Add();
+    Console.WriteLine(c.Count);
+}
+```
+
+A read-only method still cannot call an inferred changing method on its own object:
+
+```nz error="cannot borrow `this` for writing: `this` is not `mut` (`Bump` changes it); declare `Count` as a `mut` method"
+package main;
+
+class Counter {
+    int n;
+    void Bump() { n += 1; }
+    public int Count() { Bump(); return n; }
+}
+
+void Main(string[] args) { }
+```
+
 An interface member says it in its signature (`mut void Reset();`). `mut` on a static method, a top-level function, a local function, a constructor or a property is refused: none of them has an object to change.
 
 A `get` accessor only reads its object. A getter that changes it, for example to fill a cache on the first read, is refused; write it as a `mut` method instead:
@@ -1855,7 +1891,7 @@ What the body does with its captures gives the closure one of three kinds, and i
 | changes a capture | changes | `FuncMut<..., R>`, `ActionMut<...>`, a `mut delegate` | many times, through a mutable borrow: the variable that holds it is `mut` |
 | gives a capture away (moves it out) | once | `FuncOnce<..., R>`, `ActionOnce<...>` | once: the call uses it up |
 
-The compiler finds the kind from the body. A lambda without a target type gets `Func` or `Action` when it only reads, and `FuncMut` or `ActionMut` when it changes a capture. A closure of one kind may be used where a later kind is expected: a `Func` where a `FuncMut` or a `FuncOnce` is asked for, and a `FuncMut` where a `FuncOnce` is asked for, both as a lambda and as a value of the type.
+The compiler finds the kind from the body. A lambda without a target type gets `Func` or `Action` when it only reads, and `FuncMut` or `ActionMut` when it changes a capture. Reading a captured `ref` local or `ref` parameter is a read like any other: a lambda that only reads through a `ref` is a `Func`. A closure of one kind may be used where a later kind is expected: a `Func` where a `FuncMut` or a `FuncOnce` is asked for, and a `FuncMut` where a `FuncOnce` is asked for, both as a lambda and as a value of the type.
 
 ```nz output="2 32 1\n"
 package main;
@@ -1894,7 +1930,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so do `c.F!()` on an optional field and `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
+A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so do `c.F!()` on an optional field, where `!` unwraps the value; on a `FuncMut` that is not optional `f!()` is refused, NZ4603, and the call is written `f()` and `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
 
 ~~~nz error="cannot borrow `inc` for writing: `inc` is not `mut`"
 package main;

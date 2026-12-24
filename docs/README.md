@@ -50,7 +50,7 @@
     - [1.6.2 Loops](01-basic-operators-control-flow.md#162-loops)
       - [`do ... while`](01-basic-operators-control-flow.md#do--while)
       - [Labeled loops](01-basic-operators-control-flow.md#labeled-loops)
-      - [`goto`](01-basic-operators-control-flow.md#goto)
+      - [No `goto`](01-basic-operators-control-flow.md#no-goto)
   - [1.7 Null safety](01-basic-null-safety-io.md#17-null-safety)
   - [1.8 Input and output](01-basic-null-safety-io.md#18-input-and-output)
   - [1.9 The `using` keyword](01-basic-null-safety-io.md#19-the-using-keyword)
