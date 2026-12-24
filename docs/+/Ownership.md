@@ -1942,7 +1942,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives its pairs one at a time, so call its value through the dictionary instead, as `d[key]()`:
+A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives its pairs one at a time, so call its value through the dictionary instead, as `d[key]()`. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. The same holds for any change through a `foreach` variable whose element owns something: `h.Items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].Items.Add(5)`:
 
 ~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
 package main;
