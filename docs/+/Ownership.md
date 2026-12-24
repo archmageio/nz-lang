@@ -1930,7 +1930,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so do `c.F!()` on an optional field, where `!` unwraps the value; on a `FuncMut` that is not optional `f!()` is refused, NZ4603, and the call is written `f()` and `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
+A `FuncMut` changes what it holds, so the variable that holds it must be `mut`, and an `in` parameter, which is only read, cannot call one; a `FuncMut` and a `FuncOnce` move when they are assigned or passed, while a `Func` is copied (the copies share what it captures, which none of them changes). What a `FuncMut` holds belongs to whatever holds the `FuncMut`, so calling one that sits in a field changes the object, as a `mut` method does: `c.F()` needs what a change of `c` needs (so does `a[0]()` on an element of an array, list or dictionary), and is refused when `c` is an `in` parameter, an element or a loop variable of one, or the object of a `Shared<T>`:
 
 ~~~nz error="cannot borrow `inc` for writing: `inc` is not `mut`"
 package main;
