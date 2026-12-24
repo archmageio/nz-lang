@@ -201,7 +201,14 @@ statement = embedded_statement
           | local_declaration ";"
           | deconstruction ";"
           | local_constant ";"
-          | IDENT ":" ;
+          | labeled_loop ;
+
+(* A label names a loop for "break" and "continue"; it stands only before a loop (NZ0028), and
+   NZ has no "goto" (decision 0075). *)
+labeled_loop = IDENT ":" ( "while" "(" expression ")" embedded_statement
+                         | "do" embedded_statement "while" "(" expression ")" ";"
+                         | for_statement
+                         | foreach_statement ) ;
 
 embedded_statement = block
                    | "if" "(" expression ")" embedded_statement [ "else" embedded_statement ]
@@ -218,7 +225,6 @@ embedded_statement = block
                    | "return" [ expression ] ";"
                    | "break" [ IDENT ] ";"
                    | "continue" [ IDENT ] ";"
-                   | "goto" ( IDENT | "case" expression | "default" ) ";"
                    | "throw" [ expression ] ";"
                    | switch_statement
                    | try_statement
