@@ -82,6 +82,6 @@ The 7 programs nested too deep are stress files of the corpus; the parser refuse
 - **Labels.** Both agree: a label stands only before `while`, `do`, `for` or `foreach`, directly in a block (rule `labeled_loop`); the parser names the refusals (NZ0028 for a label before another statement, NZ0029 for a labeled loop as the body of `if`, a loop, `using` or `defer`).
 - The grammar is wider than the parser where section 2 says so; each such program falls in "only the grammar accepts".
 
-Checked on 2026-12-24 (Linux x86_64, 6 cores, Zig 0.17.1, a Debug build of `nzc` 0.0.114-dev) over `src/testdata`, `examples`, every page of this guide and SPEC.md of the design notes (1 145 programs): both accept 1 053, both refuse 42, only the parser accepts 0, only the grammar accepts 12 (each for a rule of section 2), not lexed 38.
+Checked on 2026-12-24 (Linux x86_64, 6 cores, Zig 0.17.1, a Debug build of `nzc` 0.0.114-dev) over `src/testdata`, `examples`, every page of this guide and SPEC.md of the design notes (1 145 programs): both accept 1 054, both refuse 41, only the parser accepts 0, only the grammar accepts 12 (each for a rule of section 2), not lexed 38.
 
 [Guides](../README.md#guides)
