@@ -66,13 +66,13 @@ NZ has 64 keywords: `import` `package` `void` `public` `private` `class` `struct
 
 `checked` and `unchecked` are keywords: nothing can be named with them.
 
-~~~nz fragment error="`checked` is a keyword; choose another name"
+~~~nz fragment error="`checked` is a keyword"
 int checked = 1;
 ~~~
 
 A keyword is never a name. The reserved words that are not in the table above (`as`, `delegate`, `event`, `explicit`, `goto`, `implicit`, `internal`, `namespace`, `object`, `out`, `typeof`) and the built-in type names (`bool`, `byte`, `char`, `decimal`, `double`, `float`, `int`, `long`, `sbyte`, `short`, `string`, `uint`, `ulong`, `ushort`) cannot name a variable, parameter, field, method, type, package or label, and cannot be used where a name is read. `as` is still the word of an import alias and of `o as C`, `out` a parameter mode and an argument marker, `object` the top type of class objects, `typeof` the word of `typeof(T)`, `delegate` the word of a delegate declaration, `event` the word of an event member, and a built-in type name still names its type (`int.Parse`). NZ has no `@` identifiers, so `@class` is refused too.
 
-~~~nz fragment error="cannot be used as a name; NZ has no `@` identifiers"
+~~~nz fragment error="`out` is a reserved word and cannot be used as a name"
 int out = 1;
 ~~~
 
@@ -572,7 +572,7 @@ long r = u + i;
 Console.WriteLine($"{y} {z} {f} {r}");
 ```
 
-```nz fragment error="no integer type holds both; cast one side"
+```nz fragment error="cannot apply `+` to `ulong` and `int`"
 ulong a = 5;
 int b = 1;
 var c = a + b;
@@ -778,7 +778,7 @@ void Main(string[] args) {
 
 A call without the marker is an error that says what to write:
 
-~~~nz error="argument 1 of `Bump` is a `ref` parameter, so the call must say so; write `Bump(ref n)`"
+~~~nz error="argument 1 of `Bump` is a `ref` parameter, so the call must say so"
 package main;
 
 void Bump(ref int x) {
@@ -819,7 +819,7 @@ void Main(string[] args) {
 
 The callee must assign every `out` parameter on every path that returns (a path that throws needs nothing), and may not read it before it is assigned:
 
-~~~nz error="out parameter `v` is not assigned on every path: assign it before the function returns"
+~~~nz error="out parameter `v` is not assigned on every path"
 package main;
 
 void Fill(out int v, bool c) {
@@ -1759,7 +1759,7 @@ int x = 3;
 string s = x switch { > 0 => "positive", 1 => "one", _ => "other" };
 ```
 
-~~~nz warning="`Blue` not handled"
+~~~nz warning="this `switch` does not cover every value of `Color`"
 package main;
 
 enum Color { Red, Green, Blue }
@@ -1940,7 +1940,7 @@ lock (args) { }
 
 **`yield`**
 
-~~~nz error="`yield` is reserved and is not part of NZ"
+~~~nz error="`yield` is reserved"
 package main;
 
 import std.collections.List;

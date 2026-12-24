@@ -49,7 +49,7 @@ try {
 
 An optional value type (`int?`, a struct, an enum) has `.Value` and `??` for this, so `!` on it is an error. On a value that is not optional, `!` does nothing, and the compiler warns about it.
 
-```nz fragment error="`!` is not available on `int?`; use `.Value` or `??`"
+```nz fragment error="`!` is not available on `int?`"
 int? count = 3;
 int n = count!;
 ```

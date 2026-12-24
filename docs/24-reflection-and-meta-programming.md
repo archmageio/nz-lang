@@ -114,7 +114,7 @@ No value has a `GetType()` member. To find out which class an object is, test it
 
 A value of any other type never converts to `object`: NZ does not box values. A number, `bool`, `char`, `string`, an enum, a struct, a union, a tuple, an array, a collection or a function value is refused; to hold one in an `object`, put it in a class, such as the library's `Box<T>`.
 
-```nz fragment error="cannot convert `int` to `object`: only class objects convert to `object`, and a value is never boxed"
+```nz fragment error="cannot convert `int` to `object`"
 object o = 5;
 ```
 

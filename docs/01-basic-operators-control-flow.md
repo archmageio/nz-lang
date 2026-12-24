@@ -357,7 +357,7 @@ void Main(string[] args) {
 
 **Exhaustiveness.** A `switch` expression that does not cover every value is a warning, and at run time a value that no arm matches stops the program with `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.`:
 
-~~~nz warning="`Dog` not handled"
+~~~nz warning="this `switch` does not cover every value of `Pet`"
 package main;
 
 import std.io.Console;
@@ -392,7 +392,7 @@ void Main(string[] args) {
 
 The check looks inside patterns: integer and `char` ranges, `null`, tuples, records, property patterns and union cases at any depth. When some value is left, the warning names one:
 
-~~~nz warning="for example `(false, false)` is not handled"
+~~~nz warning="this `switch` does not cover every value of `(bool, bool)`"
 package main;
 
 import std.io.Console;

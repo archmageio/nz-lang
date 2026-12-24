@@ -67,10 +67,10 @@ It prints `squared distance = 25`. The `.nz` files of a package are read in orde
 
 ### The `package` line
 
-Every file of a package starts with `package <name>;`. A file without one is a script, which belongs to no package (see [Scripts](#scripts)). In folder mode the name of a package is its folder: `geo/` is `geo`. A file whose `package` line says something else gets a warning, and the folder name is used:
+Every file of a package starts with `package <name>;`. A file without one is a script, which belongs to no package (see [Scripts](#scripts)). In folder mode the name of a package is its folder: `geo/` is `geo`. A file whose `package` line says something else gets a warning, and the folder name is used (`nzc explain NZ3017` says so):
 
 ```text
-Warning NZ3017: package `application` differs from its folder `app`; the folder name is used
+warning[NZ3017]: package `application` differs from its folder `app`
 ```
 
 A folder name must be a plain identifier (ASCII letters, digits and `_`, not starting with a digit), and not a reserved word. A folder called `my-app`, `2app`, `my.app` or `class` cannot be a package, for example ``folder `my-app` is not a valid package name``, and for a reserved word ``folder `class` is not a valid package name: `class` is a reserved word``. The first segment `std` is reserved for the standard library, so no package of yours can be called `std` (``the package name `std` is reserved for the standard library``).
@@ -141,7 +141,7 @@ int Twice(int n) => n * 2;
 
 **Functions** may stand between the statements and after them. They are functions of the package, as in any other file: a function does not see the locals of the statements, nor `args`. Pass the value as a parameter. A lambda written among the statements is part of them and sees their locals.
 
-```nz error="`count` is a local of the top-level statements, which a function cannot see; pass it as a parameter"
+```nz error="`count` is a local of the top-level statements, which a function cannot see"
 import std.io.Console;
 
 int count = 3;
@@ -166,7 +166,7 @@ Console.WriteLine("second");
 
 **One file, and no `Main`.** At most one file of a program has top-level statements, and it is a file of the entry package (``top-level statements are in `a.nz` and `b.nz`; only one file of a program may have them``, ``top-level statements are allowed only in the entry package; `geo` is an imported package``). A program with them has no written `Main`:
 
-```nz error="the program has top-level statements and a `Main`; keep one of them"
+```nz error="the program has top-level statements and a `Main`"
 import std.io.Console;
 
 Console.WriteLine("here");
@@ -288,7 +288,7 @@ An import of a name that the file's own package also declares is an error at the
 Packages cannot import each other, directly or through other packages. The compiler reports one error per group of packages that import each other in a circle, naming the shortest cycle:
 
 ```text
-Error NZ3011: import cycle: `p` imports `q`, which imports `p`; packages cannot import each other
+error[NZ3011]: import cycle: `p` imports `q`, which imports `p`
 ```
 
 Importing a package of the standard library takes no part in a cycle.

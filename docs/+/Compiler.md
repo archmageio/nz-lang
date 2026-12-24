@@ -354,7 +354,21 @@ The calls whose form differs by system (the process id, the processor clock, the
 
 The code that describes the machine that *runs* the program stays host-dependent on purpose: the exit-code text of `nzc test`, the path comparison in `nzc`, and the URI style of the language server. `sizeof(nint)` and `sizeof(nuint)` are refused ("its size depends on the target"); no check or constant folding depends on the width of the pointer of the machine that runs `nzc`.
 
-**The text report.** Without `--format json` a diagnostic is a report for a person. Its first line is `Error NZ1056: <message>` or `Warning NZ0012: <message>`, with the code; then the lines of source it points at; and its last line says where the rule is explained, run `nzc explain NZ1056`. A failure that is no diagnostic of the program (a file that cannot be read) is one line, `nzc: <message>`. Messages show code in backticks and name a token by the text a program writes: ``expected `;`, found `in` ``, ``expected `}`, found end of input``.
+**The text report.** Without `--format json` a diagnostic is a short report for a person or an agent: the problem in one line with its code, where it is, at most one fix, and where the long explanation is.
+
+```text
+error[NZ2073]: use of moved value `b`
+ --> app.nz:7:10
+  |
+6 |     Take(b);
+  |          - `b` moved here
+7 |     Take(b);
+  |          ^
+  = help: pass it with `in` to lend it instead, or assign `b` a new value before this use
+  = more: nzc explain NZ2073
+```
+
+The first line is the severity, the code and a title of one short sentence (`error: <title>` for a message without a code). Then the place, `--> file:line:column`, and the source lines the diagnostic points at, with `^` under the place of the problem and `-` under the related places, each with its label; `...` stands for lines left out, and a place in another file starts with `:::`. A related place outside every file is a `= note:` line. `= help:` gives the fix when there is one, and `= more:` names the command that prints the reason, the rule and, for many codes, a wrong program and its fix. A failure that is no diagnostic of the program (a file that cannot be read) is one line, `nzc: <message>`. Messages show code in backticks and name a token by the text a program writes: ``expected `;`, found `in` ``, ``expected `}`, found end of input``.
 
 **`--format json`** prints one JSON object per diagnostic, one per line (JSON Lines), in the order the compiler found them. On `check` the objects go to stdout and nothing else is printed (no summary line, no `ok`: an empty stdout with exit status 0 is a program without diagnostics); on `build`, `run` and `test` they go to stderr, because stdout belongs to the program or the test report. A failure that is no diagnostic of the program (a file that cannot be read, the code generator's refusal, a failed C compile) is an object too, with `file` `null`. Wrong command-line arguments still print plain text and exit with status 2.
 
@@ -367,17 +381,19 @@ The code that describes the machine that *runs* the program stays host-dependent
 | `severity` | `"error"` or `"warning"` (a warning still fails the command with `-Werror`) |
 | `code` | `"NZ1234"`, or `null` for a message without a code |
 | `kind` | `"rule"` or `"not_supported_yet"` |
-| `message` | the message, without the code |
+| `message` | the title, without the code: the first line of the text report |
 | `file` | the path as `nzc` shows it, or `null` |
 | `line`, `column` | where the span starts, both 1-based; `null` without a file |
 | `end_line`, `end_column` | where it ends, exclusive (the position after the last character) |
 | `related` | a list of `{file, line, column, end_line, end_column, label}`: where a value moved, what keeps it borrowed |
+| `label` | the label of the place of the problem, only when it has one |
+| `help` | the fix, in words, only when there is one: the `= help:` line of the text report |
 
 A column counts Unicode characters from the start of the line, as the text report and an editor do; a byte order mark takes no column and a tab is one column. There is no `fix` field: no message carries a suggestion in a structured form, and one is never guessed from the words of a message. The compiler writes this object in one place, which the [compiler API](Compiler-API.md) also gives (`Diagnostic.to_json`, since API 0.1.9), so the language server and other tools produce the same object.
 
 **The marker for a gap.** A refusal that says the compiler does not build something yet is told apart from a rule of the language by its words: a message that contains `not supported yet` (checker: `not supported yet: ...` or `... is not supported yet`; code generator: `codegen: ... is not supported yet`) has `"kind": "not_supported_yet"`; every other diagnostic is a `"rule"`. A rule is fixed by changing the program; a gap may be closed by a later version, and its message says what to write instead where there is a way. The words are the contract: a new refusal of this kind must contain that phrase, and one function of the compiler reads it. The code of a diagnostic does not come from its words: the place that reports it gives it, and a test checks that each message still fits the pattern of its code. The code generator reports a refusal as a message without a place: `NZ9001` is `codegen: ... is not supported yet`, `NZ9002` any other code generator message (a compiler bug); neither has a span, because code generation does not keep the source place of what it refuses. A refusal that the checker can find is made by the checker instead, with a code and a place of its own, and the compiler's tests build every test program that `check` accepts and fail on a refusal of the code generator.
 
-**`nzc explain NZ1234`** prints a code's row of the table (severity, title, message pattern with `...` for the parts that vary, and whether it is a rule or a gap) and, for a code that has one, the meaning, a minimal wrong program and the fix. The explanations are written only where they are real: the test suite checks that each wrong program gets exactly that code and each fix has no error, so a text cannot drift from the compiler. A code without one says so and prints the row. A retired or unknown code exits with status 1 and a message; `NZ1003`, `nz1003` and `1003` are the same code.
+**`nzc explain NZ1234`** prints what a code means: its severity and title (with `..` for the parts that vary), its help, whether it is a rule or a gap, and the reason, which the title leaves out. Every code the compiler reports has one. For many codes it then gives a minimal wrong program and the fix; those are written only where they are real: the test suite checks that each wrong program gets exactly that code and each fix has no error, so a text cannot drift from the compiler. A retired or unknown code exits with status 1 and a message; `NZ1003`, `nz1003` and `1003` are the same code.
 
 ## Debugging
 
@@ -857,7 +873,7 @@ nzc tree
 nzc explain <NZxxxx>
 ```
 
-Print what a diagnostic code means, with a wrong program and the fix.
+Print what a diagnostic code means: the title, the help, the reason and, for many codes, a wrong program and the fix.
 
 ```text
 nzc explain NZ1003
