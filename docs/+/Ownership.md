@@ -1942,7 +1942,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `foreach` variable only reads its element, so it cannot call a `FuncMut` it holds, or one in a field of the element. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter:
+A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives its pairs one at a time, so call its value through the dictionary instead, as `d[key]()`:
 
 ~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
 package main;
