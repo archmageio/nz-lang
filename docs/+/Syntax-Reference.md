@@ -62,7 +62,7 @@ The compiler's keyword table, generated from the compiler:
 NZ has 64 keywords: `import` `package` `void` `public` `private` `class` `struct` `enum` `interface` `var` `new` `this` `if` `else` `while` `for` `foreach` `in` `break` `continue` `return` `switch` `case` `default` `is` `ref` `using` `defer` `unsafe` `true` `false` `null` `abstract` `base` `const` `do` `nameof` `operator` `override` `params` `protected` `readonly` `mut` `sealed` `sizeof` `static` `type` `union` `virtual` `where` `async` `await` `move` `lock` `yield` `extern` `volatile` `fixed` `stackalloc` `try` `catch` `finally` `throw` `derive`.
 <!-- /GEN -->
 
-`async` and `await` mark asynchronous functions and the places where they wait ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); as a name each gives "`async` is a keyword and cannot be used as a name". `yield` is reserved and not available as a feature yet, `move` has its one meaning before a lambda (`move x => e`), and `derive` has none: as a name each of these three gives "`yield` is reserved for a future feature". `lock` is reserved and is not a statement: as a name or as a statement it gives a message that names the guard of a `Mutex<T>`, `using var g = m.Lock();`. `volatile` is reserved and is not a modifier: written anywhere, it gives a message that names `Volatile.Read` and `Volatile.Write`, which make volatile accesses through a pointer ([Syntax Declarations 16.9](Syntax-Declarations.md#169-volatile)). `derive(...)` is refused with a message that names the macro to write instead. A macro is written `[#Name]` on a line of its own before a class, struct, union or record, one per line: `[#Clone]`, `[#Equals]`, `[#Hash]`, `[#Format]` and `[#Json]` ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format), [JSON](Ownership.md#json-json), [Macros](Syntax-Declarations.md#114-macros)).
+`async` and `await` mark asynchronous functions and the places where they wait ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); as a name each gives "`async` is a keyword and cannot be used as a name". `yield` is reserved and is not part of NZ: written anywhere, it gives "`yield` is reserved and is not part of NZ", and `nzc explain NZ0008` shows an iterator written as a class with `MoveNext()` and `Current()`. `move` has its one meaning before a lambda (`move x => e`), and `derive` has none: as a name each of these two gives "`move` is reserved for a future feature". `lock` is reserved and is not a statement: as a name or as a statement it gives a message that names the guard of a `Mutex<T>`, `using var g = m.Lock();`. `volatile` is reserved and is not a modifier: written anywhere, it gives a message that names `Volatile.Read` and `Volatile.Write`, which make volatile accesses through a pointer ([Syntax Declarations 16.9](Syntax-Declarations.md#169-volatile)). `derive(...)` is refused with a message that names the macro to write instead. A macro is written `[#Name]` on a line of its own before a class, struct, union or record, one per line: `[#Clone]`, `[#Equals]`, `[#Hash]`, `[#Format]` and `[#Json]` ([Ownership](Ownership.md#copies-and-clone), [Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format), [JSON](Ownership.md#json-json), [Macros](Syntax-Declarations.md#114-macros)).
 
 `checked` and `unchecked` are keywords: nothing can be named with them.
 
@@ -1385,24 +1385,13 @@ Console.WriteLine($"{total}");
 
 - Labeled `break` and `continue` are NZ's own way to leave an outer loop.
 
-## 5.10 `goto` and labels
+## 5.10 No `goto`
 
-`label:` stands directly in a block, before a statement or before the closing `}`. `goto label;` jumps to a label of its own block or of an enclosing block of the same function, forward or back. `goto case constant;` and `goto default;` jump to a section of the innermost `switch` statement.
+NZ has no `goto`, `goto case`, `goto default` or labels outside loops. `goto` is refused, ``` `goto` is not part of NZ ```, and a label before a statement that is not a loop is ``a label must be followed by a loop``.
 
-```nz fragment output="3\n"
-mut int n = 0;
-again:
-n++;
-if (n < 3) goto again;
-Console.WriteLine($"{n}");
-```
-
-- Leaving scopes by `goto` drops their values, runs their `defer` statements and the `finally` blocks of the `try` statements left, as `break` does. A jump back also drops the variables declared after the label.
-- A `goto` cannot jump into a block, a `try`, `catch` or `finally` block, or a deferred statement, and cannot leave a `finally` block, a deferred statement, a lambda or a local function.
-- A variable declared between a forward `goto` and its label has no value at the label until a plain assignment.
-- A jump forward over a `defer` statement of the label's block is an error; a jump back over one is not supported yet.
-- `goto case` needs a section with that constant label and no `when` guard; `goto default` needs a `default` section.
-- A label name is used once in a block and the blocks inside it; a label before a statement that is not a loop, and that no `goto` names, is a warning.
+- Leave nested loops with `break` and a condition on the outer loop, a labeled `break` (5.9), or `return` from a small function.
+- Clean up with `defer`, `using` or `finally`.
+- Write a state machine as a `switch` on the state inside a loop.
 
 ## 5.11 `return`
 
@@ -1427,14 +1416,17 @@ void Main(string[] args) {
 
 ## 5.12 `using`
 
-`using (var x = e) { ... }` owns `x` for the block and drops it at the end; a value whose type implements `IDisposable` runs its `Dispose` there, as at every drop (see [Syntax-Declarations 17.7](Syntax-Declarations.md#177-idisposable-and-dispose)).
+`using (var x = e) { ... }` owns `x` for the block and drops it at the end, and its `Dispose` runs there, as at every drop (see [Syntax-Declarations 17.7](Syntax-Declarations.md#177-idisposable-and-dispose)). The type of `x` must implement `IDisposable`.
 
-```nz output="in 1\nend\n"
+```nz output="in 1\nclose\nend\n"
 package main;
 
 import std.io.Console;
 
-class R { public int V { get; set; } = 1; }
+class R : IDisposable {
+    public int V { get; set; } = 1;
+    public void Dispose() { Console.WriteLine("close"); }
+}
 
 void Main(string[] args) {
     using (var r = new R()) {
@@ -1444,7 +1436,8 @@ void Main(string[] args) {
 }
 ```
 
-- The forms `using (T x = e)`, `using (e)`, several declarators in one statement, and the declaration `using var x = e;` all work. A value whose type implements `IDisposable` runs its `Dispose` once, when it is dropped; a value of any other type is accepted and simply dropped.
+- The forms `using (T x = e)`, `using (e)`, several declarators in one statement, and the declaration `using var x = e;` all work. The `Dispose` runs once, when the value is dropped.
+- The type must implement `IDisposable` (also through an optional, or a type parameter whose bound does). Any other type is refused, ``` `using` needs a type that implements `IDisposable`: `R` does not ```, since such a `using` would do nothing at its end.
 - The block owns the value, so `using (x) { }` with an existing local moves `x` into the block.
 
 ## 5.14 `fixed`
@@ -1854,7 +1847,7 @@ void Main(string[] args) {
 | `for` | 5.7 |
 | `foreach` | 5.8 |
 | `break`, `continue`, labels | 5.9 |
-| `goto`, `goto case`, `goto default` | 5.10 |
+| no `goto` | 5.10 |
 | `return` | 5.11 |
 | `using` | 5.12 |
 | `fixed` | 5.14 |
@@ -1943,7 +1936,7 @@ lock (args) { }
 
 **`yield`**
 
-~~~nz error="`yield` is reserved for a future feature"
+~~~nz error="`yield` is reserved and is not part of NZ"
 package main;
 
 import std.collections.List;
