@@ -60,12 +60,12 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 | A `RefCell<T>` changed while it is borrowed | `nz: RefCell changed while it is borrowed` | adding to the list of a `RefCell<List<int>>` through `BorrowMut()` while a `foreach` walks it through `Borrow()` | 1 |
 | Not enough memory (dagger) | `nz: out of memory` | `new long[2000000000]` on a machine that refuses 16 GB | 1 |
 | A string longer than 2,147,483,647 bytes made by an operator (dagger) | `nz: string too long` | `s = s + s` 31 times | 1 |
-| A string longer than 1,073,741,791 bytes made by a library member, or a list larger than memory allows (dagger) | `nz: OutOfMemoryException: Insufficient memory to continue the execution of the program.` | `"ab".PadLeft(1073741800)` | 1 |
+| A string longer than 1,073,741,791 bytes made by a library member, or a list larger than memory allows (dagger) | `nz: out of memory: Insufficient memory to continue the execution of the program.` | `"ab".PadLeft(1073741800)` | 1 |
 | Calls nested too deep (a stack overflow) | `nz: stack overflow` | a function that calls itself forever; on Linux and macOS (on Windows the process ends without the line) | 1 |
 | `Abort(message)` | `nz: <message>` | section 3 | 1 |
 | A failed `Assert(c, message)` | `nz: assertion failed: <message>` | section 3 | 1 |
 
-Running out of memory is one of these stops, whatever runs out: a list that cannot grow, a string that cannot be built, an object that cannot be allocated. No `catch` takes it, also when the line names `OutOfMemoryException`. The class exists for one failure a program can expect and handle: `Alloc` of an [arena](../15-memory-management.md#1513-arenas-arena) past the limit given to `new Arena(limit)`, which throws it. A `catch (OutOfMemoryException)` around code that has no such `Alloc` (and no `throw` of its own) never runs, and the compiler says so with a warning:
+Running out of memory is one of these stops, whatever runs out: a list that cannot grow, a string that cannot be built, an object that cannot be allocated. No `catch` takes it, and its line names no exception class: a stop is not an exception, so only what a `catch` can take has an exception class. The class `OutOfMemoryException` exists for one failure a program can expect and handle: `Alloc` of an [arena](../15-memory-management.md#1513-arenas-arena) past the limit given to `new Arena(limit)`, which throws it. A `catch (OutOfMemoryException)` around code that has no such `Alloc` (and no `throw` of its own) never runs, and the compiler says so with a warning:
 
 ```nz warning="this `catch` never runs: nothing in its `try` block raises `OutOfMemoryException`"
 package main;
@@ -1115,7 +1115,7 @@ void Main(string[] args) {
 }
 ```
 
-**What still stops the program.** A failed `Assert` and `Abort` stop the program as section 3 shows, even inside a `try`: no `catch` sees them, and a `catch` around them is accepted. It takes the exceptions the rest of the `try` block raises. Every other run-time check raises an exception a `catch` takes, also a negative integer made an `Index` (`Index i = n;`, an assignment, a `foreach` variable, an argument) and `a?[i]` outside the array or list:
+**What still stops the program.** A stop is not an exception: it has no exception class, and its line names none (`nz: assertion failed: ...`, `nz: out of memory: ...`). An exception class names only what a `catch` can take. A failed `Assert` and `Abort` stop the program as section 3 shows, even inside a `try`: no `catch` sees them, and a `catch` around them is accepted. There is no `AssertionException` to catch. It takes the exceptions the rest of the `try` block raises. Every other run-time check raises an exception a `catch` takes, also a negative integer made an `Index` (`Index i = n;`, an assignment, a `foreach` variable, an argument) and `a?[i]` outside the array or list:
 
 ```nz output="ArgumentOutOfRangeException: Non-negative number required. (Parameter 'value')\nIndexOutOfRangeException\n"
 package main;
