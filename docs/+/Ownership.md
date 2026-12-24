@@ -1942,6 +1942,41 @@ void Main(string[] args) {
 }
 ~~~
 
+A `foreach` variable only reads its element, so it cannot call a `FuncMut` it holds, or one in a field of the element. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter:
+
+~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
+package main;
+
+import std.collections.List;
+
+void RunAll(in List<FuncMut<int>> all) {
+    foreach (var f in all) {
+        f();
+    }
+}
+
+void Main(string[] args) {}
+~~~
+
+```nz output="1\n2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+void Main(string[] args) {
+    mut int n = 0;
+    mut List<FuncMut<int>> all = [];
+    all.Add(move () => ++n);
+    foreach (ref var f in all) {
+        Console.WriteLine(f());
+    }
+    foreach (ref var f in all) {
+        Console.WriteLine(f());
+    }
+}
+```
+
 ### A closure borrows what it captures
 
 A lambda without `move` borrows each variable it captures: for reading when it only reads it, for writing when it changes it. It sees the variable itself, so it reads the current value. The borrow lasts as long as the closure may still be called, from where the lambda is written to its last call, and the borrow checker treats it as any other borrow: the code around it cannot change a variable the closure reads, or read one it changes, until the closure's last call.
