@@ -1942,6 +1942,33 @@ void Main(string[] args) {
 }
 ~~~
 
+A function value that may be null has an optional type, such as `FuncMut<int>? g`. Its call must say what happens when it is null, and `!` never calls a `FuncMut` or a `FuncOnce` (`g!()` is NZ4604, and `f!()` on one that is not optional is NZ4603). An optional `FuncMut` is called in one of two ways: `g?.Invoke()` calls it only when it is not null and gives null otherwise, and after a null test, `if (g != null) g();`, `g` is known not to be null and is called as `g()`. Both are calls of the `FuncMut`, so both need a `mut` place, as above. An optional `FuncOnce` is used up by its call, so it is called only after a null test, which uses `g` up; `g?.Invoke()` is refused for it (NZ4602). A `ref` parameter is not narrowed by a null test, so there the call is `g?.Invoke()`.
+
+~~~nz
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int count = 0;
+    mut FuncMut<int>? next = () => ++count;
+    Console.WriteLine(next?.Invoke() ?? 0);
+    if (next != null) {
+        Console.WriteLine(next());
+    }
+}
+~~~
+
+~~~nz error="cannot call `next` with `!`"
+package main;
+
+void Main(string[] args) {
+    mut int count = 0;
+    mut FuncMut<int>? next = () => ++count;
+    int n = next!();
+}
+~~~
+
 ### A closure borrows what it captures
 
 A lambda without `move` borrows each variable it captures: for reading when it only reads it, for writing when it changes it. It sees the variable itself, so it reads the current value. The borrow lasts as long as the closure may still be called, from where the lambda is written to its last call, and the borrow checker treats it as any other borrow: the code around it cannot change a variable the closure reads, or read one it changes, until the closure's last call.
