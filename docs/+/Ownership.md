@@ -1969,6 +1969,41 @@ void Main(string[] args) {
 }
 ~~~
 
+A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives its pairs one at a time, so call its value through the dictionary instead, as `d[key]()`. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. The same holds for any change through a `foreach` variable whose element owns something: `h.Items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].Items.Add(5)`:
+
+~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
+package main;
+
+import std.collections.List;
+
+void RunAll(in List<FuncMut<int>> all) {
+    foreach (var f in all) {
+        f();
+    }
+}
+
+void Main(string[] args) {}
+~~~
+
+```nz output="1\n2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+void Main(string[] args) {
+    mut int n = 0;
+    mut List<FuncMut<int>> all = [];
+    all.Add(move () => ++n);
+    foreach (ref var f in all) {
+        Console.WriteLine(f());
+    }
+    foreach (ref var f in all) {
+        Console.WriteLine(f());
+    }
+}
+```
+
 ### A closure borrows what it captures
 
 A lambda without `move` borrows each variable it captures: for reading when it only reads it, for writing when it changes it. It sees the variable itself, so it reads the current value. The borrow lasts as long as the closure may still be called, from where the lambda is written to its last call, and the borrow checker treats it as any other borrow: the code around it cannot change a variable the closure reads, or read one it changes, until the closure's last call.
