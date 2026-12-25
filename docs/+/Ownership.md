@@ -1682,6 +1682,49 @@ void Main(string[] args) {
 
 The same holds for a plain value (a number, a struct of numbers): the write frees nothing, but the `in` borrow would see the value change while it is held, so `Read(out x, in x)` of an `int` is refused too; `Read(out x, x)` passes a copy and is allowed.
 
+## Changing the values of a dictionary
+
+A plain `foreach` over a dictionary gives each pair as a copy made for the loop, so a write of a part of the pair would not reach the dictionary. It is an error, also when the dictionary is `mut`: setting a field (`kv.Value.count = 9`), putting a new list in one (`kv.Value.items = []`), calling a `mut` method of a struct value, or borrowing a field with `ref`.
+
+```nz error="cannot borrow `kv` for writing: `kv` is not `mut`"
+package main;
+
+import std.collections.Dictionary;
+
+struct Stock { public int count = 0; }
+
+void Main(string[] args) {
+    mut var stocks = new Dictionary<string, Stock>();
+    stocks.Add("pen", new Stock());
+    foreach (var kv in stocks) {
+        kv.Value.count = 9;
+    }
+}
+```
+
+Walk the keys and change the value where it is stored. `Keys` is a new list, so the dictionary may change while the loop runs; a loop over it needs `import std.collections.List;`:
+
+```nz output="9\n"
+package main;
+
+import std.collections.Dictionary;
+import std.collections.List;
+import std.io.Console;
+
+struct Stock { public int count = 0; }
+
+void Main(string[] args) {
+    mut var stocks = new Dictionary<string, Stock>();
+    stocks.Add("pen", new Stock());
+    foreach (var k in stocks.Keys) {
+        stocks[k].count = 9;
+    }
+    Console.WriteLine(stocks["pen"].count);
+}
+```
+
+What the value owns outside itself is the dictionary's own: `kv.Value.items.Add(1)` adds to the list the dictionary holds, so it is accepted over a `mut` or `ref` dictionary, and `kv.Value.Name = "x"` on a class changes the shared object. A value that holds a `RefCell<T>` as a field is a known gap: the cell is copied with the pair and the compiler does not refuse a change through it yet, so use `d[k]` there as well.
+
 ## Get or insert: `GetOrAdd`
 
 `Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
@@ -1969,7 +2012,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives its pairs one at a time, so call its value through the dictionary instead, as `d[key]()`. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. The same holds for any change through a `foreach` variable whose element owns something: `h.Items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].Items.Add(5)`:
+A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives copies of its pairs, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. Another change through a `foreach` variable whose element owns something is a change of the collection: `h.items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].items.Add(5)`; for a dictionary see [Changing the values of a dictionary](#changing-the-values-of-a-dictionary). A call of a `FuncMut` through a plain `foreach` variable is refused:
 
 ~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
 package main;
