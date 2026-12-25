@@ -1702,13 +1702,12 @@ void Main(string[] args) {
 }
 ```
 
-Walk the keys and change the value where it is stored. `Keys` is a new list, so the dictionary may change while the loop runs; a loop over it needs `import std.collections.List;`:
+Walk the keys and change the value where it is stored. `Keys` is a new list, so the dictionary may change while the loop runs:
 
 ```nz output="9\n"
 package main;
 
 import std.collections.Dictionary;
-import std.collections.List;
 import std.io.Console;
 
 struct Stock { public int count = 0; }
