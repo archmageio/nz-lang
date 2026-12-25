@@ -100,7 +100,7 @@ void Main(string[] args) {
 
 A C signature takes the integer types, `float`, `double`, `bool`, pointers, enums (as their underlying type) and `[StructLayout]` structs by value or by pointer, and `void` as a result; `ref` and `in` are passed as pointers. Not `string`, classes, arrays, optionals, tuples, or `char` (use `byte` or `uint` for a C `char`), and no variable argument list. Two sizes to watch: NZ `bool` is C's one-byte `bool`, and NZ `long` is always 64 bits, while the size of C's `long` is not the same on every target.
 
-Names are checked because they are written into the generated C and the link line. A C name must be a C identifier, not a C keyword and not `main`; names the generated code or the runtime use are refused. A library must be a plain name (letters, digits, `_`, `.`, `+`, `-`); a path is not supported yet. The C name is given to the linker as is, which works on Linux; a target that prefixes C symbols with `_` is not supported yet.
+Names are checked because they are written into the generated C and the link line. A C name must be a C identifier, not a C keyword and not `main`; names the generated code or the runtime use are refused. A library must be a plain name (letters, digits, `_`, `.`, `+`, `-`); a path is not supported yet. Write the C name as C code writes it, on Linux and on macOS: `nzc` adds the `_` that macOS puts before C symbols.
 
 ### Importing C headers: `import c`
 
@@ -195,7 +195,7 @@ ok
 
 **The cache.** The header is read with `zig translate-c`, from the Zig that `nzc` uses for cross builds (`NZ_ZIG`, else a `zig` next to `nzc`, else the one that built it, else the PATH), so it needs no other tool. Its translation is kept in the build cache (`NZ_CACHE_DIR`, else `$XDG_CACHE_HOME/nzc`, else `~/.cache/nzc`), under a key made of the header's name, the include folders, the target and the Zig, with the list of every file the header includes; the next check reads it from there while none of those files changed. `--rebuild` (`build`, `run`, `test`) reads the headers again, and deleting the cache folder is always safe. The declarations are written as an NZ file in that folder (`cimport/c-<hash>.nz`), so an error in them names a file that can be opened.
 
-**Not supported yet:** an alias (`import c "sqlite3.h" as Sql;`), `--all-targets` with a program that imports a header (build each target with `--target`), reading headers in the language server (`nzc lsp` reports an `import c` line as not available), and the items above. The limits of `[Link]` hold too: a target that prefixes C names with `_` (macOS) does not link, and on `wasm32-wasi` a struct with a pointer field does not build yet.
+**Not supported yet:** an alias (`import c "sqlite3.h" as Sql;`), `--all-targets` with a program that imports a header (build each target with `--target`), reading headers in the language server (`nzc lsp` reports an `import c` line as not available), and the items above. One limit of `[Link]` holds too: on `wasm32-wasi` a struct with a pointer field does not build yet.
 
 ### Functions C can call: `[Export]`
 
