@@ -1684,7 +1684,7 @@ The same holds for a plain value (a number, a struct of numbers): the write free
 
 ## Changing the values of a dictionary
 
-A plain `foreach` over a dictionary gives each pair as a copy made for the loop, so a write of a part of the pair would not reach the dictionary. It is an error, also when the dictionary is `mut`: setting a field (`kv.Value.count = 9`), putting a new list in one (`kv.Value.items = []`), calling a `mut` method of a struct value, or borrowing a field with `ref`.
+A plain `foreach` over a dictionary lends each pair for reading, so a part of the pair cannot be written. It is an error, also when the dictionary is `mut`: setting a field (`kv.Value.count = 9`), putting a new list in one (`kv.Value.items = []`), calling a `mut` method of a struct value, or borrowing a field with `ref`.
 
 ```nz error="cannot borrow `kv` for writing: `kv` is not `mut`"
 package main;
@@ -1722,7 +1722,28 @@ void Main(string[] args) {
 }
 ```
 
-What the value owns outside itself is the dictionary's own: `kv.Value.items.Add(1)` adds to the list the dictionary holds, so it is accepted over a `mut` or `ref` dictionary, and `kv.Value.Name = "x"` on a class changes the shared object. A value that holds a `RefCell<T>` as a field is a known gap: the cell is copied with the pair and the compiler does not refuse a change through it yet, so use `d[k]` there as well.
+What the value owns outside itself is the dictionary's own: `kv.Value.items.Add(1)` adds to the list the dictionary holds, so it is accepted over a `mut` or `ref` dictionary, and `kv.Value.Name = "x"` on a class changes the shared object. A value is lent where it is stored, so a change through a `Cell<T>` or `RefCell<T>` it holds reaches the dictionary:
+
+```nz output="3\n"
+package main;
+
+import std.collections.Dictionary;
+import std.io.Console;
+import std.memory.Cell;
+
+struct Stock { public Cell<int> sold = new Cell<int>(0); }
+
+void Main(string[] args) {
+    mut var stocks = new Dictionary<string, Stock>();
+    stocks.Add("pen", new Stock());
+    foreach (var kv in stocks) {
+        kv.Value.sold.Set(3);
+    }
+    Console.WriteLine(stocks["pen"].sold.Get());
+}
+```
+
+One use still makes a copy of such a value: passing it where the parameter is `in` an optional or a union (see [known gaps](#known-gaps-of-cells)).
 
 ## Get or insert: `GetOrAdd`
 
@@ -2011,7 +2032,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary gives copies of its pairs, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. Another change through a `foreach` variable whose element owns something is a change of the collection: `h.items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].items.Add(5)`; for a dictionary see [Changing the values of a dictionary](#changing-the-values-of-a-dictionary). A call of a `FuncMut` through a plain `foreach` variable is refused:
+A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. Another change through a `foreach` variable whose element owns something is a change of the collection: `h.items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].items.Add(5)`; for a dictionary see [Changing the values of a dictionary](#changing-the-values-of-a-dictionary). A call of a `FuncMut` through a plain `foreach` variable is refused:
 
 ~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
 package main;
@@ -3032,6 +3053,13 @@ void Main(string[] args) {
 ```
 
 An `Arc<T>` cannot hold a `Cell<T>` or a `RefCell<T>` at any depth: the object of an `Arc<T>` never changes.
+
+### Known gaps of cells
+
+Two kinds of program that nzc 0.0.118 accepts can read freed memory. Both are open holes of the compiler, not rules of the language:
+
+- **A chosen or converted value that holds a cell.** When a struct, union or tuple that owns something holds a `Cell<T>` or `RefCell<T>` as a field, a value of it given by `?:`, `??`, `switch` or an assignment is a copy while a method is called on it or it is passed with `in`: `(first ? a : b).Rename()`. So is one passed where the parameter is `in` an optional or a union (`in Q?` for a value of type `Q`). A change through the cell of the copy frees what the original still holds. Name the value in a variable first and use that variable, or choose with `if` and write the call in each branch; for the parameter, take `in Q`.
+- **An element without a cell, inside a `RefCell`.** `Count(in s.Borrow()[0], s)` does not lend the `RefCell` when the element is a struct that holds no cell itself, so the call can remove the element it is reading (`s.BorrowMut().Clear()`) and is not stopped. Do not change a collection while an element of it is lent.
 
 Dropping shared objects needs a bounded C stack whatever their shape, as for owned classes: a chain through a field of the payload's own type (`Shared<Node>? Next` in `Node`), a list of handles on each step, alternating types or `Arc<T>` links can be as long as memory allows.
 
