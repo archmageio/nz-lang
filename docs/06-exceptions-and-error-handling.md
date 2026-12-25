@@ -228,7 +228,7 @@ void Main(string[] args) {
 The rules:
 
 - `?` may stand anywhere in a function body where an expression can: in an argument, a condition, an arm of `?:`, `??`, `&&`, `||` or `switch`, a `when` guard, an interpolation hole, a loop header. It leaves the function exactly as `return` would (see [Ownership: `?` leaves the function like `return`](+/Ownership.md#-leaves-the-function-like-return)). Inside a local function it leaves that local function.
-- On a `Result<T, E>` the function must return a `Result` whose error type is exactly `E` (no conversion); the success types may differ. On a `T?` the function must return an optional type (any `U?`). A `Result` operand in a function returning an optional, or the other way round, is an error. `Main` returns `void` or `int`, so `?` cannot stand in `Main`, and a `Main` that returns a `Result` is refused (``entry point `Main` must be `void Main()`, ...``).
+- On a `Result<T, E>` the function must return a `Result` whose error type is exactly `E` (no conversion); the success types may differ. On a `T?` the function must return an optional type (any `U?`). A `Result` operand in a function returning an optional, or the other way round, is an error. `Main` returns neither a `Result` nor an optional, so `?` cannot stand in it, and a `Main` that returns a `Result` is refused (``entry point `Main` must be `void Main()`, ...``).
 - `?` cannot stand inside `defer`, nor in a field, constant or static initializer.
 - The operand is evaluated once, where it stands, and is consumed: a variable that holds an owned `Result` is moved, and a field or a list element that owns something cannot be the operand (copy a `Result` of copyable values freely).
 - `x?` does not make `x` non-null afterwards.
