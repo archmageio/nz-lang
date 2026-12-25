@@ -11,7 +11,7 @@
 
 > NZ is a personal study in systems programming: I build a language to understand what lies beneath the ones I use. It is not stable and not meant for production, and anything in this documentation can change.
 
-This repository holds the language documentation only; the compiler source is not public yet. Supported platform for now: Linux x86_64.
+This repository holds the language documentation only; the compiler source is not public yet. The compiler's test suite passes on macOS arm64 and Linux arm64, since version 0.0.118. Linux x86_64 was the development platform until 0.0.114; the suite has not been run there since.
 
 ```nz
 package main;
