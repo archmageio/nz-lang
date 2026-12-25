@@ -102,7 +102,7 @@ NZ has no project file yet; the folders decide.
 
 ### 1.5 Entry point `Main`
 
-The entry package declares one top-level `Main`, in one of four forms: `void Main()`, `void Main(string[] args)`, `int Main()`, `int Main(string[] args)`. An `int` result is the exit status. `args` holds the arguments without the program name.
+The entry package declares one top-level `Main`. Its result is `void`, `int`, `async Task` or `async Task<int>`, and each takes no parameter or `string[] args`: `void Main()`, `int Main(string[] args)`, `async Task Main()`. An `int` result is the exit status. `args` holds the arguments without the program name.
 
 ```nz output="hi\n"
 package main;
@@ -115,7 +115,22 @@ int Main() {
 }
 ```
 
-`Main` is a top-level function, not a `static` method of a class. `async Task Main` is not available (see 13).
+An `async` `Main` may use `await`. The program runs its task to the end, and the `int` of an `async Task<int> Main` is the exit status ([7.1](../07-concurrency-and-parallel-programming.md#async-and-await)):
+
+```nz output="hi\n"
+package main;
+
+import std.async.Task;
+import std.io.Console;
+
+async Task<int> Main(string[] args) {
+    await Task.Delay(1);
+    Console.WriteLine("hi");
+    return 0;
+}
+```
+
+`Main` is a top-level function, not a `static` method of a class.
 
 Instead of a written `Main`, one file of the entry package may begin with statements: they are the body of `Main`, with `args` and `return n;` as above (`int` when a statement returns a value, else `void`). They come before the type declarations of the file, and the functions of the file do not see their locals (see [20.1](../20-module-system-and-visibility.md#top-level-statements)).
 
