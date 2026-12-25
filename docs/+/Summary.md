@@ -4,7 +4,7 @@ This page states the rules you need to write correct NZ code, in the order a pro
 
 ## 1. A program
 
-A program is a folder of `.nz` files. Each file starts with its `package` line, then its imports, then declarations. The entry point is `Main`, with or without `string[] args`, returning `void` or `int`.
+A program is a folder of `.nz` files. Each file starts with its `package` line, then its imports, then declarations. The entry point is `Main`, with or without `string[] args`, returning `void`, `int`, `async Task` or `async Task<int>`.
 
 ```nz output="Hello, NZ\n"
 package main;

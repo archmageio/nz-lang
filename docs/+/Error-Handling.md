@@ -335,7 +335,7 @@ Real numbers never stop on division by zero. `1.0 / z` with `z` = 0.0 is `Infini
 
 ### What `Main` can return
 
-`Main` returns `void` or `int`. A program that returns from `void Main` exits with 0. `int Main` exits with the number it returns. Any other return type is refused. `Environment.Exit(code)` ends the program at once with `code`, flushing standard output, and like `Abort` it runs no cleanup.
+`Main` returns `void`, `int`, `async Task` or `async Task<int>`. A program that returns from `void Main` or `async Task Main` exits with 0. `int Main` and `async Task<int> Main` exit with the number they return. Any other return type is refused. `Environment.Exit(code)` ends the program at once with `code`, flushing standard output, and like `Abort` it runs no cleanup.
 
 ```nz stderr="" exit="3" stdout="exiting 3\n"
 package main;
@@ -590,7 +590,7 @@ Only `?` can be a statement this way. `Check();` alone keeps its `Result` as a d
 
 - **The operand** is a `Result<T, E>` (the built-in one) or a `T?` (an optional: `int?`, `string?`, an optional object, and so on). Anything else is an error.
 - **The function** that holds the `?` must return a matching type. For a `Result<T, E>` operand, the function returns a `Result` whose error type is exactly `E`; the success types may differ. There is no conversion between error types. For a `T?` operand, the function returns an optional (any `U?`). A `Result` operand in a function that returns an optional, or the other way round, is an error.
-- **`Main` cannot use `?`**, because `Main` returns `void` or `int`.
+- **`Main` cannot use `?`**, because `Main` returns neither a `Result` nor an optional.
 - **`?` cannot stand inside a `defer`**, nor in a field, constant or static initializer.
 - **`?` can stand anywhere an expression can**: in an argument, a condition, an arm of `?:`, `??`, `&&`, `||` or `switch`, in an interpolation hole and in a loop header. In a local function it leaves that local function.
 - **Reading `?` next to the conditional operator.** After an expression, a `?` followed by a token that can start an expression is the conditional operator `c ? a : b`. So `f()? - 1` is a conditional (and an error without its `:`). Write `(f()?) - 1` to pass the error on and then subtract.
@@ -974,7 +974,7 @@ An error inside the `try` block that no `catch` of it takes is still a stop: the
 | Division of reals by zero | `Infinity` or `NaN` |
 | `switch` expression with no matching arm | stops the program with `SwitchExpressionException` |
 | `unchecked(...)` | wraps around |
-| Exit code of `Main` | `int Main` returns the process exit code; `void Main` gives 0 |
+| Exit code of `Main` | `int Main` and `async Task<int> Main` return the process exit code; `void Main` and `async Task Main` give 0 |
 | Constant that overflows, constant divided by zero | a compile-time error |
 | `try`, `catch`, `finally`, `throw` | all work (sections 6 and 8); a `catch` takes what `throw`, the run-time checks and the standard library members raise, except a failed `Assert` (section 8) |
 | `Exception` and its classes | `Exception` and the classes derived from it exist; a program throws and catches them, and declares its own (section 8) |
@@ -992,7 +992,7 @@ An error inside the `try` block that no `catch` of it takes is still a stop: the
 | `?` operator | `x?` leaves the function with the error |
 | `int.TryParse(s, out int n)` | returns whether `s` is a number; `n` is the number, or 0 when it is not (the same for every number type) |
 | Checking a promise | `Assert` is built in and always on; `Abort` stops the program with a message |
-| `Main` with another return type | `Main` is `void` or `int`; a `Result` cannot be returned |
+| `Main` with another return type | `Main` is `void`, `int`, `async Task` or `async Task<int>`; a `Result` cannot be returned |
 
 ```nz fragment
 throw new Exception("x");
