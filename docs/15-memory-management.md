@@ -126,7 +126,7 @@ void Main(string[] args) {
 
 ### `stackalloc`
 
-`byte* buf = stackalloc byte[64];` and `byte* s = stackalloc byte[] { 104, 105, 0 };` allocate on the stack. The buffer lives until the function returns, also when it is allocated in an inner block, and it is zeroed. The length must be a constant, and a `stackalloc` stands only as the initializer of a pointer local. Inside a loop (a loop statement, or the statements between a label and a `goto` that jumps back to it) each pass takes new stack, so the compiler warns:
+`byte* buf = stackalloc byte[64];` and `byte* s = stackalloc byte[] { 104, 105, 0 };` allocate on the stack. The buffer lives until the function returns, also when it is allocated in an inner block, and it is zeroed. The length must be a constant, and a `stackalloc` stands only as the initializer of a pointer local. Inside a loop each pass takes new stack, so the compiler warns:
 
 ~~~nz warning="`stackalloc` in a loop"
 package main;
