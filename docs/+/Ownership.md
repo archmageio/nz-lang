@@ -1743,7 +1743,7 @@ void Main(string[] args) {
 }
 ```
 
-A value that owns something and holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (NZ4631, see [Appendix B](../appendix-b-current-behavior.md)); let the parameter take the type of the value.
+A variable, field or element that holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (NZ4631, see [Appendix B](../appendix-b-current-behavior.md)); let the parameter take the type of the value.
 
 ## Get or insert: `GetOrAdd`
 
@@ -2938,7 +2938,7 @@ void Main(string[] args) {
 }
 ```
 
-A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. So is such a struct passed where the parameter is `in` an optional or a union of its type (`in Counter? c`): in nzc 0.0.120 a change through its cell is lost there, so let the parameter take the type of the value. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
+A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. An existing struct that holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (`in Counter? c`), since the converted value would be a copy (NZ4631): let the parameter take the type of the value, or declare the variable or element as a `Counter?`. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
 
 ~~~nz error="`Cell<string>` holds plain data only"
 package main;
@@ -3027,7 +3027,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The same holds for a borrow that a method returns out of the cell: a `str`, a `Span<T>`, a `ReadOnlySpan<T>` or an `in T` result is used within the expression that makes it, also behind `?.`, and keeping it is an error (NZ2871), whether or not the cell changes later. Copy what you keep: `.ToString()` copies a `str` and `.ToArray()` a span. To read one number, read it in the same expression, as in `int n = s.Borrow().child?.Items()?.Count ?? -1;`.
+The same holds for a borrow that a method returns out of the cell: a `str`, a `Span<T>`, a `ReadOnlySpan<T>` or an `in T` result is used within the expression that makes it, and keeping it is an error (NZ2871), whether or not the cell changes later. An `in T` result may also be read behind `?.`; a `str` or a span may not (NZ4906), so test the value for null first. Copy what you keep: `.ToString()` copies a `str` and `.ToArray()` a span. To read one number, read it in the same expression, as in `int n = s.Borrow().child?.Items()?.Count ?? -1;`.
 
 ~~~nz error="a borrow of a part of a shared object that outlives the call it is lent to"
 package main;

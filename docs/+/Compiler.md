@@ -94,7 +94,7 @@ The compiler's own members (their names start with `0`, which no program can wri
 
 A document's program is its folder, checked as a package (no `Main` needed), as `nzc check <folder>` reads it. A document is checked on its own when it is a script (no `package` line), when it is not saved to a file yet, or when two or more files of its folder declare `Main`, as in a folder of examples. Unsaved changes are read from the editor, the rest of the program from the disk.
 
-In a project, a document is read as `nzc check <project>` reads it. The server looks for a `Package.nz` in the document's folder and the folders above it, up to the folder the editor opened. The source folder that `Source` names is the package `main`, and a folder below it is that package of the project, so `import todo.Todo;` in `src/Program.nz` reads `src/todo`. The dependencies are those `Package.lock` pins, read from the package store; the editor fetches nothing and writes no `Package.lock`, so a dependency the store lacks is reported with a hint to run `nzc fetch`. The errors of `Package.nz` itself are shown in that file, and an edit of it, saved or not, is read at once. `import c` looks in the `CInclude` folders, as for `nzc check`.
+In a project, a document is read as `nzc check <project>` reads it. The server looks for a `Package.nz` in the document's folder and the folders above it, up to the folder the editor opened. The source folder that `Source` names is the package `main`, and a folder below it is that package of the project, so `import todo.Todo;` in `src/main.nz` reads `src/todo`. The dependencies are those `Package.lock` pins, read from the package store; the editor fetches nothing and writes no `Package.lock`, so a dependency the store lacks is reported with a hint to run `nzc fetch`. The errors of `Package.nz` itself are shown in that file, and an edit of it, saved or not, is read at once. `import c` looks in the `CInclude` folders, as for `nzc check`.
 
 Positions are counted in UTF-16 units, as the protocol asks, and paths are handled in their POSIX form: Windows paths are not supported yet.
 
@@ -140,7 +140,7 @@ The help, the usage line, the suggestions, the shell completions, the `cli` tabl
 ## A project from start to end
 
 ```text
-nzc new hello             create hello/ with Package.nz, src/Program.nz, src/ProgramTest.nz and .gitignore
+nzc new hello             create hello/ with Package.nz, src/main.nz and .gitignore
 nzc run hello             build in a temporary folder and run
 nzc test hello            run the [Test] functions
 nzc build hello           write hello/bin/hello
@@ -148,7 +148,7 @@ nzc install hello         build with --release and copy the program into ~/.loca
 nzc clean hello           remove what build wrote in hello/bin
 ```
 
-**`nzc new <folder>`** creates the folder (it must not exist, or be empty) with a project named after it: `Package.nz` with `Name`, `Version = "0.1.0"` and `Source = "src"`, a `src/Program.nz` whose `Main` prints a greeting, a `src/ProgramTest.nz` with one `[Test]`, and a `.gitignore` that leaves out `bin/`, the folder `nzc build` writes to (`Package.lock` is kept). The folder's name must be a package name: a letter or `_`, then letters, digits or `_`. **`nzc init [folder]`** writes the same files into a folder that exists, the current one by default. Neither writes over a file: when one of the files exists, `init` stops before it writes anything and names it. With `--script`, both write one script `<name>.nz` instead, which starts with `#!/usr/bin/env nzc` and is marked executable on Linux and macOS. The files of a new project are in the format of `nzc fmt`.
+**`nzc new <folder>`** creates the folder (it must not exist, or be empty) with a project named after it: `Package.nz` with `Name`, `Version = "0.1.0"` and `Source = "src"`, a `src/main.nz` whose `Main` prints a greeting, and a `.gitignore` that leaves out `bin/`, the folder `nzc build` writes to (`Package.lock` is kept). The folder's name must be a package name: a letter or `_`, then letters, digits or `_`. **`nzc init [folder]`** writes the same files into a folder that exists, the current one by default. Neither writes over a file: when one of the files exists, or a `src/Program.nz` as versions up to 0.0.120 wrote it, `init` stops before it writes anything and names it. The name `main.nz` is a convention: the file with `package main;` may have any name. With `--script`, both write one script `<name>.nz` instead, which starts with `#!/usr/bin/env nzc` and is marked executable on Linux and macOS. The files of a new project are in the format of `nzc fmt`.
 
 **`nzc install <file.nz|folder>`** builds the program as `nzc build --release` does, for this machine, in a temporary folder, and copies the executable into `--to <folder>`, else `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows), creating the folder when it is missing. A program of that name there is replaced in one step, so a failed build leaves it as it was. `nzc` writes nothing outside that folder and asks for no other rights. It prints `installed <path>`, and a note on stderr when the folder is not on the `PATH`.
 
@@ -509,7 +509,7 @@ Every command with its usage, its options, the environment variables it reads an
 nzc new <folder> [--script]
 ```
 
-Create a project in a new folder: `Package.nz`, a program and a test.
+Create a project in a new folder: `Package.nz` and a program.
 
 | Option | Meaning |
 |---|---|

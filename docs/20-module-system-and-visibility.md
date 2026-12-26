@@ -183,7 +183,7 @@ A project's packages live at its root folder by default, as described above. A p
 ```text
 hello/
   Package.nz           the manifest
-  src/Program.nz       package main;
+  src/main.nz          package main;
   src/geo/Point.nz     package geo;
 ```
 
@@ -219,7 +219,7 @@ PackageManifest manifest = new PackageManifest {
 
 - The **entry package** is `main`: the files of the source folder that have a `package` line. They declare `package main;`; a file there with another name gets a warning, and `main` is used.
 - **Imports** load from the source folder: `import geo.Point;` reads `src/geo`.
-- **One place** for the entry package: with a source folder other than the root, a file at the root with `package main;` is an error (``` `package main` in `Program.nz` at the project root is outside the source folder `src` that `Package.nz` names; keep the entry package in one place, in `src` ```).
+- **One place** for the entry package: with a source folder other than the root, a file at the root with `package main;` is an error (``` `package main` in `main.nz` at the project root is outside the source folder `src` that `Package.nz` names; keep the entry package in one place, in `src` ```).
 - `nzc build hello` writes `hello/bin/hello`, named after the project's folder.
 - **Dependencies** are resolved first, from `Package.lock` (written when there is none), and fetched into the package store when it lacks them; their packages are imported by name, `import json.Reader;` (see [10.1](10-package-manager.md#101-packages-and-dependencies)). `nzc check` prints the manifest before `ok`, with the commit a git tag gave:
 
