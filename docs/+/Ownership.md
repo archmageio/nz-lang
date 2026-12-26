@@ -2938,7 +2938,7 @@ void Main(string[] args) {
 }
 ```
 
-A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
+A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. So is such a struct passed where the parameter is `in` an optional or a union of its type (`in Counter? c`): in nzc 0.0.120 a change through its cell is lost there, so let the parameter take the type of the value. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
 
 ~~~nz error="`Cell<string>` holds plain data only"
 package main;
