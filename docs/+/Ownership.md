@@ -1743,7 +1743,7 @@ void Main(string[] args) {
 }
 ```
 
-A value that owns something and holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (NZ4631, see [Appendix B](../appendix-b-current-behavior.md)); let the parameter take the type of the value. A struct of plain data with a `Cell<T>`, such as `Stock`, is still copied by some borrows (see [known gaps](#known-gaps-of-cells)).
+A value that owns something and holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (NZ4631, see [Appendix B](../appendix-b-current-behavior.md)); let the parameter take the type of the value.
 
 ## Get or insert: `GetOrAdd`
 
@@ -2938,7 +2938,7 @@ void Main(string[] args) {
 }
 ```
 
-A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A value that owns something is refused, since `Get()` would have to copy it:
+A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
 
 ~~~nz error="`Cell<string>` holds plain data only"
 package main;
@@ -2949,6 +2949,31 @@ void Main(string[] args) {
     var name = new Cell<string>("a");
 }
 ~~~
+
+A change through a lent struct reaches the stored one:
+
+```nz output="3\n5\n"
+package main;
+
+import std.collections.List;
+import std.io.Console;
+import std.memory.Cell;
+
+struct Counter { public Cell<int> count = new Cell<int>(0); }
+
+void Mark(in Counter c) { c.count.Set(3); }
+
+void Main(string[] args) {
+    mut var list = new List<Counter>();
+    list.Add(new Counter());
+    Mark(in list[0]);
+    Console.WriteLine(list[0].count.Get());
+    foreach (var c in list) {
+        c.count.Set(5);
+    }
+    Console.WriteLine(list[0].count.Get());
+}
+```
 
 A borrow of a `RefCell<T>` lasts while the expression it is written in runs: the call it is lent to, the method it is the receiver of, the `foreach` that walks it. It is used where it is written, as `log.BorrowMut().Add(s)`, `foreach (var s in log.Borrow())` or `Total(in log.Borrow())`:
 
@@ -3002,7 +3027,46 @@ void Main(string[] args) {
 }
 ~~~
 
-When the program runs, a borrow of a part of the value lends the cell until the call returns or the loop is left: an `in`, `ref` or `out` argument of any part, also an element of a collection in the cell; a receiver that owns something, also in a call through an interface; the object of a `Shared<T>` or `Arc<T>` that lies in the cell, while a method of it runs; a value whose own `ToString()` a text calls (`$"{s.Borrow().item}"`); and the collection of a `foreach` that owns something. So a call that only adds to the list whose element it was lent stops as well: make the change before or after the call. Replacing or changing a part through `BorrowMut()` needs the cell unlent. The cell is lent as a whole, so two `ref` arguments of one call cannot both reach it, even for two different `int` fields. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
+The same holds for a borrow that a method returns out of the cell: a `str`, a `Span<T>`, a `ReadOnlySpan<T>` or an `in T` result is used within the expression that makes it, also behind `?.`, and keeping it is an error (NZ2871), whether or not the cell changes later. Copy what you keep: `.ToString()` copies a `str` and `.ToArray()` a span. To read one number, read it in the same expression, as in `int n = s.Borrow().child?.Items()?.Count ?? -1;`.
+
+~~~nz error="a borrow of a part of a shared object that outlives the call it is lent to"
+package main;
+
+import std.io.Console;
+import std.memory.RefCell;
+
+class Doc {
+    string title = "abc";
+    public str Tail() => in title[1..];
+}
+
+void Main(string[] args) {
+    var doc = new RefCell<Doc>(new Doc());
+    str tail = doc.Borrow().Tail();
+    Console.WriteLine(tail);
+}
+~~~
+
+```nz output="bc\n"
+package main;
+
+import std.io.Console;
+import std.memory.RefCell;
+
+class Doc {
+    string title = "abc";
+    public str Tail() => in title[1..];
+}
+
+void Main(string[] args) {
+    var doc = new RefCell<Doc>(new Doc());
+    string tail = doc.Borrow().Tail().ToString();
+    doc.Replace(new Doc());
+    Console.WriteLine(tail);
+}
+```
+
+When the program runs, a borrow of a part of the value lends the cell until the call returns or the loop is left: an `in`, `ref` or `out` argument of any part, also an element of a collection in the cell; a view of a part (a span of a list or an array, or a `str` that a method returned), as an argument, an operand or the subject of a loop; a receiver that owns something, also in a call through an interface; the object of a `Shared<T>` or `Arc<T>` that lies in the cell, while a method of it runs; a value whose own `ToString()` a text calls (`$"{s.Borrow().item}"`); and the collection of a `foreach` that owns something. So a call that only adds to the list whose element it was lent stops as well: make the change before or after the call. A string of the cell passed as a `str` (`First(s.Borrow().name, s)`) takes no lend: the text is kept until the call returns, also when the cell gets another string. Replacing or changing a part through `BorrowMut()` needs the cell unlent. The cell is lent as a whole, so two `ref` arguments of one call cannot both reach it, even for two different `int` fields. A conflict stops the program with `nz: RefCell changed while it is borrowed`, `nz: RefCell borrowed for writing while it is borrowed for reading` or `nz: RefCell borrowed for reading while it is borrowed for writing`, before any memory is touched:
 
 ```nz stderr="nz: RefCell changed while it is borrowed" exit="1" stdout="1\n"
 package main;
@@ -3053,38 +3117,6 @@ void Main(string[] args) {
 ```
 
 An `Arc<T>` cannot hold a `Cell<T>` or a `RefCell<T>` at any depth: the object of an `Arc<T>` never changes.
-
-### Known gaps of cells
-
-nzc 0.0.119 accepts four kinds of program that it should refuse or stop. They are open holes of the compiler, not rules of the language. The first three can read freed memory:
-
-- **A view of a part of a `RefCell<T>`.** A `str`, `Span<T>` or `ReadOnlySpan<T>` of a part does not lend the cell while a call or a `foreach` uses it: in `First(s.Borrow().name, s)` with a `str` parameter, the call can replace `name` and then read the old text. Take `in string` or `in List<T>` instead of the view, or copy the part first: `string name = s.Borrow().name;`, or `var xs = s.Borrow().xs.ToArray();` for a list.
-- **A view that a method returns.** `str a = s.Borrow().Tail();` is kept after the borrow has ended, and a later change of the cell frees the text under it. Copy it where you call the method: `string a = s.Borrow().Tail().ToString();`.
-- **A borrow returned behind `?.`.** `var a = s.Borrow().child?.Items();`, where `Items` returns `in List<int>`, is kept in the same way. Read what you need in the same expression: `int n = s.Borrow().child?.Items()?.Count ?? -1;`.
-- **A `Cell<T>` in a struct of plain data.** When such a struct is passed with `in`, or a method is called on it, out of a list, a dictionary, an optional or a similar place, it is a copy, so a change through its cell is lost. An element of an array is not copied. Change the cell directly (`list[0].count.Set(4)`), or take the struct out, use it and store it back:
-
-```nz output="3\n4\n"
-package main;
-
-import std.collections.List;
-import std.io.Console;
-import std.memory.Cell;
-
-struct Counter { public Cell<int> count = new Cell<int>(0); }
-
-void Mark(in Counter c) { c.count.Set(3); }
-
-void Main(string[] args) {
-    mut var list = new List<Counter>();
-    list.Add(new Counter());
-    var c = list[0];
-    Mark(in c);
-    list[0] = c;
-    Console.WriteLine(list[0].count.Get());
-    list[0].count.Set(4);
-    Console.WriteLine(list[0].count.Get());
-}
-```
 
 Dropping shared objects needs a bounded C stack whatever their shape, as for owned classes: a chain through a field of the payload's own type (`Shared<Node>? Next` in `Node`), a list of handles on each step, alternating types or `Arc<T>` links can be as long as memory allows.
 

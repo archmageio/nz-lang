@@ -364,7 +364,7 @@ error[NZ2073]: use of moved value `b`
   |          - `b` moved here
 7 |     Take(b);
   |          ^
-  = help: pass it with `in` to lend it instead, or assign `b` a new value before this use
+  = help: lend it: declare the parameter as `in Box b` and pass `in b`
   = more: nzc explain NZ2073
 ```
 
