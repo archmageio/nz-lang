@@ -8,7 +8,7 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-The holes that are already known are listed in the guide, under [Known gaps of cells](docs/+/Ownership.md#known-gaps-of-cells). A new way to reach one of them is worth a report; the examples given there are not.
+No memory hole outside `unsafe` is known in nzc 0.0.120. That does not mean that there is none: the newest fixes, for borrows out of a `RefCell<T>`, have not been audited yet, and a new way to break them is worth a report.
 
 Any other bug, such as a wrong error message or a correct program that is refused, goes to [Issues](https://github.com/archmageio/nz-lang/issues).
 
