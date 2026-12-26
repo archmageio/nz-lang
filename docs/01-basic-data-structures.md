@@ -599,7 +599,7 @@ void Main(string[] args) {
 
 **No null, no default.** A union always holds one of its cases. `Pet p = null;` is an error (``a union is never null; declare `Pet?` ``), and so is `default` for a union (`` `Pet` has no default value ``). Write `Pet?` where "maybe none" is meant.
 
-**Storage.** A union is a value: a tag and the case it holds, stored in place with no allocation. It is `Copy` when every case is `Copy`; when a case holds a string (and none is owned) it is counted like a struct of strings, copied freely with one more count on the string it holds; otherwise it is owned: an owned union moves as a whole. Dropping a union drops only the case it holds (see [Ownership](+/Ownership.md)).
+**Storage.** A union is a value: a tag and the case it holds, stored in place with no allocation. It is `Copy` when every case is `Copy`; otherwise, also when a case holds only a string or a handle, it is owned, as a struct is: an owned union moves as a whole. Dropping a union drops only the case it holds (see [Ownership](+/Ownership.md)).
 
 **Methods.** A union body may hold methods. `this` is the union, borrowed, and `this switch { ... }` is the usual way to read it:
 
