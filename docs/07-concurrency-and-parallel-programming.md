@@ -140,7 +140,7 @@ A lambda or a local function can be `async` too: its body may `await`, and a cal
 
 A function type does not say which body runs: any `async` lambda of that type may stand behind a value of it, and each has a frame of its own size. As with methods called through an object, the compiler sees the whole program and makes one task type per function type, with room for the frame of every `async` lambda of that type. Nothing is allocated.
 
-The task of a call through a function value reads the lambda's environment while it runs, so it borrows the value and what the call lends it: neither can be changed, moved or dropped while the task lives. A lambda keeps its rules: it borrows what it captures unless it is `move`, and one that changes a capture is a `FuncMut`, of which one task at a time may run. An `async` local function reads what it captures through the call, so its task borrows those variables.
+The task of a call through a function value reads the lambda's environment while it runs, so it borrows the value and what the call lends it: neither can be changed, moved or dropped while the task lives. A lambda keeps its rules: it borrows what it captures unless it is `move`, and one that changes a capture is a `FuncMut`, of which one task at a time may run. An `async` local function reads what it captures through the call, so its task borrows those variables. The task of any `async` function that is given a lambda borrows what the lambda captures, unless the lambda is `move`: await it before those variables are changed, moved or gone.
 
 ```nz output="15\n23\nhi nz\n13\n"
 package main;
@@ -216,7 +216,7 @@ A spawned task leaves the frame of the code that made it, so it needs a place of
 
 A handle moves like a task and is never copied; `await h` and `h.Cancel()` end it. A handle has one type for every `async` function with the same result, so unlike a task it can be kept in a field, a list or a parameter.
 
-The loop keeps a spawned task after the code that spawned it has gone on, so the task may not borrow: the arguments of its call are owned values, and a method of an object cannot be spawned. `Task.Spawn` works in an `async` function, which runs on a loop; code that holds a loop spawns on it with `loop.Spawn(task)` and runs it with `loop.Run`. When a loop is dropped, at the end of `async Task Main` too, the spawned tasks it still runs are cancelled, newest first.
+The loop keeps a spawned task after the code that spawned it has gone on, so the task may not borrow: the arguments of its call are owned values, a lambda among them is `move` or captures nothing, and a method of an object cannot be spawned. `Task.Spawn` works in an `async` function, which runs on a loop; code that holds a loop spawns on it with `loop.Spawn(task)` and runs it with `loop.Run`. When a loop is dropped, at the end of `async Task Main` too, the spawned tasks it still runs are cancelled, newest first.
 
 ```nz output="b 2\na 1\n12\n"
 package main;
@@ -325,7 +325,7 @@ async Task Main() {
 - An `async` function cannot await itself, directly or through other `async` functions: its frame would hold itself.
 - A task of a call through a function value borrows the value: the value cannot be changed, moved or dropped while the task lives.
 - A task is held in a local initialized by the call that made it, and awaited, spawned or run from there. A parameter, a field or a result of type `Task<T>` is not supported yet; spawn the task and keep its `TaskHandle<T>` there.
-- A spawned task may not borrow, and `Task.Spawn` works only in an `async` function (elsewhere, `loop.Spawn`).
+- A spawned task may not borrow, also not through a lambda it is given (write `move`), and `Task.Spawn` works only in an `async` function (elsewhere, `loop.Spawn`).
 - `Task.WhenAll`, `Task.WhenAny` and `Task.Timeout` are written right after `await` or as the task of `loop.Run`.
 - A guard of a lock (section 7.3) cannot be held across an `await`: while the task waits, the lock stays taken, and another task of the same loop that takes it would stop the program. Take the guard in a block that ends before the `await`.
 - Not supported yet: `out` parameters of an `async` function, an `async` function whose result holds a borrow, and a method called through an object (below) when the method or a type of its group is generic.

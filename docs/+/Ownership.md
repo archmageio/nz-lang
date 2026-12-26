@@ -1150,7 +1150,7 @@ void Main(string[] args) {
 }
 ```
 
-A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number or a string is copied into an ordinary optional instead.
+A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number, a string or a struct of plain data is copied into an ordinary optional instead; such a copy of a struct that holds a cell cannot be used in place (NZ4632, see [Appendix B](../appendix-b-current-behavior.md)).
 
 ### Borrows where values go
 
