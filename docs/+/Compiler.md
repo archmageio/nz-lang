@@ -150,7 +150,6 @@ nzc clean hello           remove what build wrote in hello/bin
 
 Inside `hello/` the folder may be left out of `run`, `test`, `build` and `check`.
 
-
 **`nzc new <folder>`** creates the folder (it must not exist, or be empty) with a project named after it: `Package.nz` with `Name`, `Version = "0.1.0"` and `Source = "src"`, a `src/main.nz` whose `Main` prints a greeting, and a `.gitignore` that leaves out `bin/`, the folder `nzc build` writes to (`Package.lock` is kept). The folder's name must be a package name: a letter or `_`, then letters, digits or `_`. **`nzc init [folder]`** writes the same files into a folder that exists, the current one by default. Neither writes over a file: when one of the files exists, or a `src/Program.nz` as versions up to 0.0.120 wrote it, `init` stops before it writes anything and names it. The name `main.nz` is a convention: the file with `package main;` may have any name. With `--script`, both write one script `<name>.nz` instead, which starts with `#!/usr/bin/env nzc` and is marked executable on Linux and macOS. The files of a new project are in the format of `nzc fmt`.
 
 **`nzc install <file.nz|folder>`** builds the program as `nzc build --release` does, for this machine, in a temporary folder, and copies the executable into `--to <folder>`, else `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows), creating the folder when it is missing. A program of that name there is replaced in one step, so a failed build leaves it as it was. `nzc` writes nothing outside that folder and asks for no other rights. It prints `installed <path>`, and a note on stderr when the folder is not on the `PATH`.
@@ -880,7 +879,7 @@ nzc tree
 nzc explain <NZxxxx>
 ```
 
-Print what a diagnostic code means: the title, the help, the reason and, for many codes, a wrong program and the fix.
+Print what a diagnostic code means, with a wrong program and the fix.
 
 ```text
 nzc explain NZ1003
