@@ -83,7 +83,7 @@ Imports belong to one file. A file that does not write `import std.io.Console;` 
 
 ### Running a folder or a file
 
-`nzc check`, `nzc build` and `nzc run` take a `.nz` file or a folder.
+`nzc check`, `nzc build`, `nzc run` and `nzc test` take a `.nz` file or a folder. Without one they take the current folder when it holds a `Package.nz`; the folders above it are not searched. The first word after the command is always the path, so arguments for the program follow `--`: `nzc run -- a b`.
 
 - **A folder** is the entry package, and it needs a `Main`, written or made of top-level statements (see [Top-level statements](#top-level-statements)): `void Main()`, `int Main()`, `async Task Main()` or `async Task<int> Main()`, each also with `string[] args` (an `int` result is the exit status; any other return type, such as a `Result`, is refused). A folder without `Main`, such as a library, fails with `no entry point`, for `check` as well. `nzc build app` writes the executable into the package's `bin` folder, named after the package folder: `app/bin/app`, wherever you build from. The `bin` folder is created when missing. `-o` names another executable instead. An error in the program is reported before any problem with the output path; if a folder already has the executable's name, the build stops with ``cannot write the executable `app/bin/app`: a folder of that name exists; use -o``. A single file, `nzc build hello.nz`, still leaves `hello` in the current folder.
 - **A file** is the entry package on its own. Its `package` line is its name (a script, without the line, is in the package `main`), and no folder name check is made. No other file of its folder is read, unless the program imports the file's own package (`package app;` in `app/main.nz` with `import app.Helper;`): then every other `.nz` file of that folder is read as part of the package, so a broken file there fails the build.
@@ -184,7 +184,7 @@ A project's packages live at its root folder by default, as described above. A p
 hello/
   Package.nz           the manifest
   src/main.nz          package main;
-  src/geo/Point.nz     package geo;
+  src/geo/point.nz     package geo;
 ```
 
 `Package.nz` is NZ, limited to one declaration whose value is an object initializer of the library type `PackageManifest`, with constant values:
@@ -215,7 +215,7 @@ PackageManifest manifest = new PackageManifest {
 
 `nzc` reads the manifest by parsing it, never by running it, so a tool can read it safely. Every value is a string literal (`StackSize` an integer literal): a call, a name, an interpolated string or an operator is refused (``the value of `Name` in `Package.nz` must be a string literal: nzc reads the file without running it``), and so is anything else in the file: a `package` line, an import, a second declaration, a function. The file has no `package` line, so it is a script that checks, and the folder's packages never see it.
 
-`nzc check`, `build`, `run` and `test` on the project's folder (`nzc run hello`) read the manifest first:
+`nzc check`, `build`, `run` and `test` on the project's folder (`nzc run hello`, or `nzc run` inside it) read the manifest first:
 
 - The **entry package** is `main`: the files of the source folder that have a `package` line. They declare `package main;`; a file there with another name gets a warning, and `main` is used.
 - **Imports** load from the source folder: `import geo.Point;` reads `src/geo`.

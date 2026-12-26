@@ -8,11 +8,7 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-One memory hole outside `unsafe` is known in nzc 0.0.122 and earlier, found on 2026-12-27 and being fixed:
-
-- A string, `Shared<T>`, `Arc<T>` or `WeakReference<T>` that becomes a union inside an arm of `?:` or of a `switch` expression, as in `Word w = known ? text : 0;`, is freed once too often. Until this is fixed, assign it in an `if` statement instead.
-
-Three others that an audit found on the same day are fixed in 0.0.122: a task that kept a borrowing lambda, a `ToString()` or `Equals` that changed a cell being read, and `!` on an optional borrow. No audit has looked at these fixes yet. Reports of other holes are welcome.
+No memory hole outside `unsafe` is known in nzc 0.0.123. That does not mean that there is none. The last one, found on 2026-12-27 by a collection of test programs, was in ordinary code: a string or a shared object that became a union inside an arm of `?:` or of a `switch` expression, as in `Word w = known ? text : 0;`, was freed once too often in 0.0.122 and earlier. It is fixed in 0.0.123, as are three others that an audit found on the same day and that 0.0.122 closed. Use the newest version. No finished audit has looked at these fixes yet; reports of other holes are welcome.
 
 Any other bug, such as a wrong error message or a correct program that is refused, goes to [Issues](https://github.com/archmageio/nz-lang/issues).
 

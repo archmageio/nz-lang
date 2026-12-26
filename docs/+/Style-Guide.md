@@ -20,7 +20,7 @@ A name tells the reader what a thing is. NZ sets who can see a declaration by ke
 | Fields and statics | camelCase | `count`, `lineCount` |
 | Local variables and parameters | camelCase | `total`, `lineCount` |
 | Packages | lowercase words | `package app.net;` |
-| Files | lowercase, `.nz` | `counter.nz` |
+| Files | lowercase words with `_`, `.nz` | `http_client.nz` |
 
 The compiler checks the case of every name but packages and files, and each refusal names the spelling to write (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). The case sets no access: that is `public` or `private`.
 
@@ -65,6 +65,12 @@ void Main(string[] args) {
     }
 }
 ```
+
+### File and folder names
+
+A file is named in lowercase, with `_` between words: `counter.nz`, `http_client.nz`. Its tests stand next to it in a file that ends in `_test`: `http_client_test.nz`. A folder is named in lowercase too, since its name is the name of the package. `Package.nz` is the one name with a capital.
+
+This is a convention: `nzc` accepts any file name. It gives one warning, NZ3059, when two `.nz` files or two folders in one folder have names that differ only in case, such as `Client.nz` and `client.nz`: on macOS and Windows they are one file, so one of the two is lost there. Lowercase names never meet it.
 
 ## 2. Layout
 

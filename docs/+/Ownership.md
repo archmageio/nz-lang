@@ -1747,7 +1747,7 @@ A variable, field or element that holds a cell cannot be passed where the parame
 
 ## Get or insert: `GetOrAdd`
 
-`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
+`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, and a change to that copy through a `Cell<T>` is refused (NZ4633; write `d[key].Set(3)`), so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
 
 ```nz output="a 3\nb 1\n"
 package main;
@@ -2938,7 +2938,7 @@ void Main(string[] args) {
 }
 ```
 
-A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. An existing struct that holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (`in Counter? c`), since the converted value would be a copy (NZ4631): let the parameter take the type of the value, or declare the variable or element as a `Counter?`. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
+A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A member that gives a copy (`GetOrAdd`, `Peek`, `Find`) does not reach it, so a change through its result is refused (NZ4633). A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. An existing struct that holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (`in Counter? c`), since the converted value would be a copy (NZ4631): let the parameter take the type of the value, or declare the variable or element as a `Counter?`. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
 
 ~~~nz error="`Cell<string>` holds plain data only"
 package main;

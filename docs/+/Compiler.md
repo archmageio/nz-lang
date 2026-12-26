@@ -10,7 +10,7 @@
 | 2 | Semantic analysis: symbols, types, imports, `null` and `T?` |
 | 3 | Ownership and borrow checking: owned objects are freed when they leave scope, strings with their last holder |
 | 4 | Code generation: the program as C, which includes the runtime header `nz.h` |
-| 5 | The C compiler: `clang` for a debug and a release build alike, `zig cc` for another target, the compiler named by `NZ_CC`, or TCC with `--cc tcc` (see "Build units and the object cache") |
+| 5 | The C compiler: `clang`, or the compiler named by `NZ_CC`, for a debug and a release build alike; `zig cc`, or the compiler named by `NZ_TARGET_CC`, for another target; or TCC with `--cc tcc` (see "Build units and the object cache") |
 
 `nzc check` runs stages 1 to 3; `build`, `run` and `test` run all five.
 
@@ -148,6 +148,9 @@ nzc install hello         build with --release and copy the program into ~/.loca
 nzc clean hello           remove what build wrote in hello/bin
 ```
 
+Inside `hello/` the folder may be left out of `run`, `test`, `build` and `check`.
+
+
 **`nzc new <folder>`** creates the folder (it must not exist, or be empty) with a project named after it: `Package.nz` with `Name`, `Version = "0.1.0"` and `Source = "src"`, a `src/main.nz` whose `Main` prints a greeting, and a `.gitignore` that leaves out `bin/`, the folder `nzc build` writes to (`Package.lock` is kept). The folder's name must be a package name: a letter or `_`, then letters, digits or `_`. **`nzc init [folder]`** writes the same files into a folder that exists, the current one by default. Neither writes over a file: when one of the files exists, or a `src/Program.nz` as versions up to 0.0.120 wrote it, `init` stops before it writes anything and names it. The name `main.nz` is a convention: the file with `package main;` may have any name. With `--script`, both write one script `<name>.nz` instead, which starts with `#!/usr/bin/env nzc` and is marked executable on Linux and macOS. The files of a new project are in the format of `nzc fmt`.
 
 **`nzc install <file.nz|folder>`** builds the program as `nzc build --release` does, for this machine, in a temporary folder, and copies the executable into `--to <folder>`, else `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows), creating the folder when it is missing. A program of that name there is replaced in one step, so a failed build leaves it as it was. `nzc` writes nothing outside that folder and asks for no other rights. It prints `installed <path>`, and a note on stderr when the folder is not on the `PATH`.
@@ -201,7 +204,7 @@ nzc completions powershell | Out-String | Invoke-Expression   in the PowerShell 
 | `macos-arm` | `aarch64-apple-darwin` |
 | `wasi` | `wasm32-wasi` |
 
-Without `--target` the build is for this machine and nothing is passed to the C compiler. This machine's own triple is built with `clang --target=<triple>`; any other triple is built with `zig cc`, which brings the system library of each target, so no sysroot is needed. `nzc` takes the `zig` named by `NZ_ZIG`, else a `zig` next to `nzc`, else the `zig` that built `nzc`, else the first `zig` on the PATH; with none it stops with a message that names these. `NZ_CC`, when set, is used for every target and still gets `--target=<triple>`.
+Without `--target` the build is for this machine and nothing is passed to the C compiler. This machine's own triple is built with `clang --target=<triple>`; any other triple is built with `zig cc`, which brings the system library of each target, so no sysroot is needed. `nzc` takes the `zig` named by `NZ_ZIG`, else a `zig` next to `nzc`, else the `zig` that built `nzc`, else the first `zig` on the PATH; with none it stops with a message that names these. `NZ_CC` names the C compiler for this machine only. `NZ_TARGET_CC`, when set, is used for every other target instead of `zig cc` and gets `--target=<triple>`; it must find the headers and the C library of the target itself.
 
 `wasm32-wasi` builds a WebAssembly module (`nzc build --target wasi app.nz` writes `app.wasm`) with `zig cc -target wasm32-wasi`, for a WASI (preview 1) runtime. WASI has no `dup`, so `Directory.TryDelete(dir, true)` gives `Err` with `NotSupportedException` there.
 
@@ -334,11 +337,11 @@ The cache is the folder `NZ_CACHE_DIR` when set, else `$XDG_CACHE_HOME/nzc`, els
 
 **The TLS client.** A program that has `TlsClient` (every program with `std.net.http`, whose client speaks `https://`) links one more object: the TLS client of the Zig standard library, which `nzc` compiles from the runtime folder with `zig build-obj` for the target of the build, whatever the C compiler. It takes the `zig` that a cross build takes (`NZ_ZIG`, next to `nzc`, the `zig` that built `nzc`, the PATH). The object is kept in the cache like a unit, so only the first such build for a target compiles it. Without a `zig` the program still builds, with a note, and its TLS calls fail with `TlsError.NotAvailable`.
 
-**One C compiler for debug and release builds.** A debug build uses the compiler of a release build: `clang` for this machine, `zig cc` for another target, or `NZ_CC`. Two compilers can treat undefined behaviour in C differently, so with two a program could work in a debug build and fail in a release build; one compiler removes that cause.
+**One C compiler for debug and release builds.** A debug build uses the compiler of a release build: `clang` (or `NZ_CC`) for this machine, `zig cc` (or `NZ_TARGET_CC`) for another target. Two compilers can treat undefined behaviour in C differently, so with two a program could work in a debug build and fail in a release build; one compiler removes that cause.
 
 **TCC with `--cc tcc`.** `--cc tcc` builds a debug build for this machine with TCC, the Tiny C Compiler, which compiles C several times faster than `clang`: `NZ_TCC`, else `tcc` on the PATH (an empty `NZ_TCC` means none). TCC is optional and not bundled, and is used on x86_64 Linux. A unit TCC cannot compile is compiled with `clang` instead, with a note (`nzc: note: TCC could not compile ...`), and the next build of that unit goes to `clang` at once. Objects that TCC made are linked by TCC.
 
-`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build but one with `--cc tcc`. `--cc clang` is the default; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. TCC 0.9.28 and later write the same kind of debug information as `clang` (DWARF), with less in it: a local variable has its name, type and place but not the line of its declaration (see "Debugging"). Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
+`--release` always uses `clang` (`-O2`); `--sanitize` uses `clang` with its sanitizers; another target uses `zig cc`. `NZ_CC`, when set, is the compiler of every build for this machine but one with `--cc tcc`; `NZ_TARGET_CC` is that of every other target. `--cc clang` is the default; `--cc tcc` is for a debug build for this machine only, and stops with a message when no TCC is found. TCC 0.9.28 and later write the same kind of debug information as `clang` (DWARF), with less in it: a local variable has its name, type and place but not the line of its declaration (see "Debugging"). Both compilers give a program that behaves the same: the contract of the compiler runs with `clang`, and samples of it give the same outputs with TCC.
 
 ## `--leaks` and `--sanitize`
 
@@ -540,7 +543,7 @@ nzc init tools/app
 ### `nzc check`
 
 ```text
-nzc check <file.nz|folder> [--target triple] [--no-runtime] [-I dir] [--verbose] [--offline] [--format human|json] [-Werror]
+nzc check [file.nz|folder] [--target triple] [--no-runtime] [-I dir] [--verbose] [--offline] [--format human|json] [-Werror]
 ```
 
 Check a file or a package and print every error, without building.
@@ -559,6 +562,7 @@ Check a file or a package and print every error, without building.
 Environment: `NZ_DIAG_JSON`, `NZ_ZIG`, `NZ_CACHE_DIR`.
 
 ```text
+nzc check
 nzc check app.nz
 nzc check src --format json
 ```
@@ -566,7 +570,7 @@ nzc check src --format json
 ### `nzc build`
 
 ```text
-nzc build <file.nz|folder> [-o out] [--target triple] [--all-targets] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--emit-c-part out.h] [--emit-c dir] [--format human|json] [-Werror]
+nzc build [file.nz|folder] [-o out] [--target triple] [--all-targets] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--emit-c-part out.h] [--emit-c dir] [--format human|json] [-Werror]
 ```
 
 Check the program, translate it to C and compile it to an executable.
@@ -593,9 +597,10 @@ Check the program, translate it to C and compile it to an executable.
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
 
-Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
+Environment: `NZ_CC`, `NZ_TARGET_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
 
 ```text
+nzc build --release
 nzc build app.nz
 nzc build src -o app --release
 nzc build app.nz --target windows
@@ -605,7 +610,7 @@ nzc build app.nz --emit-c c-out
 ### `nzc run`
 
 ```text
-nzc run <file.nz|folder> [--target triple] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--format human|json] [-Werror] [-- args...]
+nzc run [file.nz|folder] [--target triple] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--no-runtime] [--format human|json] [-Werror] [-- args...]
 ```
 
 Build the program in a temporary folder and run it; `--` passes arguments.
@@ -629,17 +634,18 @@ Build the program in a temporary folder and run it; `--` passes arguments.
 | `-Werror` | Treat warnings as errors. |
 | `-- args...` | Everything after it goes to the program as `args`, options too. |
 
-Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_ALLOC_REPORT`, `NZ_HASH_SEED`.
+Environment: `NZ_CC`, `NZ_TARGET_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_ALLOC_REPORT`, `NZ_HASH_SEED`.
 
 ```text
-nzc run app.nz
-nzc run app.nz --release -- input.txt -v
+nzc run
+nzc run -- input.txt -v
+nzc run app.nz --release -- input.txt
 ```
 
 ### `nzc test`
 
 ```text
-nzc test <file.nz|folder> [--filter text] [--list] [--target triple] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--format human|json] [-Werror]
+nzc test [file.nz|folder] [--filter text] [--list] [--target triple] [--release] [-g] [--leaks] [--sanitize] [--rebuild] [--cc clang|tcc] [-j n] [--stack-size size] [-L dir] [-I dir] [--offline] [--format human|json] [-Werror]
 ```
 
 Build the `[Test]` functions and run each in its own process.
@@ -663,9 +669,10 @@ Build the `[Test]` functions and run each in its own process.
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
 
-Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_HASH_SEED`.
+Environment: `NZ_CC`, `NZ_TARGET_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`, `TMPDIR`, `NZ_HASH_SEED`.
 
 ```text
+nzc test
 nzc test src
 nzc test src --filter Parse
 nzc test src --list
@@ -693,7 +700,7 @@ Build the program with `--release` and copy it into a folder of programs.
 | `--format human\|json` | Print diagnostics as excerpts (`human`, the default) or as JSON lines. |
 | `-Werror` | Treat warnings as errors. |
 
-Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
+Environment: `NZ_CC`, `NZ_TARGET_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`, `NZ_JOBS`, `NZ_DIAG_JSON`.
 
 ```text
 nzc install app.nz
@@ -908,7 +915,7 @@ Show the zig, C compiler, runtime, target and cache a build uses, and why.
 |---|---|
 | `--format human\|json` | Print lines of text (`human`, the default) or one JSON object. |
 
-Environment: `NZ_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`.
+Environment: `NZ_CC`, `NZ_TARGET_CC`, `NZ_TCC`, `NZ_ZIG`, `NZ_RUNTIME`, `NZ_CACHE_DIR`.
 
 ```text
 nzc env

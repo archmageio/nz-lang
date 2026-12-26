@@ -17,7 +17,7 @@ void Main(string[] args) {
 ```
 
 - Statements end with `;`, blocks use braces, comments are `//` and `/* */`.
-- `nzc run <folder>` builds and runs, `nzc check` only checks, `nzc test` runs `[Test]` functions, `nzc fmt` sets the layout, and `nzc explain NZ1234` explains a diagnostic code.
+- `nzc run <folder>` (or `nzc run` in a project) builds and runs, `nzc check` only checks, `nzc test` runs `[Test]` functions, `nzc fmt` sets the layout, and `nzc explain NZ1234` explains a diagnostic code.
 
 ## 2. Values and variables
 
