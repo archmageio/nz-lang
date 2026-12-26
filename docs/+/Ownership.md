@@ -3029,7 +3029,7 @@ void Main(string[] args) {
 
 The same holds for a borrow that a method returns out of the cell: a `str`, a `Span<T>`, a `ReadOnlySpan<T>` or an `in T` result is used within the expression that makes it, and keeping it is an error (NZ2871), whether or not the cell changes later. An `in T` result may also be read behind `?.`; a `str` or a span may not (NZ4906), so test the value for null first. Copy what you keep: `.ToString()` copies a `str` and `.ToArray()` a span. To read one number, read it in the same expression, as in `int n = s.Borrow().child?.Items()?.Count ?? -1;`.
 
-~~~nz error="a borrow of a part of a shared object that outlives the call it is lent to"
+~~~nz error="a borrow of a part of a `RefCell<T>` that outlives the call it is lent to"
 package main;
 
 import std.io.Console;
