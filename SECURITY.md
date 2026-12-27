@@ -8,7 +8,11 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.123. That does not mean that there is none. The last one, found on 2026-12-27 by a collection of test programs, was in ordinary code: a string or a shared object that became a union inside an arm of `?:` or of a `switch` expression, as in `Word w = known ? text : 0;`, was freed once too often in 0.0.122 and earlier. It is fixed in 0.0.123, as are three others that an audit found on the same day and that 0.0.122 closed. Use the newest version. No finished audit has looked at these fixes yet; reports of other holes are welcome.
+One memory hole outside `unsafe` is known in nzc 0.0.123 and earlier, found on 2026-12-27 and being fixed:
+
+- An owned part (a class object, a list, a union) taken directly out of the result of a call, as in `Item w = Make().Item1;`, is freed too early and twice. Until this is fixed, keep the result in a variable first (`var pair = Make(); Item w = pair.Item1;`) or take it apart with `var (w, k) = Make();`.
+
+Another one, found on the same day, is fixed in 0.0.123: a string or a shared object that became a union inside an arm of `?:` or of a `switch` expression, as in `Word w = known ? text : 0;`, was freed once too often in 0.0.122 and earlier. Use the newest version. Reports of other holes are welcome.
 
 Any other bug, such as a wrong error message or a correct program that is refused, goes to [Issues](https://github.com/archmageio/nz-lang/issues).
 
