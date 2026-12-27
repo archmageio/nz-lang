@@ -667,7 +667,7 @@ void Main(string[] args) {
 }
 ~~~
 
-One rule of reading casts: `(Name)(x)` is a call of `Name`, not a cast, so write a cast of a parenthesised value to a class or enum with a variable or `checked(...)`/`unchecked(...)`. A cast binds tighter than `switch`: `(int)b switch { ... }` casts `b` first (the order of precedence is in section [1.5](01-basic-operators-control-flow.md#15-operators)). A cast to a generic type (`(List<int>)x`) is not supported.
+One rule of reading casts: `(Name)(x)` is a call of `Name`, not a cast, so write a cast of a parenthesised value to a class or enum with a variable or `checked(...)`/`unchecked(...)`. So `(Op)(byte)i` is an error (NZ0582). Store the inner cast in a variable first, or write `(Op)checked((byte)i)`. A cast binds tighter than `switch`: `(int)b switch { ... }` casts `b` first (the order of precedence is in section [1.5](01-basic-operators-control-flow.md#15-operators)). A cast to a generic type (`(List<int>)x`) is not supported.
 
 ```nz fragment output="8 16 15 -4 15 5 False False 1099511627776\n"
 mut int a = 12;

@@ -590,7 +590,7 @@ Console.WriteLine($"{(byte)i} {(int)d} {(int)-d} {(char)65} {(int)'A'}");
 byte b = (byte)300;
 ~~~
 
-- Casts are checked even outside `checked`; `(Name)(x)` is a call of `Name`, not a cast (write the cast of a parenthesised value to a built-in type, or use a variable); a too large `double` cast to `float` stops instead of giving an infinity.
+- Casts are checked even outside `checked`; `(Name)(x)` is a call of `Name`, not a cast (write the cast of a parenthesised value to a built-in type, or use a variable), and `(Name)(byte)x` is an error (NZ0582): write `(Name)checked((byte)x)`; a too large `double` cast to `float` stops instead of giving an infinity.
 
 ## 2.16 Checked arithmetic
 

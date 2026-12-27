@@ -444,7 +444,7 @@ var t = (1, 2);
 Console.WriteLine($"{t}");
 ```
 
-**Ownership.** A tuple is copied when all its elements are, and moves as a whole when one of them is owned (a class object, a list, an array); see [Ownership](+/Ownership.md). One element can be moved out of a tuple a variable owns: the tuple is then partly moved, its other elements stay usable, and the tuple as a whole cannot be used until the element gets a new value. `in` lends an element, and deconstruction takes every element at once.
+**Ownership.** A tuple is copied when all its elements are, and moves as a whole when one of them is owned (a class object, a list, an array); see [Ownership](+/Ownership.md). One element can be moved out of a tuple a variable owns: the tuple is then partly moved, its other elements stay usable, and the tuple as a whole cannot be used until the element gets a new value. An element can also be taken out of a tuple just returned (`C c = Make().Item2;`), and the rest is freed at the end of the statement. `in` lends an element, and deconstruction takes every element at once.
 
 ```nz error="use of moved value"
 package main;

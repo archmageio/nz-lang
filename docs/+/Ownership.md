@@ -523,7 +523,7 @@ A generic type is checked for each instance where it is used, as for the other m
 
 ## Moving out of a field
 
-A field can be moved out of a variable the function owns: the variable is then **partly moved**. Its other fields stay usable, and when it is dropped only what is left is freed; the variable as a whole, and the moved field, cannot be used until the field gets a new value:
+A field can be moved out of a variable the function owns: the variable is then **partly moved**. Its other fields stay usable, and when it is dropped only what is left is freed; the variable as a whole, and the moved field, cannot be used until the field gets a new value. A field can also be taken out of a value just returned (`Make().I`, `Find()?.I`): what is left of that value is freed at the end of the statement.
 
 ```nz output="3 0\n"
 package main;
@@ -714,7 +714,7 @@ void Main(string[] args) {
 
 ### Reading an element through an alias
 
-`var t = l[i];` (or `Token t = l[i];`) where the element is an object of a class does not move it: `t` is a **read-only alias** of the element, which the collection keeps owning (it reads the same element in place). This works for list, array and dictionary elements, also through fields and `in` or `ref` parameters. No count changes and nothing is freed when `t` ends.
+`var t = l[i];` (or `Token t = l[i];`) where the element is an object of a class does not move it: `t` is a **read-only alias** of the element, which the collection keeps owning (it reads the same element in place). This works for list, array and dictionary elements, also through fields and `in` or `ref` parameters. No count changes and nothing is freed when `t` ends. A type written for the variable must be the element's own type, a base class of it or an interface it implements. An element does not become a union or a `T?` this way (NZ2035); lend it with `in` to a function that takes one (`F(in l[i])`).
 
 ```nz output="2 b\n"
 package main;
@@ -827,13 +827,13 @@ A method of an interface, and a default member a type takes from one, changes it
 
 It is read-only, as an `in` parameter: `t.Kind = 1`, `t.Kind++`, a method that changes `t`, `ref` of `t` or of its parts, and assigning `t` are refused (change the element through the collection after the last use of `t`). The same holds for a variable that reads the element through `t`: a pattern variable (`t is Token x`, a `switch` case), or the variable of a `foreach` over a part of `t`. It cannot be moved either (`return t`, `other = t`, `l.Add(t)`, a by-value argument); pass it with `in`. Returning an element (`Token Cur(in List<Token> l, int i) { return l[i]; }`) stays refused: use the alias inside the function, or return a copy of the values you need.
 
-Not aliases (the earlier error stays): an element of an owned struct type, an element of a temporary collection, a declared type other than the element's own (`Token? t = l[0]` for a `List<Token>`), and a choice between elements (`c ? l[0] : l[1]`). An element inside a `Shared<T>` object is refused (`not supported yet`).
+Not aliases (the earlier error stays): an element of an owned struct type, an element of a temporary collection, a declared type that is neither the element's own nor a base class or an interface of it (`Token? t = l[0]` for a `List<Token>`, or a union that has `Token` as a case), and a choice between elements (`c ? l[0] : l[1]`). An element inside a `Shared<T>` object is refused (`not supported yet`).
 
 ## Tuples
 
 A tuple is copied when all its elements are copied (numbers, `bool`, `char`, `string`, enums, structs that own nothing, and tuples of those). A tuple that holds an owned element, such as `(int, C)` with a class `C`, is owned too: it **moves and is freed as a whole**. Building it moves the owned elements in, `var u = t;` moves it, and when its owner leaves scope every owned element is freed once.
 
-An element can be moved out of a tuple a variable owns, as a field can: the tuple is then partly moved, and it cannot be used as a whole until the element gets a new value. Lend an element with `in`, read its numbers, or deconstruct the whole tuple with `var (a, b) = t;`, which moves the tuple and gives each name its element. A discarded owned element (`var (n, _) = t;`) is freed at the end of that statement. `t.Item1` and a named `t.x` are the same place, so they cannot be lent twice. Assigning an element, `t.Item2 = new C();`, moves the new value in and frees the old one. A function that captures a tuple (a local function) only reads it.
+An element can be moved out of a tuple a variable owns, as a field can: the tuple is then partly moved, and it cannot be used as a whole until the element gets a new value. An element can also be taken out of a tuple just returned (`Make().Item1`, `Find()?.Item1`); the rest of the tuple is freed at the end of the statement. Lend an element with `in`, read its numbers, or deconstruct the whole tuple with `var (a, b) = t;`, which moves the tuple and gives each name its element. A discarded owned element (`var (n, _) = t;`) is freed at the end of that statement. `t.Item1` and a named `t.x` are the same place, so they cannot be lent twice. Assigning an element, `t.Item2 = new C();`, moves the new value in and frees the old one. A function that captures a tuple (a local function) only reads it.
 
 ```nz error="use of moved value"
 package main;
@@ -1209,7 +1209,7 @@ void Main(string[] args) {
 
 `foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
-`c ? in a : in b` and `c ? ref a : ref b` choose one of two borrows, and keep both owners borrowed while the result is used; `c ? in a : null` is an optional borrow. `??` on an optional borrow gives the borrow when one is present, else its right side: another borrow (`ob ?? in other`), or a copy when the borrowed type is copied, a number or a string for instance (`ob ?? "none"`). For a type that owns something the right side must be a borrow too (NZ4472):
+`c ? in a : in b` and `c ? ref a : ref b` choose one of two borrows, and keep both owners borrowed while the result is used; `c ? in a : null` is an optional borrow. `??` on an optional borrow gives the borrow when one is present, else its right side: another borrow (`ob ?? in other`), or a copy when the borrowed type is copied, a number or a string for instance (`ob ?? "none"`). For a type that owns something the right side must be a borrow too (NZ4472). `a ?? b` of two optional borrows is an optional borrow, and so is `a ?? null`. A tested optional borrow can be returned, or used as an arm of `?:`, `??` or `switch`. A borrow variable can be rebound by a choice: `r = c ? in a : in b;`. `in (c ? x : y)` and `in (o ?? x)` borrow the place that is chosen:
 
 ```nz output="30 2 1\nnone\nada\n"
 package main;
@@ -1239,6 +1239,8 @@ void Main(string[] args) {
     Console.WriteLine(FirstOrNone(in names) ?? "none");
 }
 ```
+
+A borrow of the value inside an `in T?` parameter cannot leave the function when `T` is a value type or a `string` (NZ2807).
 
 An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
 
@@ -2324,7 +2326,7 @@ void Main(string[] args) {
 
 Assigning a new object to `keep` frees the old one immediately. `return`, `break` and `continue` drop every live local they leave, in the same order. `using (...)` (and `using var`) makes its value visible in the block and drops it when the block ends; a value whose type implements `IDisposable` runs its `Dispose` there, as at every other drop (see [`IDisposable`](#idisposable-cleanup-follows-ownership)).
 
-A value made on the spot that a pattern variable tests (`if (Make() is Node n) { ... }`) lives until the end of the statement that holds the pattern: for an `if`, the whole `if`, both branches included; for a loop condition, the loop (each new value replaces the one before); for a declaration or an expression statement, that statement. Every way out of the statement (its end, `return`, `break`, `continue`) frees it once. The same holds for the value a `switch` tests.
+A value made on the spot that a pattern variable tests (`if (Make() is Node n) { ... }`) lives until the end of the statement that holds the pattern: for an `if`, the whole `if`, both branches included; for a loop condition, one turn of the loop (each value is freed before the condition makes the next one); for a declaration or an expression statement, that statement. Every way out of the statement (its end, `return`, `break`, `continue`) frees it once. The same holds for the value a `switch` tests.
 
 Dropping a container drops what it owns: a list frees its elements, an object frees its fields. A structure of any shape and depth is dropped with a bounded C stack: the generated drop code does not recurse, it defers what it reaches to a worklist in the runtime and works through it before the drop finishes, so a chain through a field of the class's own type, a list of children, a field of a struct, objects of alternating types or a tree deep on either side can be as long as memory allows (chains of 1,000,000 links of each shape are tested).
 
