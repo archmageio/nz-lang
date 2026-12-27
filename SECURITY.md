@@ -16,7 +16,7 @@ Five are fixed in 0.0.125. All five are in 0.0.124 and earlier versions too:
 - A borrow of a default argument, as in `in string G(in string z) => in F();` with `in string F(in string a = "dd") => in a;`, pointed to a copy that was gone.
 - A borrow that a method or a getter of a struct returns, when it was called on a part of an optional, on a choice or on the result of another call, as in `in h.Data.Value.Name()` or `in F(in h.Data).Name()`, pointed to a copy that was gone.
 - A write to a part of a struct that a call returns as `ref`, as in `F(ref a).N = 7;` with `ref S F(ref S a) => ref a;`, changed a copy: the change was lost, and when the part was a string or an object, it was freed twice.
-- A borrow of a part of what a pattern or a `switch` found in the result of a call that returns a borrow, as in `if (F(in u) is Item s) return in s.Name;`, pointed to a copy that was gone.
+- A borrow of a part of what a pattern or a `switch` found in the result of a call that returns a borrow, in a part of an optional or in a property, as in `if (F(in u) is Item s) return in s.Name;`, pointed to a copy that was gone. So did a borrow of a pattern variable or a `foreach` variable of type `T` in a generic function.
 
 Five are fixed in 0.0.124:
 
