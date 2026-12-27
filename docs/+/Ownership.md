@@ -1240,7 +1240,69 @@ void Main(string[] args) {
 }
 ```
 
-A borrow of the value inside an `in T?` parameter cannot leave the function when `T` is a value type or a `string` (NZ2807).
+A borrow of the value inside an `in T?` parameter cannot leave the function when `T` is a value type or a `string` (NZ2807). For such a `T`, a borrow of the value inside the `in T?` that a call returns ends with the statement (NZ2808); keep the `in T?` in a variable first: `in S? q = in Find(in o);`, then `in q.Value.Name()`.
+
+A call borrows the place its argument names, never a copy of it, so a borrow it returns lasts as long as that place. This holds for a part of an optional (`o.Value`), a choice, and the result of another call, also when a method of a struct is called on one of them. A default argument is a constant, so a borrow of it may be returned too. Through the `ref T` that a call returns, a part of the value is written in place:
+
+```nz output="none\nada 7\n"
+package main;
+
+import std.io.Console;
+
+struct Entry {
+    public string name;
+    public int hits;
+
+    public in string Name() {
+        return in name;
+    }
+}
+
+in string OrNone(in string text = "none") {
+    return in text;
+}
+
+in Entry Pick(in Entry e) {
+    return in e;
+}
+
+in string NameOf(in Entry e) {
+    return in Pick(in e).Name();
+}
+
+ref Entry Edit(ref Entry e) {
+    return ref e;
+}
+
+void Main(string[] args) {
+    in string fallback = in OrNone();
+    Console.WriteLine(fallback);
+    mut Entry e = new Entry { name = "ada", hits = 1 };
+    Edit(ref e).hits = 7;
+    Console.WriteLine($"{NameOf(in e)} {e.hits}");
+}
+```
+
+An argument that is converted for the call, such as an `int` lent as a `long` or a `string` lent as a union, is a new value that lasts until the end of the statement. A borrow of it cannot be returned (NZ2807) or kept in a variable (NZ2808). Give the variable or parameter that is lent the parameter's type, here `in long n`:
+
+```nz error="cannot return a borrow of the temporary `long` this `int` is converted to"
+package main;
+
+import std.io.Console;
+
+in long Same(in long a) {
+    return in a;
+}
+
+in long Widen(in int n) {
+    return in Same(in n);
+}
+
+void Main(string[] args) {
+    int n = 5;
+    Console.WriteLine(Widen(in n));
+}
+```
 
 An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
 
