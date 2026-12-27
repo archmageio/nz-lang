@@ -8,14 +8,15 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.125. That does not mean that there is none: a short audit of the newest fixes ran, and it cannot show that nothing is left. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27, so use 0.0.125 or a later version.
+No memory hole outside `unsafe` is known in nzc 0.0.125. That does not mean that there is none: a short audit of the newest fixes ran, and it cannot show that nothing is left. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use 0.0.125 or a later version.
 
-Four are fixed in 0.0.125. All four are in 0.0.124 and earlier versions too:
+Five are fixed in 0.0.125. All five are in 0.0.124 and earlier versions too:
 
 - A borrow of an argument that was converted for the call, as in `in long G(in int s) => in F(in s);` with `in long F(in long a) => in a;`, pointed to a copy that was gone; the same for a value that became a union. It is refused now.
 - A borrow of a default argument, as in `in string G(in string z) => in F();` with `in string F(in string a = "dd") => in a;`, pointed to a copy that was gone.
 - A borrow that a method or a getter of a struct returns, when it was called on a part of an optional, on a choice or on the result of another call, as in `in h.Data.Value.Name()` or `in F(in h.Data).Name()`, pointed to a copy that was gone.
 - A write to a part of a struct that a call returns as `ref`, as in `F(ref a).N = 7;` with `ref S F(ref S a) => ref a;`, changed a copy: the change was lost, and when the part was a string or an object, it was freed twice.
+- A borrow of a part of what a pattern or a `switch` found in the result of a call that returns a borrow, as in `if (F(in u) is Item s) return in s.Name;`, pointed to a copy that was gone.
 
 Five are fixed in 0.0.124:
 
