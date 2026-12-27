@@ -8,11 +8,13 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-Three memory holes outside `unsafe` are known in nzc 0.0.124 and 0.0.123, found on 2026-12-27 by an audit that is still running, and being fixed. In each, a borrow that a function returns points to a copy that is gone, so the program reads wrong bytes or crashes. Until they are fixed, return the value instead of a borrow in these cases:
+Four memory holes outside `unsafe` are known in nzc 0.0.124 and 0.0.123, found on 2026-12-27 by an audit, and being fixed. In the first three, a borrow that a function returns points to a copy that is gone, so the program reads wrong bytes or crashes. Until they are fixed, return the value instead of a borrow in these cases:
 
 - A borrow of an argument that was converted for the call, as in `in long G(in int s) => in F(in s);` with `in long F(in long a) => in a;`; the same for a value that became a union.
 - A borrow of a default argument, as in `in string G(in string z) => in F();` with `in string F(in string a = "dd") => in a;`.
 - A borrow that a method or a getter of a struct returns, when it is called on a part of an optional, on a choice or on the result of another call, as in `in h.Data.Value.Name()` or `in F(in h.Data).Name()`.
+
+In the fourth, a write to a part of a struct that a call returns as `ref` changes a copy, as in `F(ref a).N = 7;` with `ref S F(ref S a) => ref a;`: the change is lost, and when the part is a string or an object, it is freed twice. Until this is fixed, keep the borrow in a variable first: `ref S r = ref F(ref a); r.N = 7;`.
 
 Five others, found on the same day in 0.0.123 and earlier, are fixed in 0.0.124, so use that version or a later one:
 
