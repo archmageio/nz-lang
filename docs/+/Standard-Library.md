@@ -8,7 +8,7 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 
 | Package | Types |
 |---|---|
-| `std` | `Environment`, `Math`, `BitConverter`, `StringComparison`, `StringSplitOptions` |
+| `std` | `Environment`, `Math`, `Random`, `BitConverter`, `StringComparison`, `StringSplitOptions` |
 | `std.io` | `Console`, `File`, `Path`, `Directory` |
 | `std.collections` | `List<T>`, `Dictionary<TKey,TValue>`, `KeyValuePair<TKey,TValue>`, `HashSet<T>`, `Stack<T>`, `Queue<T>` |
 | `std.text` | `StringBuilder`, `Encoding` |
@@ -21,7 +21,7 @@ The library is split into packages: `std`, `std.io`, `std.collections`, `std.tex
 | `std.net` | `TcpClient`, `TcpListener`, `TlsClient`, `Dns`, `IPEndPoint`, `SocketException`, `SocketError`, `TlsException`, `TlsError`, `TlsProtocol`, `AddressFamily`, `SocketShutdown` |
 | `std.net.http` | `HttpClient`, `HttpServer`, `HttpRequest`, `HttpResponse`, `HttpHeaders`, `HttpRequestException`, `HttpRequestError`, `UriFormatException`, `HttpParser`, `HttpLimits`, `HttpHeadResult`, `HttpFraming`, `ChunkedDecoder` |
 
-The types of `std.time`, `std.threading`, `std.text.regularexpressions`, `std.commandline`, `std.net` and `std.net.http` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions; [chapter 21](../21-networking-fundamentals.md#21-networking-fundamentals) describes the sockets, TLS and HTTP.
+`Random` and the types of `std.time`, `std.threading`, `std.text.regularexpressions`, `std.commandline`, `std.net` and `std.net.http` are written in NZ. [Chapter 22](../22-file-system-and-os-interaction.md#22-file-system-and-os-interaction) describes the time types, the command-line parser, `Process` and the file and folder members; [chapter 13](../13-regular-expressions.md#13-regular-expressions) describes the regular expressions; [chapter 21](../21-networking-fundamentals.md#21-networking-fundamentals) describes the sockets, TLS and HTTP.
 
 A type is visible after it is imported (`import std.io.File;`, or a whole package with `import std.collections.*;`). The keyword types (`string`, `char`, `int`, `double`, ...) need no import; their members (`s.Substring(1)`, `int.Parse(s)`, `char.IsDigit(c)`) work.
 
@@ -41,6 +41,7 @@ A failure that a program can expect is an exception that `catch` takes. Every me
 | `d[key]` of a key a `Dictionary` does not hold; `d.Add(key, value)` of a key it holds | `KeyNotFoundException`; `ArgumentException` |
 | `await Task.Timeout(task, ms)` when the time runs out; `await Task.WhenAny` of an empty list | `TimeoutException`; `ArgumentException` |
 | `Math.Abs`, `Math.Clamp`, `Math.Sign`, `Math.Round` | `OverflowException`, `ArgumentException`, `ArithmeticException`, `ArgumentOutOfRangeException` |
+| `Random.Next`, `NextInt64` when the upper bound is less than the lower one | `ArgumentOutOfRangeException` |
 | `Encoding.UTF8.GetString`, `BitConverter` | `ArgumentOutOfRangeException`, `ArgumentException` |
 | `new T[n]` with a negative `n` | `OverflowException` |
 | `DateTime` | `ArgumentOutOfRangeException`, `FormatException` |
@@ -257,6 +258,41 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `ToCharArray()` | one `char` per Unicode scalar value (`"é😀a"` has 3) | an NZ `char` is a Unicode scalar value |
 | `ToString()` of a `[Flags]` enum value | the number (`3`), and `[Flags]` gets the warning ``unknown attribute `Flags` `` | attributes have no effect yet |
 | `nzc run f.nz -- <args>` | refuses an argument that is not valid UTF-8 (exit code 2; the program does not start) | an NZ `string` is UTF-8 |
+
+## Random numbers
+
+`Random` (`import std.Random;`) gives pseudo-random numbers, as in C#. The variable is `mut`, because each number changes the generator.
+
+```nz output="3 True\n5\nTrue\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+import std.Random;
+
+void Main() {
+    mut var random = new Random(7);
+    int die = random.Next(1, 7);
+    double chance = random.NextDouble();
+    Console.WriteLine($"{die} {chance >= 0.0 && chance < 1.0}");
+
+    mut List<string> names = ["Ani", "Budi", "Citra", "Dewi", "Eko"];
+    random.Shuffle(ref names);
+    Console.WriteLine(names.Count);
+    Console.WriteLine(names.Contains(names[random.Next(names.Count)]));
+}
+```
+
+| Member | Gives |
+|---|---|
+| `new Random()` | a generator whose numbers differ in each run |
+| `new Random(seed)` | the same numbers in each run and on every system, but not those of C# |
+| `Next()`, `Next(max)`, `Next(min, max)` | an `int`, never the upper bound; from 0 when no lower bound is given |
+| `NextInt64()`, `NextInt64(max)`, `NextInt64(min, max)` | the same for `long` |
+| `NextDouble()` | a `double` from 0.0 up to, but never, 1.0 |
+| `Shuffle(ref list)` | puts the elements of a `List<T>` in a random order |
+
+The numbers can be guessed. Do not use them for passwords, tokens or keys.
 
 ## Split, Format, Keys and Values, Stack and Queue
 
