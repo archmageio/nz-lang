@@ -1229,7 +1229,7 @@ void Main(string[] args) {
 }
 ```
 
-Not available yet: casts between classes, `as` on a value that is not an `object` (`as` takes a class out of an `object`, [24.2](../24-reflection-and-meta-programming.md#242-reflection)), `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. See [Ownership](Ownership.md) for how class hierarchies are dropped.
+Not available yet: casts between classes, `as` on a value that is not an `object` (`as` takes a class out of an `object`, [24.2](../24-reflection-and-meta-programming.md#242-reflection)), `is` with an interface as the target, virtual indexers, generic virtual methods and `private protected`. See [Ownership](Ownership.md) for how class hierarchies are dropped.
 
 ---
 

@@ -628,6 +628,25 @@ void Main(string[] args) {
 }
 ```
 
-Properties and constants in a union body are not supported yet. A union has no text form and no `==` yet: format the case it holds, and test the case with `is` or `switch` (see "Not yet" in [Appendix B](appendix-b-current-behavior.md#appendix-b-current-behavior-notes)).
+**Text and equality.** The text of a union is the text of the case it holds, and two unions are equal when they hold the same case with equal values. Nothing needs to be written on the union:
+
+```nz output="7 seven\nTrue False\n"
+package main;
+
+import std.io.Console;
+
+union Id(int, string);
+
+void Main() {
+    Id a = 7;
+    Id b = "seven";
+    Console.WriteLine($"{a} {b}");
+    Console.WriteLine($"{a == 7} {a == b}");
+}
+```
+
+Every case needs a text for the first and equality for the second: a class or struct gets them from `[#Record]`, or from `[#Format]` and `[#Equals]`. When a case has none, the use is an error that names the case. A union may also declare its own `public string ToString()` or `public bool Equals(in U other)`.
+
+Properties and constants in a union body are not supported yet (see "Not yet" in [Appendix B](appendix-b-current-behavior.md#appendix-b-current-behavior-notes)).
 
 Previous: [1. Basic](01-basic.md#1-basic) · [Contents](README.md) · Next: [1.5 Operators](01-basic-operators-control-flow.md#15-operators)

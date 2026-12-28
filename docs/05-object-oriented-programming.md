@@ -210,6 +210,87 @@ void Main(string[] args) {
 
 Not supported yet: using the value of an assignment, a compound assignment or `++`/`--` through a computed property inside a larger expression (write it as a statement); a compound assignment whose value may change the receiver's variable or field before the setter runs (`c.P += Bump(c)` where `Bump` takes `ref C`, or any call when the receiver is reached through a `Shared<T>` handle; compute the value into a variable first); a computed property set in an object initializer or marked `required`; a property (computed or auto) inside a property pattern (`c is { P: > 0 }`: property patterns read fields; test `c.P is > 0` instead, which calls the getter once); static properties; accessor bodies in an interface.
 
+#### Properties in interfaces
+
+An interface may ask for a property: its type and its accessors, without bodies. A class or struct implements it with an auto-property, a computed one or an inherited one, which has the same type, is `public` and has at least the accessors asked for. A default method of the interface may use the property by its name:
+
+```nz output="Rex weighs 7\nRex weighs 8\n"
+package main;
+
+import std.io.Console;
+
+interface IPet {
+    string Name { get; }
+    int Weight { get; set; }
+    string Text() => $"{Name} weighs {Weight}";
+}
+
+class Dog : IPet {
+    public string Name => "Rex";
+    public int Weight { get; set; } = 7;
+}
+
+void Feed<T>(ref T pet) where T : IPet { pet.Weight += 1; }
+
+void Main() {
+    mut var d = new Dog();
+    Console.WriteLine(d.Text());
+    Feed(ref d);
+    Console.WriteLine(d.Text());
+}
+```
+
+Through an interface a read calls the getter and a write the setter, so a write needs a receiver that may be changed (`mut` or `ref`), as a call of a `mut` method does. The accessors ask for values that can be copied: numbers, strings, enums, plain structs. An auto-property cannot give away a value with one owner, such as a `List<T>`; ask for a borrow with `in`, and return the field:
+
+```nz output="2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+interface IBag { in List<string> Items { get; } }
+
+class Bag : IBag {
+    List<string> items = ["a", "b"];
+    public in List<string> Items => in items;
+}
+
+void Main() {
+    IBag b = new Bag();
+    Console.WriteLine(b.Items.Count);
+}
+```
+
+#### Virtual and abstract properties
+
+A property of a class may be `virtual`, `abstract` or `override`, as a method may. A use calls the accessor of the object's own class, and `base.P` that of the base class:
+
+```nz output="square 4\nsmall square 4\n"
+package main;
+
+import std.io.Console;
+
+abstract class Shape {
+    public abstract int Area { get; }
+    public virtual string Name { get; set; } = "shape";
+    public string Text() => $"{Name} {Area}";
+}
+
+class Square : Shape {
+    public override int Area => 4;
+    public override string Name { get => base.Name; set { base.Name = "small " + value; } }
+}
+
+void Main() {
+    mut Shape s = new Square();
+    Console.WriteLine($"square {s.Area}");
+    s.Name = "square";
+    Console.WriteLine(s.Text());
+}
+```
+
+An override has the type, the accessors and the visibility of the property it overrides: with both `get` and `set` in the base class, write both. Not supported yet: a constructor that sets a `virtual` property with `set` of its own class when another class derives from it (the setter could be one that runs before the derived object is ready), `init` on a virtual property or one of an interface, and an interface property implemented by a parameter of a `[#Record]`.
+
 ### Indexers
 
 An **indexer** lets a class or struct be indexed like an array: `T this[P p] { get { ... } set { ... } }`. Its accessors need bodies (it has no storage), the setter receives `value`, and it is written `public` or `private`. A user indexer does not make a type usable in `foreach`.
@@ -537,7 +618,7 @@ void Main(string[] args) {
 }
 ~~~
 
-`x is T` and `x is T v` test the real class of an object (`T` a class related to the type of `x`, or a class that implements the interface of an interface value); `v` borrows the object. `x is not T` is the negation, and `x is not T v` binds `v` where the test fails: after `if (x is not Dog d) return;` the variable `d` is in scope and assigned for the rest of the block, as it is in the other branch of the `if` and in the right operand of `||` (it is not after an `if` whose branch can complete, nor after `&&`, and a loop condition's variable ends with the loop). Inside a generic function the test is judged at each call, with the call's type arguments: `IsDog(5)` for `bool IsDog<U>(in U u) { return u is Dog; }` is an error at the call (an `int` can never be a `Dog`), and a union value tested through a type parameter is not supported yet. A type pattern on a class works wherever a pattern stands: in a `switch` arm (`Dog d =>`, `case Cat:`), under `or`, `and` and `not` (`a is Dog or Cat`, `a is not Dog and not Cat`), and as the type of a property pattern (`Dog { Age: > 2 } d`); a variable of it borrows the object, as `x is T v` does. The classes a program declares can grow, so a `switch` expression over classes needs `_` (or an arm of the tested type itself) to cover every object, and an arm for a class derived from the class of an earlier arm is an error, since the earlier arm takes its objects. Not supported yet: `as`, casts between classes (`(Dog)a`), `is` with an interface as the target, virtual properties and indexers, generic virtual methods and `private protected`. Also not supported yet: an explicit upcast `(Animal)d`, `foreach (Animal a in dogs)` over a list of a derived class, `Dog? ?? Animal`, a tuple converted element by element to a tuple of base classes, static members of a base class reached from a derived class (by bare name or as `Derived.Member`, `protected static` included), `abstract override`, covariant return types, `base.M()` inside a local function, overriding `ToString`, and a class chain of more than 2000 levels (code generation refuses it: the C compiler runs out of stack on the nested base structs somewhere past 4000). A base class that uses itself with ever larger type arguments (`class A<T> : B<A<A<T>>>`) is stopped by code generation, not by the check, and an `Arc<B>` that could hold an object of a generic derived class with a `Shared<_>` or `WeakReference<_>` inside (`D<Shared<B>>`) is refused by code generation too.
+`x is T` and `x is T v` test the real class of an object (`T` a class related to the type of `x`, or a class that implements the interface of an interface value); `v` borrows the object. `x is not T` is the negation, and `x is not T v` binds `v` where the test fails: after `if (x is not Dog d) return;` the variable `d` is in scope and assigned for the rest of the block, as it is in the other branch of the `if` and in the right operand of `||` (it is not after an `if` whose branch can complete, nor after `&&`, and a loop condition's variable ends with the loop). Inside a generic function the test is judged at each call, with the call's type arguments: `IsDog(5)` for `bool IsDog<U>(in U u) { return u is Dog; }` is an error at the call (an `int` can never be a `Dog`), and a union value tested through a type parameter is not supported yet. A type pattern on a class works wherever a pattern stands: in a `switch` arm (`Dog d =>`, `case Cat:`), under `or`, `and` and `not` (`a is Dog or Cat`, `a is not Dog and not Cat`), and as the type of a property pattern (`Dog { Age: > 2 } d`); a variable of it borrows the object, as `x is T v` does. The classes a program declares can grow, so a `switch` expression over classes needs `_` (or an arm of the tested type itself) to cover every object, and an arm for a class derived from the class of an earlier arm is an error, since the earlier arm takes its objects. Not supported yet: `as`, casts between classes (`(Dog)a`), `is` with an interface as the target, virtual indexers, generic virtual methods and `private protected`. Also not supported yet: an explicit upcast `(Animal)d`, `foreach (Animal a in dogs)` over a list of a derived class, `Dog? ?? Animal`, a tuple converted element by element to a tuple of base classes, static members of a base class reached from a derived class (by bare name or as `Derived.Member`, `protected static` included), `abstract override`, covariant return types, `base.M()` inside a local function, overriding `ToString`, and a class chain of more than 2000 levels (code generation refuses it: the C compiler runs out of stack on the nested base structs somewhere past 4000). A base class that uses itself with ever larger type arguments (`class A<T> : B<A<A<T>>>`) is stopped by code generation, not by the check, and an `Arc<B>` that could hold an object of a generic derived class with a `Shared<_>` or `WeakReference<_>` inside (`D<Shared<B>>`) is refused by code generation too.
 
 ```nz output="old dog rex\ncat or fish\nanimal\nTrue\n"
 package main;

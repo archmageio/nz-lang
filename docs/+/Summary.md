@@ -63,7 +63,7 @@ void Main() {
 
 - `class`: an object with one owner, moved by assignment (section 6). `struct`: a value; a struct of plain data is copied. `[#Record] class` and `[#Record] struct`: records, types whose values are their identity, with `==` and `ToString()` written by the macro. `interface`, `enum`, `union` (a value that holds one of its case types: `union Token(int, Plus);`) and generics `<T>` work as expected.
 - Constructors are written with the type's name; object initializers `new P { X = 1 }` set properties and public fields.
-- A property shows data: `public int Count => count;` or `public int Count { get; set; }`. An interface declares methods; properties in interfaces are not supported yet.
+- A property shows data: `public int Count => count;` or `public int Count { get; set; }`. An interface declares methods and properties (`int Count { get; }`).
 - `object` holds any class object and has no members: test the type with `is` or `switch`.
 - User code declares one form of each name: no two methods with one name and different parameters. Only the standard library has several forms (`Console.WriteLine`).
 - A method that changes its object is written `mut` when it is public, virtual, override, abstract, extern or in an interface; the caller's variable must then be `mut` too.
