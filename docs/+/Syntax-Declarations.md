@@ -1862,7 +1862,7 @@ These constructs are not available in NZ:
 - Static members of generic types
 - Generic local functions
 - Explicit interface implementation
-- Properties, indexers, operators and generic methods in an interface
+- Indexers, operators and generic methods in an interface
 - A default interface member taken by a struct
 - `Shared<I>` and `Arc<I>` of an interface `I`
 - Static and static abstract interface members
