@@ -8,7 +8,7 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.125. That does not mean that there is none: a short audit of the newest fixes ran, and it cannot show that nothing is left. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use 0.0.125 or a later version.
+No memory hole outside `unsafe` is known in nzc 0.0.126. That does not mean that there is none: a short audit of the newest fixes ran, and it cannot show that nothing is left. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use 0.0.125 or a later version.
 
 Six are fixed in 0.0.125. All six are in 0.0.124 and earlier versions too:
 
