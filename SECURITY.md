@@ -8,18 +8,26 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-Twelve memory holes outside `unsafe` are known in nzc 0.0.129, found on 2026-12-29 by ordinary test programs and an audit. `nzc check` accepts all twelve. They are not fixed in a released version yet. Until then, avoid these forms:
+Five memory holes outside `unsafe` are known in nzc 0.0.130 and are still open. `nzc check` accepts them. All five change an object through a second name while a part of it is borrowed. Until a version has the fix, do not use a borrow of a part of an object after a change through:
 
-- A borrow of a pattern variable of a class, a list or an array that outlives it: `if (n is mut Node x) return ref x;`, a `ref` local of `x`, or `return in x;` after `x` was assigned a new value. Use the members of `x`, or borrow the place that was tested.
-- A method of a class called on a borrow chosen in the same expression: `(c ? ref x : ref y).Mark()`. Give the borrow a name first, `ref Node r = c ? ref x : ref y;`, and call the method on `r`.
-- An element of a list, a dictionary or a table lent with `ref`, or used as the receiver of a method, while a later argument of the same call changes that element: `Take(ref l[0], Next(ref l[0]))`, `d[1].Go(d[1].Next())`. With numbers the change is lost instead. Compute the argument in a statement of its own first.
-- A lambda or a local function that changes a captured variable through a pattern variable, a `switch`, a choice, `a!`, `a?.` or a cast, as in `() => { if (a is mut C q) { q.L = []; } }`, called while a part of that variable is borrowed. Do not keep a borrow of the variable across the call.
-- A temporary lent to a method called with `?.` that returns a borrow of it: `if (p?.Pick(in Make()) is { } q)`. Give the value a name first, `List<int> made = Make();`, and pass `in made`.
-- An object changed through a second name while a part of it is borrowed. Four forms do this: the variable of a plain `foreach`, as in `foreach (var d in l) { in List<int> f = in l[0].Xs; d.Reset(); }`; a pattern variable, as in `if (p is C q) { in List<int> f = in p.Xs; q.Reset(); }`; a change through `!`, as in `d!.Reset()` where `d` is a borrow; and a change through a cast, as in `((C)o).Reset()`. Do not use a borrow of a part of the object after such a call.
-- A view of `params Span<T>` arguments that is kept after the call: `Span<int> Keep(params Span<int> q) => q;` with `var w = Keep(11, 12);`. Give the function an array of your own.
-- A write through a read-only borrow that is optional, `o!.P = null;` where `o` is an `(in Node)?`, or that a call returns, `One(in w).P = null;`, while a part of the object is borrowed. Write through the owner.
+- the variable of a plain `foreach`, as in `foreach (var d in l) { in List<int> f = in l[0].Xs; d.Reset(); }`;
+- a pattern variable, as in `if (p is C q) { in List<int> f = in p.Xs; q.Reset(); }`;
+- `!`, as in `d!.Reset()` where `d` is a borrow;
+- a cast, as in `((C)o).Reset()`;
+- a pattern variable of what a call returns as `in`, as in `if (Same(in a) is C q) { q.L = []; }`.
 
-There may be more holes: each search so far found some. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use 0.0.125 or a later version.
+Eight are fixed in 0.0.130. All eight are in 0.0.129, found on 2026-12-29 by ordinary test programs and an audit:
+
+- A borrow of a pattern variable of a class, a list or an array that outlived it: `if (n is mut Node x) return ref x;`.
+- A method of a class called on a borrow chosen in the same expression: `(c ? ref x : ref y).Mark()`.
+- An element of a collection lent with `ref`, or used as the receiver of a method, while a later argument of the same call changed it: `Take(ref l[0], Next(ref l[0]))`. With numbers the change was lost instead.
+- A lambda or a local function that changed a captured variable through a pattern variable, a `switch`, a choice, `a!`, `a?.` or a cast, while a part of that variable was borrowed.
+- A temporary lent to a method called with `?.` that returned a borrow of it: `if (p?.Pick(in Make()) is { } q)`.
+- A view of `params Span<T>` arguments that was kept after the call.
+- A write through a read-only borrow that is optional: `o!.P = null;` where `o` is an `(in Node)?`.
+- A write through a read-only borrow that a call returns: `One(in w).P = null;`.
+
+There may be more holes: each search so far found some. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use the newest version.
 
 Six are fixed in 0.0.125. All six are in 0.0.124 and earlier versions too:
 
