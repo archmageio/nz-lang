@@ -669,7 +669,7 @@ void Main(string[] args) {
 }
 ~~~
 
-`typeof` is described in [24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection), `delegate` and `event` in [Syntax: Lambdas, delegates and events](Syntax-Declarations.md#10-lambdas-delegates-and-events), and `goto` in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). None of these words can be a name (entry 17).
+`typeof` is described in [24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection), `delegate` and `event` in [Syntax: Lambdas, delegates and events](Syntax-Declarations.md#10-lambdas-delegates-and-events), and `goto` in [1.6.2 Loops](../01-basic-operators-control-flow.md#no-goto). None of these words can be a name (entry 17).
 
 ## 23. A verbatim string is not interpolated
 

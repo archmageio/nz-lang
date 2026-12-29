@@ -11,7 +11,7 @@ Every NZ code block on this page is a whole program and is checked by the docs t
 ## Contents
 
 1. [Source files and packages](#1-source-files-and-packages)
-2. [Visibility](#2-visibility)
+2. [Visibility and naming](#2-visibility-and-naming)
 3. [Type declarations](#3-type-declarations)
 4. [Members](#4-members)
 5. [Constructors and object creation](#5-constructors-and-object-creation)
@@ -1775,9 +1775,10 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | Entry point `Main` | [1.5](#15-entry-point-main) |
 | Top-level functions | [1.6](#16-top-level-functions) |
 | Top-level constants and statics | [1.7](#17-top-level-constants-and-statics) |
-| First-letter visibility rule | [2.1](#21-the-first-letter-rule-for-members) |
-| `public`, `private` | [2.2](#22-public-and-private) |
-| Visibility of types | [2.3](#23-visibility-of-types) |
+| `public`, `private` | [2.1](#21-public-private-and-no-keyword) |
+| Visibility of types | [2.1](#21-public-private-and-no-keyword) |
+| Casing of names | [2.2](#22-casing-by-kind) |
+| Fields of classes | [2.3](#23-fields-of-classes) |
 | `class` | [3.1](#31-class) |
 | `struct` | [3.2](#32-struct) |
 | `[#Record] class`, `[#Record] struct` | [3.3](#33-records-record) |
@@ -1804,7 +1805,7 @@ What a `Dispose` releases is never dropped inside it: a value with a `Dispose` o
 | Primary constructors | [5.4](#54-primary-constructors) |
 | Object initializers | [5.5](#55-object-initializers) |
 | Value parameters (moves) | [6.1](#61-value-parameters) |
-| `in`, `ref` parameters | [6.2](#62-in-and-ref-parameters) |
+| `in`, `ref`, `out` parameters | [6.2](#62-in-ref-and-out-parameters) |
 | `params` | [6.4](#64-params) |
 | Default values, named arguments | [6.5](#65-default-values-and-named-arguments) |
 | Extension methods | [6.8](#68-extension-methods) |

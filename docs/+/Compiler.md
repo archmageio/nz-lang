@@ -356,6 +356,8 @@ The calls whose form differs by system (the process id, the processor clock, the
 
 The code that describes the machine that *runs* the program stays host-dependent on purpose: the exit-code text of `nzc test`, the path comparison in `nzc`, and the URI style of the language server. `sizeof(nint)` and `sizeof(nuint)` are refused ("its size depends on the target"); no check or constant folding depends on the width of the pointer of the machine that runs `nzc`.
 
+## Diagnostics for tools
+
 **The text report.** Without `--format json` a diagnostic is a short report for a person or an agent: the problem in one line with its code, where it is, at most one fix, and where the long explanation is.
 
 ```text
