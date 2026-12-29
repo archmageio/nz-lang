@@ -8,7 +8,9 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-Five memory holes outside `unsafe` are known in nzc 0.0.130 and are still open. `nzc check` accepts them. All five change an object through a second name while a part of it is borrowed. Until a version has the fix, do not use a borrow of a part of an object after a change through:
+No memory hole outside `unsafe` is known in nzc 0.0.131. That does not mean there is none: each search so far found some.
+
+Five are fixed in 0.0.131. All five are in 0.0.130, and all five change an object through a second name while a part of it is borrowed. The change is refused now when it goes through:
 
 - the variable of a plain `foreach`, as in `foreach (var d in l) { in List<int> f = in l[0].Xs; d.Reset(); }`;
 - a pattern variable, as in `if (p is C q) { in List<int> f = in p.Xs; q.Reset(); }`;
@@ -27,7 +29,7 @@ Eight are fixed in 0.0.130. All eight are in 0.0.129, found on 2026-12-29 by ord
 - A write through a read-only borrow that is optional: `o!.P = null;` where `o` is an `(in Node)?`.
 - A write through a read-only borrow that a call returns: `One(in w).P = null;`.
 
-There may be more holes: each search so far found some. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use the newest version.
+Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use the newest version.
 
 Six are fixed in 0.0.125. All six are in 0.0.124 and earlier versions too:
 
