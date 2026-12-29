@@ -226,7 +226,7 @@ void Main() {
 
 Static properties are not in the language yet, so the values that are fixed or read from a clock are static methods: `DateTime.UtcNow()`, `DateTime.UnixEpoch()`, `DateTime.MinValue()`, `DateTime.MaxValue()`, `TimeSpan.Zero()`, `TimeSpan.MinValue()` and `TimeSpan.MaxValue()`.
 
-| `TimeSpan` | |
+| `TimeSpan` | Meaning |
 |---|---|
 | `FromDays`, `FromHours`, `FromMinutes`, `FromSeconds`, `FromMilliseconds`, `FromNanoseconds` | a length from a whole number |
 | `new TimeSpan(hours, minutes, seconds)`, `new TimeSpan(days, hours, minutes, seconds)` | a length from its parts |
@@ -235,7 +235,7 @@ Static properties are not in the language yet, so the values that are fixed or r
 | `TotalNanoseconds` | the whole length as a `long`; `OverflowException` beyond about 292 years |
 | `+`, `-`, unary `-`, `==`, `!=`, `<`, `>`, `<=`, `>=`, `Add`, `Subtract`, `Negate`, `Duration`, `CompareTo` | arithmetic and order |
 
-| `DateTime` | |
+| `DateTime` | Meaning |
 |---|---|
 | `new DateTime(year, month, day)`, `(…, hour, minute, second)`, `(…, nanosecond)` | a date and time; `ArgumentOutOfRangeException` for a part out of range |
 | `Year`, `Month`, `Day`, `Hour`, `Minute`, `Second`, `Millisecond`, `Nanosecond`, `DayOfWeek`, `DayOfYear`, `Date`, `TimeOfDay` | the parts |
@@ -245,7 +245,7 @@ Static properties are not in the language yet, so the values that are fixed or r
 | `IsLeapYear`, `DaysInMonth` | the calendar |
 | `ToString()`, `ToStringAtOffset(offset)`, `Parse`, `TryParse` | ISO 8601 text |
 
-| `Stopwatch` | |
+| `Stopwatch` | Meaning |
 |---|---|
 | `Stopwatch.StartNew()`, `new Stopwatch()` | a running or a stopped stopwatch |
 | `Start`, `Stop`, `Reset`, `Restart`, `IsRunning` | control |

@@ -171,7 +171,7 @@ A `Regex` owns its compiled program, and a `Match` owns its groups, and each gro
 
 ## 13.7 Members
 
-| `Regex` | |
+| `Regex` | Meaning |
 |---|---|
 | `new Regex(pattern)`, `new Regex(pattern, options)` | compiles; `RegexParseException` when the pattern is refused |
 | `Regex.TryCreate(pattern, options, out Regex? regex)` | compiles without an exception |
@@ -180,13 +180,13 @@ A `Regex` owns its compiled program, and a `Match` owns its groups, and each gro
 | `Regex.Escape(text)` | the pattern that matches `text` |
 | `Pattern`, `Options`, `GroupCount`, `GroupNumberFromName(name)` | what the expression was made from; `GroupCount` counts group 0 |
 
-| `Match` | |
+| `Match` | Meaning |
 |---|---|
 | `Success`, `Index`, `Length`, `Value` | the whole match |
 | `Groups` | a `List<Group>`, by number |
 | `GroupNamed(name)` | a group by its name |
 
-| `Group` | |
+| `Group` | Meaning |
 |---|---|
 | `Success`, `Index`, `Length`, `Value`, `Name` | whether the group took part, and its text; `Name` is the number as text for a group without a name |
 
