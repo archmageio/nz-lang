@@ -148,11 +148,7 @@ In NZ the unit of a string is the byte. `Length` and every position count bytes:
 - `foreach` does not walk a string itself (`foreach (char c in s)` is NZ4740): the loop names its unit. `Chars()` and `Bytes()` read the text where it is and make no array, so they are written only as the collection of a `foreach` (NZ4741 elsewhere); `s.ToCharArray()` makes a new array of the characters.
 - `c.Utf8SequenceLength` is the number of bytes a `char` takes (1 to 4, as .NET's `Rune.Utf8SequenceLength`).
 
-```nz fragment output="0 a 1
-1 é 3
-3 € 6
-3 chars, 6 bytes, first byte 97
-"
+```nz fragment output="0 a 1\n1 é 3\n3 € 6\n3 chars, 6 bytes, first byte 97\n"
 string s = "aé€";
 mut int i = 0;
 while (i < s.Length) {

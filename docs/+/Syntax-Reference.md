@@ -791,7 +791,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A marker the parameter does not have is refused the same way (`argument 1 of `Take` is passed by value, so `ref` does not belong here; write `Take(a)``), and so is the wrong one.
+A marker the parameter does not have is refused the same way (``argument 1 of `Take` is passed by value, so `ref` does not belong here; write `Take(a)` ``), and so is the wrong one.
 
 An `out` argument may declare its variable at the call: `out int n`, `out var n`, or `out _` to discard the value. The variable is in scope for the rest of the enclosing block (so `if (!TryParse(s, out int n)) return;` leaves `n` usable below), but not for the other arguments of the same call: the callee assigns it when the call returns, so `F(out C c, c.N)` is an error (use of an unassigned local), and so is capturing it in a lambda argument. An existing variable may be read by the other arguments (`F(out x, x.N)` reads the old value), and a string or a copied value may be passed by value and as `out` in either order (`F(s, out s)`, `F(out s, s)`): the arguments are read first, the `out` target is assigned after the call. An owned object (a class instance) is moved when passed by value, so it is accepted only first, `F(c, out c)`; `F(out c, c)` is an overlapping borrow.
 

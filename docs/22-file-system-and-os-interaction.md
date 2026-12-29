@@ -256,8 +256,7 @@ Static properties are not in the language yet, so the values that are fixed or r
 
 `Main(string[] args)` gets the program's arguments, without the program's name; `Environment.GetCommandLineArgs()` gives the name first. `ArgumentParser` in `std.commandline` reads them the way command-line tools do: a program declares its flags, options and positional arguments, parses, and reads each value by its name.
 
-```nz output="level 9, verbose 2, out result.txt, input a.txt, more b.txt c.txt
-"
+```nz output="level 9, verbose 2, out result.txt, input a.txt, more b.txt c.txt\n"
 package main;
 
 import std.io.Console;
