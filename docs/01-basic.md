@@ -137,7 +137,7 @@ float f = 3.5e38F;
 
 #### Decimal
 
-`decimal` is a 128-bit decimal number with 28 to 29 significant digits: a 96-bit integer, a sign and a scale from 0 to 28, where the value is the integer divided by 10 to the power of the scale. Its range is about plus or minus 7.9e28 (`decimal.MinValue` and `decimal.MaxValue` are -79228162514264337593543950335 and 79228162514264337593543950335). Decimal fractions such as 0.1 are exact, so it is the type for money and for any number that must add up as written. Like the other numbers, a `decimal` is plain data: it copies, and it can be a field, an element of a list, a key of a `Dictionary` and an element of a `HashSet`.
+`decimal` is a 128-bit decimal number with 28 to 29 significant digits: a 96-bit integer, a sign and a scale from 0 to 28, where the value is the integer divided by 10 to the power of the scale. Its range is about plus or minus 7.9e28 (`decimal.MinValue` and `decimal.MaxValue` are `-79228162514264337593543950335` and `79228162514264337593543950335`). Decimal fractions such as 0.1 are exact, so it is the type for money and for any number that must add up as written. Like the other numbers, a `decimal` is plain data: it copies, and it can be a field, an element of a list, a key of a `Dictionary` and an element of a `HashSet`.
 
 A `decimal` literal ends in `M` or `m`: `1.5m`, `100m`, `1.5e2m` (150). It may have the digits of a real literal, an exponent included. A literal with more digits than fit is rounded to the nearest, a tie to the even digit; a value outside the range is an error.
 
