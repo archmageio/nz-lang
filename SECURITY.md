@@ -14,7 +14,7 @@ Five memory holes outside `unsafe` are known in nzc 0.0.130 and are still open. 
 - a pattern variable, as in `if (p is C q) { in List<int> f = in p.Xs; q.Reset(); }`;
 - `!`, as in `d!.Reset()` where `d` is a borrow;
 - a cast, as in `((C)o).Reset()`;
-- a pattern variable of what a call returns as `in`, as in `if (Same(in a) is C q) { q.L = []; }`.
+- the variable of a `foreach` over what a call returns as `in`, as in `foreach (var q in Same(in l)) { q.L = []; }`.
 
 Eight are fixed in 0.0.130. All eight are in 0.0.129, found on 2026-12-29 by ordinary test programs and an audit:
 
