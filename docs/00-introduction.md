@@ -2,9 +2,9 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-**NZ** is a *systems* programming language that is memory safe through **ownership** and **borrowing**, checked at compile time. Its syntax is a plain brace syntax with classes, structs, interfaces, generics and properties: a strong architecture with a syntax that is easy to read.
+**NZ is a small, safe and clear language for tools and native programs. It is a personal study, and experimental.**
 
-NZ is designed for many kinds of programs: kernels (`no_runtime`), web/app servers, and games.
+The design goal is memory safety through **ownership** and **borrowing**, checked at compile time. The syntax is a plain brace syntax with classes, structs, interfaces, generics and properties. What NZ is for, and what does not grow now, is in the [Design Charter](+/Design-Charter.md#purpose).
 
 **Syntax reference.** This guide is a tour. For a construct-by-construct reference (its syntax and a short example), see [Syntax Reference](+/Syntax-Reference.md).
 
@@ -18,7 +18,7 @@ NZ programs **compile to C and run** through `clang` (`nzc run`), after passing 
 - **Git**
 - **clang**: the C compiler that `nzc` uses to build programs for this machine (set `NZ_CC` to use another one; other targets use `zig cc`, or the compiler in `NZ_TARGET_CC`).
 - **TCC** (optional): `--cc tcc` builds a debug build with it (`NZ_TCC`, or `tcc` on the PATH), which compiles faster; by default `clang` builds everything, debug and release builds alike (see [Compiler](+/Compiler.md#build-units-and-the-object-cache)).
-- **Code editor**: any; the `.nz` extension has no dedicated editor support yet.
+- **Code editor**: any. `nzc lsp` is a language server for editors, and the extension `vscode-nz` uses it in VS Code (see [Compiler](+/Compiler.md#editors-nzc-lsp-and-vs-code)).
 
 **Running NZ code with `nzc run`:**
 

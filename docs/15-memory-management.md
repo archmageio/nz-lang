@@ -10,7 +10,7 @@ NZ uses two memory tiers layered on top of one shared core, not global modes:
 
 | Tier | Form | Used for |
 |---|---|---|
-| 1. Ownership | ownership and borrowing | kernels, game loops, hot paths |
+| 1. Ownership | ownership and borrowing | most values |
 | 2. ARC | `Arc<T>`, `Shared<T>`, `WeakReference<T>`, `Cell<T>`, `RefCell<T>` | shared structures, graphs |
 
 The explanation and the design reasons are in [Memory Model](+/Memory-Model.md).

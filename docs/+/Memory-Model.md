@@ -1,8 +1,8 @@
 # Memory Model
 
-Tier 1 is implemented. Ownership, moves, `in`/`ref` borrows and deterministic drops are enforced by the compiler; see [Ownership](Ownership.md) for what it really does. Strings are reference-counted and freed with their last holder; see [Ownership: Strings](Ownership.md#strings). Tier 2 (`Shared<T>`, `Arc<T>`, `WeakReference<T>` in `std.memory`) is implemented; see [Ownership: Shared objects](Ownership.md#shared-objects). Decisions that are made but not built yet are listed in the [Design Charter](Design-Charter.md).
+Tier 1 is implemented. Ownership, moves, `in`/`ref` borrows and deterministic drops are enforced by the compiler; see [Ownership](Ownership.md) for what it really does. Strings are reference-counted and freed with their last holder; see [Ownership: Strings](Ownership.md#strings). Tier 2 (`Shared<T>`, `Arc<T>`, `WeakReference<T>` in `std.memory`) is implemented; see [Ownership: Shared objects](Ownership.md#shared-objects). What is decided and what is built is in the [Design Charter](Design-Charter.md).
 
-NZ is memory safe through ownership. The approach is **two layers** on top of one shared core, so the ecosystem does not split into two coding styles.
+The design goal of NZ is memory safety through ownership. The approach is **two layers** on top of one shared core.
 
 ## Tier 1: Ownership (the language core)
 
@@ -14,7 +14,7 @@ NZ is memory safe through ownership. The approach is **two layers** on top of on
 - Deterministic cleanup through `defer` and `using`.
 - Objects that point at each other live in one `Table<T>`, which owns them, and refer to each other by `Id<T>`, a copyable id that throws when its element was removed (see [15.11 Tables and ids](../15-memory-management.md#1511-tables-and-ids-tablet-idt)).
 - A struct that holds itself, or a large struct that should move as one pointer, lives in a `Box<T>`: one value on the heap with one owner, built in place by `new Box<T>(new T(...))` (see [15.12 Boxes](../15-memory-management.md#1512-boxes-boxt)).
-- An `Arena` (`std.memory`) owns the values moved into it with `Alloc` and drops them all together when it is dropped: one arena per request is the main pattern for backends. A value of an arena is a borrow of it, so the borrow checker refuses any use after the arena ends (see [15.13 Arenas](../15-memory-management.md#1513-arenas-arena)). Allocators passed explicitly to allocating calls do not exist yet.
+- An `Arena` (`std.memory`) owns the values moved into it with `Alloc` and drops them all together when it is dropped. A value of an arena is a borrow of it, so the borrow checker refuses any use after the arena ends (see [15.13 Arenas](../15-memory-management.md#1513-arenas-arena)). Allocators passed explicitly to allocating calls do not exist yet.
 
 ## Tier 2: ARC
 
@@ -26,11 +26,11 @@ Library types for data that really has to be shared: `Arc<T>` (atomic, across th
 - `w.TryGetTarget(out Shared<T>? s)` returns whether the object is alive, with a handle to it in `s`; `Shared.StrongCount(s)`, `Shared.WeakCount(s)` and `Arc.StrongCount(a)` are static.
 - A cycle of strong handles leaks visibly (`Diag.LiveObjects()`, `nzc test`); break it with `WeakReference<T>` as the back edge.
 - `Cell<T>` (plain data, copied in and out with `Get` and `Set`) and `RefCell<T>` (any other value, reached with `Borrow()` and `BorrowMut()`, its borrows checked while the program runs) let a value change through a read-only path; they are stored inline, and an `Arc<T>` cannot hold them, except inside a `Mutex<T>` (and a `Cell<T>` or `RefCell<T>` never inside an `RwLock<T>` there). See [Ownership: Changing a value through a read-only path](Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt).
-- A long chain through a field whose type is the same as its content is dropped in a loop; other shapes (a list of handles, a struct field, alternating types) are dropped recursively and can overflow the C stack if they are too deep.
+- Dropping a deep structure needs only a bounded stack, whatever its shape: a chain, a list of handles, a struct field or alternating types.
 - A temporary handle lives until the end of its statement.
 
-**Why ARC is not the default:** on a many-core backend, ARC as the default causes atomic contention on shared objects, latency that is hard to predict, leaked cycles, chained frees that hurt p99, and memory overhead per object. So ARC is used only where it is explicit.
+**Why ARC is not the default:** a count costs memory in each object and work at each copy, a cycle of counted objects leaks, and the line that frees an object is harder to see. So `Shared<T>` and `Arc<T>` are used only where they are written. Strings and function values are counted by the language itself (see [Ownership: Strings](Ownership.md#strings)).
 
-## Kernel mode
+## Without the runtime
 
 The `no_runtime` mode forbids tier 2 at the package level. Its first form is `nzc build --no-runtime` (guide section [23.1](../23-serialization-and-interoperability.md#231-c-interop)): the program links the C library only and includes `nz_core.h`, not `nz.h`. Strings, `Console`, classes, arrays, lists and the handles are refused there; numbers, structs, pointers, statics, `extern` calls, `stackalloc` and `NativeMemory` remain, and integer arithmetic stays checked.

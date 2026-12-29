@@ -2,6 +2,8 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
+NZ is a small, safe and clear language for tools and native programs. It is a personal study, and experimental.
+
 ![](https://pub-42330cf3fbf341e59d14230c0d5d68b4.r2.dev/nz/logo/nz-logo-filled.svg)
 
 > This document is **alive**: every `nz` code block is checked by the real compiler during the test suite, and the sections marked `GEN` are rewritten from the compiler's own code with `nzc docs`. The details are in [Compiler](+/Compiler.md).
