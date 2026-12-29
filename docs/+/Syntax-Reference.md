@@ -429,7 +429,7 @@ int n = s.Length;
 
 ## 2.8 Arrays
 
-`T[]` is a one-dimensional array on the heap, created with `new T[n]`, an initializer or a collection expression. `Length` gives its size; an index out of range stops the program.
+`T[]` is a one-dimensional array on the heap, created with `new T[n]`, an initializer or a collection expression. `Length` gives its size; an index out of range throws `IndexOutOfRangeException`.
 
 ```nz fragment output="3 3 5 6 8 0\n"
 int[] a = new int[3];
@@ -609,13 +609,13 @@ Console.WriteLine($"{wrapped} {unchecked((byte)260)} {ok}");
 int x = 2147483647 + 1;
 ~~~
 
-- Arithmetic is checked by default. Today an overflow stops the program.
+- Arithmetic is checked by default. An overflow throws `OverflowException`, and stops the program when nothing catches it.
 
 # 3. Variables and constants
 
 ## 3.1 Local variables and `var`
 
-`T name = value;` declares a local with a type; `var name = value;` takes the type from the value. Locals are mutable.
+`T name = value;` declares a local with a type; `var name = value;` takes the type from the value. A local changes only when it is declared `mut` (see [Ownership](Ownership.md#changing-a-value-mut)).
 
 ```nz fragment output="5 1.5 hi\n"
 int a = 5;
@@ -678,7 +678,7 @@ const double D = 1.5;
 
 ## 3.6 Ownership of variables
 
-A class object has one owner. Assigning it to another variable, or passing it by value, **moves** it; the old variable cannot be used until it gets a new value. Numbers, `bool`, `char`, `string` and structs of such values are copied. `in` and `ref` lend a value for one call instead (4.4).
+A class object has one owner. Assigning it to another variable, or passing it by value, **moves** it; the old variable cannot be used until it gets a new value. Numbers, `bool`, `char`, `string` and structs of plain data are copied; a struct that holds a string moves. `in` and `ref` lend a value for one call instead (4.4).
 
 ~~~nz error="use of moved value `a`"
 package main;
@@ -730,7 +730,7 @@ string s = "abc";
 Console.WriteLine($"{s.Length} {s.ToUpper()} {int.MaxValue}");
 ```
 
-- `->` is not supported.
+- `->` reads a member through a pointer, inside `unsafe` code only.
 
 ## 4.3 Invocation
 
@@ -754,7 +754,7 @@ void Main(string[] args) {
 
 ## 4.4 `ref`, `in` and `out` arguments
 
-A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. **The caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`.
+A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. **The caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`. One exception: an array passed to a `Span<T>` parameter takes no word, `Fill(a)`.
 
 ```nz output="2 3\n"
 package main;
@@ -833,7 +833,7 @@ void Main(string[] args) {
 }
 ~~~
 
-- A `ref` or `out` argument cannot share storage with another argument that the call lends (`ref`, `in` or `out`), nor with one that the call moves after it, and cannot be a list element or a property (copy it into a variable first).
+- A `ref` or `out` argument cannot share storage with another argument that the call lends (`ref`, `in` or `out`), nor with one that the call moves after it, and cannot be a property (copy it into a variable first). A list element can be passed by `ref`, not by `out`.
 - An `out` parameter cannot be used inside a lambda or local function of its own function; use a local variable there and assign the parameter after it.
 - `out int n` / `out var n` must stand where the call certainly runs: not in the right operand of `&&`, `||`, `??`, nor in a `?:` or `switch` arm. Declare the variable first and write `out n` there.
 - Not supported yet, with a message that says to declare the variable first: an `out` declaration in a loop condition, in a `for` step, in a `case` guard of a `switch` statement and in a field initializer.
@@ -1354,7 +1354,7 @@ Console.WriteLine($"{total}");
 
 ## 5.8 `foreach`
 
-`foreach (T x in c)` walks an array, a list, a dictionary, a set, a string or a span. The collection cannot change during the loop.
+`foreach (T x in c)` walks an array, a list, a dictionary, a set or a span. A string is walked through `s.Chars()` or `s.Bytes()`. The collection cannot change during the loop.
 
 ```nz fragment output="3\n"
 List<int> xs = [1, 2];

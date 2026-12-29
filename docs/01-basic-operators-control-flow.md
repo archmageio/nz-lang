@@ -16,7 +16,7 @@ a++;
 
 Besides the usual arithmetic, comparison, logical and bitwise operators, NZ supports `>>>` (a logical shift right), unary `+`, `??` (coalesce), `??=`, `?.` (optional chaining) and `is`.
 
-`>>` keeps the sign and `>>>` does not. Both take an `int` or a `long` on the left and an `int` count on the right; the count is masked to the width of the type, so a shift never fails at run time (`1 >>> 33` is `1 >>> 1`). Unary `+` leaves a number as it is.
+`>>` keeps the sign and `>>>` does not. Both take an integer on the left and an `int` count on the right; the count is masked to the width of the type, so a shift never fails at run time (`1 >>> 33` is `1 >>> 1`). Unary `+` leaves a number as it is.
 
 ```nz fragment output="15 15 0 -4 2147483644\n-3 -3 -1\n"
 Console.WriteLine($"{-16 >>> 28} {-1L >>> 60} {1 >>> 33} {-8 >> 1} {-8 >>> 1}");
@@ -230,7 +230,7 @@ On a union, a `switch` arm names a case type (`Cat c => ...`), and `switch` also
 
 #### Patterns
 
-**Type patterns.** On a union, a `switch` arm or an `is` test names a case: `Cat c` binds the case to a new name, `Cat` alone only tests it, and `_` takes anything else. A binding borrows the case: it can be read and changed, not moved out. A type that is not a case of the union is an error (`` `Fish` is not a case of `Pet` ``). The union itself is a type test of the value: on a `Pet?`, `o is Pet p` tests for null and binds the union (`n.Left is Tree l` in a recursive union), and on a `Pet` it always matches. On any other type, a type pattern is the tested type itself (`int i` on an `int?` tests for null); a type pattern between classes works with `is` and `is not` (see Inheritance) and waits in `switch`.
+**Type patterns.** On a union, a `switch` arm or an `is` test names a case: `Cat c` binds the case to a new name, `Cat` alone only tests it, and `_` takes anything else. A binding borrows the case: it can be read and changed, not moved out. A type that is not a case of the union is an error (`` `Fish` is not a case of `Pet` ``). The union itself is a type test of the value: on a `Pet?`, `o is Pet p` tests for null and binds the union (`n.Left is Tree l` in a recursive union), and on a `Pet` it always matches. On any other type, a type pattern is the tested type itself (`int i` on an `int?` tests for null); a type pattern between classes works with `is`, `is not` and in a `switch` (see [Inheritance](05-object-oriented-programming.md#59-inheritance)).
 
 **Constant, relational and logical patterns**. A constant (`0`, `'a'`, `"hi"`, `null`, a named constant or an enum member) matches an equal value; `< c`, `<= c`, `> c` and `>= c` compare numbers, `char`s and enum values with a constant; `not`, `and` and `or` combine patterns, in that order of precedence, and parentheses group them. `is` takes every pattern, and `x is not null` proves `x` is not null where it holds:
 
@@ -263,7 +263,7 @@ void Main(string[] args) {
 
 A `switch` on an optional is allowed: `null` matches the missing value, and every other pattern except `var`, `_` and `not ...` needs a value. A constant pattern on an `int?` tests the value, and an `int` constant matches a `double`.
 
-**Property, positional and `var` patterns**. `{ X: 0, Y: > 1 }` matches a value whose fields match; `Point { X: 0 }` also tests the type (on a union, the case; on an optional, not null), and `{ }` matches any value that is not null. `(p, q)` matches a tuple element by element, and `Pair(p, q)` a `[#Record] struct` by its parameters (tuples and `[#Record] struct`s, no user `Deconstruct`). `t is (int n, string s)` declares `n` and `s`, as the same pattern in a `switch` does. `var x` matches every value, `null` included, and binds it; a name after a property or positional pattern binds the matched value (`{ X: > 0 } p`). A variable under `or` or `not` is an error.
+**Property, positional and `var` patterns**. `{ X: 0, Y: > 1 }` matches a value whose fields match; `Point { X: 0 }` also tests the type (on a union, the case; on an optional, not null), and `{ }` matches any value that is not null. `(p, q)` matches a tuple element by element, and `Pair(p, q)` a `[#Record] struct` by its parameters (tuples and `[#Record] struct`s, no user `Deconstruct`). `t is (int n, string s)` declares `n` and `s`, as the same pattern in a `switch` does. `var x` matches every value, `null` included, and binds it; a name after a property or positional pattern binds the matched value (`{ X: > 0 } p`). A variable under `or`, or inside a pattern that `not` negates, is an error; `x is not int n` alone is allowed and sets `n` where the test fails.
 
 ```nz output="origin y-axis 3 far\n1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz \nbig 5 bad\n"
 package main;
@@ -316,7 +316,7 @@ void Main(string[] args) {
 }
 ```
 
-Property patterns read fields (computed properties come with properties); the members of built-in types (`Count`, `Length`) and the objects behind `Shared` and `Arc` handles are not supported yet. The extended form `{ A.X: 0 }` is not supported yet: write `{ A: { X: 0 } }`.
+Property patterns read fields and auto-properties; a computed property is not supported yet, and neither are the members of built-in types (`Count`, `Length`) and the objects behind `Shared` and `Arc` handles. The extended form `{ A.X: 0 }` is not supported yet: write `{ A: { X: 0 } }`.
 
 **Guards**. `when` after a pattern adds a condition, which can read the pattern's variables. It runs only when the pattern matched, once, in arm order; when it is false, matching goes on with the next arm. It works on `case` labels too. A guard cannot move, replace or change the value its `switch` tests, nor the list or object that holds it (the later arms still test it), even when only `_` follows; lend the value with `in` instead. The parts inside the tested value and the object behind a `Shared` handle are not held: a guard may change them, and the later arms then see the change:
 

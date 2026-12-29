@@ -6,7 +6,7 @@ Some choices are not left open. The casing of each kind of name is a rule, and `
 
 ## 1. Names
 
-A name tells the reader what a thing is. NZ sets who can see a declaration by keyword, not by the name: `public` lets any code name it, `private` keeps it inside its type, and with no keyword a member is private and a top-level declaration is visible inside its package (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). The case of a name follows its kind, and the compiler checks it (decision 0071):
+A name tells the reader what a thing is. NZ sets who can see a declaration by keyword, not by the name: `public` lets any code name it, `private` keeps it inside its type, and with no keyword a member is private and a top-level declaration is visible inside its package (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). The case of a name follows its kind, and the compiler checks it:
 
 | What | Form | Examples |
 |---|---|---|
@@ -24,7 +24,7 @@ A name tells the reader what a thing is. NZ sets who can see a declaration by ke
 
 The compiler checks the case of every name but packages and files, and each refusal names the spelling to write (see [20.3](../20-module-system-and-visibility.md#203-access-modifiers)). The case sets no access: that is `public` or `private`.
 
-- A field is data of its type, never read from outside: a public property shows it (`public int Count => count;`). So a field and its property never clash.
+- A field of a class is data of its type, never read from outside: a public property shows it (`public int Count => count;`). So a field and its property never clash.
 - A name is a word or a few words, without `_` between them: `lineCount`, not `line_count`. A leading `_` adds nothing to a name, so it is not used.
 - A short name fits a short scope: `i` in a loop of three lines, `lineCount` in a function of thirty.
 - An abbreviation is written as a word: `HttpRequest` and `jsonText`, not `HTTPRequest`.

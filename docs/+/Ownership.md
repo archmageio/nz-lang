@@ -66,7 +66,7 @@ void Main(string[] args) {
 }
 ```
 
-A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and is never mutable: `mut` on it is refused, and the element is copied into a `mut` local inside the loop when the loop body needs to change a value.
+A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and is never mutable: `mut` on it is refused, and the element is copied into a `mut` local inside the loop when the loop body needs to change a value. Two gaps today: a write to a field of the variable is accepted. When the element is a struct of plain data, it changes the copy of this turn only, and the collection keeps its value; when the element is a class object, it changes the object in the collection, also when the collection is not `mut`. Write `foreach (ref var x in xs)` to change the elements.
 
 A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`.
 
@@ -86,7 +86,7 @@ void Main(string[] args) {
 
 ### Fields and elements: a mutable path
 
-A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`.
+A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. The compiler does not check this yet for an object reached through a plain `foreach` variable.
 
 ~~~nz error="cannot assign to `p.x`: `p` is not `mut`"
 package main;
@@ -164,7 +164,7 @@ void Main(string[] args) {
 }
 ```
 
-The compiler can also find this out by itself. Mutation inference means it reads a method's body to learn whether the method changes its object. It does so only for a method that only its own type can name: an instance method with a body that is not `public` or `protected`, and not `virtual`, `override` or `abstract`. Such a method may leave out `mut`. When its body changes the object, directly or by calling another such method that does (through recursion too), it is a changing method exactly as if `mut` were written: callers need a mutable path, and the editor shows it as `mut`. A method that only reads stays read-only. Writing `mut` on such a method is still allowed. A public, `protected`, `virtual`, `override`, `abstract` or interface method always writes `mut`, so the API of a type shows which calls change the object, and a change inside a body never changes what code in another package may do:
+The compiler can also find this out by itself. Mutation inference means it reads a method's body to learn whether the method changes its object. It does so only for a method that only its own type can name: an instance method with a body that is not `public` or `protected`, and not `virtual`, `override` or `abstract`. Such a method may leave out `mut`. When its body changes the object, directly or by calling another such method that does (through recursion too), it is a changing method exactly as if `mut` were written: callers need a mutable path, and the editor shows it as `mut`. A method that only reads stays read-only. Writing `mut` on such a method is still allowed. A public, `protected`, `virtual`, `override`, `abstract` or interface method always writes `mut`, so the API of a type shows which calls change the object, and a change inside a body never changes what code in another package may do. (Today a method or a getter that changes an object of its type only through a `foreach` variable is not found: it compiles without `mut`.)
 
 ```nz output="3\n"
 package main;
@@ -831,7 +831,7 @@ Not aliases (the earlier error stays): an element of an owned struct type, an el
 
 ## Tuples
 
-A tuple is copied when all its elements are copied (numbers, `bool`, `char`, `string`, enums, structs that own nothing, and tuples of those). A tuple that holds an owned element, such as `(int, C)` with a class `C`, is owned too: it **moves and is freed as a whole**. Building it moves the owned elements in, `var u = t;` moves it, and when its owner leaves scope every owned element is freed once.
+A tuple is copied when all its elements are copied (numbers, `bool`, `char`, `string`, enums, `Shared<T>` and `Arc<T>` handles, structs that own nothing, and tuples of those). A tuple that holds an owned element, such as `(int, C)` with a class `C`, is owned too: it **moves and is freed as a whole**. Building it moves the owned elements in, `var u = t;` moves it, and when its owner leaves scope every owned element is freed once.
 
 An element can be moved out of a tuple a variable owns, as a field can: the tuple is then partly moved, and it cannot be used as a whole until the element gets a new value. An element can also be taken out of a tuple just returned (`Make().Item1`, `Find()?.Item1`); the rest of the tuple is freed at the end of the statement. Lend an element with `in`, read its numbers, or deconstruct the whole tuple with `var (a, b) = t;`, which moves the tuple and gives each name its element. A discarded owned element (`var (n, _) = t;`) is freed at the end of that statement. `t.Item1` and a named `t.x` are the same place, so they cannot be lent twice. Assigning an element, `t.Item2 = new C();`, moves the new value in and frees the old one. A function that captures a tuple (a local function) only reads it.
 
@@ -1059,7 +1059,7 @@ void Main(string[] args) {
 }
 ```
 
-Writing through an `in` parameter is an error. An `in` parameter is a read-only **reference**, also for a value type such as `int` or a struct: the callee reads the caller's storage, not a copy, so a change made to that storage during the call by other means is seen through the parameter (except for `in string` and `in string?`, which hold a copy of their own; see [Strings](#strings)). In tier-1 code the borrow rules leave only one such means, an `unsafe` callee writing a static it also received by `in`: with `static int counter = 1;` and `unsafe void Bump(in int n) { counter = 2; Console.WriteLine($"{n} {counter}"); }`, `unsafe { Bump(counter); }` prints `2 2`. A [cell](#changing-a-value-through-a-read-only-path-cellt-and-refcellt) inside a [shared object](#shared-objects) can be changed through another handle:
+Writing through an `in` parameter is an error. An `in` parameter is a read-only **reference**, also for a value type such as `int` or a struct: the callee reads the caller's storage, not a copy, so a change made to that storage during the call by other means is seen through the parameter (except for `in string` and `in string?`, which hold a copy of their own; see [Strings](#strings)). In tier-1 code the borrow rules leave only one such means, an `unsafe` callee writing a static it also received by `in`: with `static mut int counter = 1;` and `unsafe void Bump(in int n) { counter = 2; Console.WriteLine($"{n} {counter}"); }`, `unsafe { Bump(in counter); }` prints `2 2`. A [cell](#changing-a-value-through-a-read-only-path-cellt-and-refcellt) inside a [shared object](#shared-objects) can be changed through another handle:
 
 ```nz output="2\n"
 package main;
@@ -1386,7 +1386,7 @@ void Main(string[] args) {
 }
 ~~~
 
-As an argument, an array is lent to a `Span<T>` or `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter, without a borrow word: `Sum(a)`. Anywhere else the borrow is written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
+As an argument, an array is lent to a `Span<T>` or `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter, without a borrow word: `Sum(a)`. Anywhere else the borrow is written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner. Because `Fill(a)` shows no word, note that a `Span<T>` parameter may write the elements of `a`, also when `a` is not `mut`.
 
 **A view is a borrow.** It follows every rule of [Borrowing](#borrowing-in-and-ref): while a `ReadOnlySpan<T>` of a list is in use the list cannot change, while a `Span<T>` of an array is in use nothing else reads or writes the array, and a view cannot outlive what it views.
 
@@ -1719,7 +1719,7 @@ void Main(string[] args) {
 
 A later argument may not replace what holds the reserved place (assign the object whose field is passed by `ref`, add to the list whose element is passed, assign a receiver or pass it by `ref`), assign a new owned value to the reserved variable itself (a number or another copied value is fine), move it, or keep a borrow of it that lives into the call: the reserved address could then point into freed memory or at a moved value. Two writing borrows of one place in one call (`Two(ref a, ref a)`) are still refused.
 
-The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. A `List<T>` element is not a variable (it is read through the list's indexer) and cannot be passed by `ref` at all.
+The same rule covers an array element passed by `ref`: while the call runs, the array itself or a second element of it cannot be passed to the same call. An element of a `List<T>` passed by `ref` follows the same rule; it cannot be passed by `out`.
 
 An `out` argument is written by the call while it runs, and the write drops the value the place held. So the place cannot also be lent to the same call: not with `in`, `ref` or a view, not as the receiver, not to a lambda that is an argument, and not as a second `out` argument, also when one place lies inside the other or both are elements of one array. (One exception: a call whose receiver is reached through the object of a `Shared<T>` or `Arc<T>` variable may write that variable through an `out` argument, as in `x!.Parent?.TryGetTarget(out x)` or `c!.Inner.Fill(out c)`: the call keeps one more count of the object until the statement ends, so the receiver stays alive. Another argument that borrows through the same handle, `c!.Inner.Fill(out c, in c!.Name)`, is still refused, and so is the `?.` form, `c?.Inner.Fill(out c)`, which keeps no extra count.) The error says `cannot assign to` the place, or `cannot borrow` it `for writing twice at a time` for two `out` arguments:
 
@@ -1811,7 +1811,7 @@ A variable, field or element that holds a cell cannot be passed where the parame
 
 ## Get or insert: `GetOrAdd`
 
-`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, and a change to that copy through a `Cell<T>` is refused (NZ4633; write `d[key].Set(3)`), so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, and structs of them), as `TryGetValue` is:
+`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, and a change to that copy through a `Cell<T>` is refused (NZ4633; write `d[key].Set(3)`), so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, tuples of them, and structs of plain data), as `TryGetValue` is. A struct that holds a string moves, so it is refused:
 
 ```nz output="a 3\nb 1\n"
 package main;
@@ -1886,7 +1886,7 @@ void Main(string[] args) {
 }
 ```
 
-The loop variable borrows an element: it can be read and passed with `in`, but not assigned, passed by `ref` or moved.
+The loop variable borrows an element: it can be read and passed with `in`, but not assigned, passed by `ref` or moved. A write to a field of it is accepted today; what it changes is told in [Changing a value](#changing-a-value-mut).
 
 A `foreach` over a `Shared<T>` or `Arc<T>` handle walks the list or array the handle holds, under the same rule; see [`foreach` through a handle](#foreach-through-a-handle).
 
@@ -1935,7 +1935,7 @@ void Main(string[] args) {
 }
 ```
 
-Each call also lends every captured variable for the call, like an extra `in` argument. An argument passed by `ref`, or a moved argument, cannot share storage with a variable the function captures (the call has no `ref` keyword: `f(c)` passes `c` by `ref` when `f` declares a `ref` parameter):
+Each call also lends every captured variable for the call, like an extra `in` argument. An argument passed by `ref`, or a moved argument, cannot share storage with a variable the function captures (the call writes the word, as for any function: `F(ref c)`):
 
 ```nz error="cannot borrow"
 package main;
@@ -2096,7 +2096,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. Another change through a `foreach` variable whose element owns something is a change of the collection: `h.items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].items.Add(5)`; for a dictionary see [Changing the values of a dictionary](#changing-the-values-of-a-dictionary). A call of a `FuncMut` through a plain `foreach` variable is refused:
+A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. Another change through a `foreach` variable whose element owns something is a change of the collection: `h.items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].items.Add(5)` (not checked yet when the element is a class object); for a dictionary see [Changing the values of a dictionary](#changing-the-values-of-a-dictionary). A call of a `FuncMut` through a plain `foreach` variable is refused:
 
 ~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
 package main;
@@ -2341,7 +2341,7 @@ A function value stored in a union is kept, like one stored in a field.
 
 ### Not supported yet
 
-- A static field of function type (`static Func<int, int> G = ...;` is not a constant expression, and `K.G(1)` cannot call a static field), and a function value in an `Arc<T>` (also inside a list, a class or a type argument of one: a function value's count is not atomic).
+- A static field of function type (`static Func<int, int> G = ...;` is not a constant expression, and `K.G(1)` cannot call a static field; a `static mut` one of an optional function type that starts as `null` works), and a function value in an `Arc<T>` (also inside a list, a class or a type argument of one: a function value's count is not atomic).
 - A function value in a program built with `--no-runtime`, or in a C part.
 - A local function that captures variables, used as a value that is kept (`all.Add(add)`): write a `move` lambda. Passed to a function that does not keep it, it works like a borrowing closure.
 - A `move` closure that calls a local function which reads a variable from outside the closure.
@@ -2428,7 +2428,7 @@ void Main(string[] args) {
 }
 ```
 
-`IDisposable.Dispose` observes this order: an object's `Dispose` runs first, while its fields are still there, then its fields are dropped in declaration order, each completely (its own `Dispose` included) before the next; `Diag.LiveObjects()` and the `NZ_ALLOC_REPORT=1` report are read between statements. The rule is NZ's own; it is the parent-before-members order. Each field's value is read before its object is freed, so no drop reads freed memory, and nothing is freed while a borrow of it lives (the borrow rules above). The fields declared after a chain's link drop only once the rest of the chain has, so they wait while the drop runs; in a long chain the runtime keeps each object's waiting fields in one record, for a class object as large as the object and allocated as it is freed (the allocator can give back that block), for the struct payload of a `Shared<T>` or `Arc<T>` only as large as the waiting fields, so dropping a chain of one class takes about the memory the chain held (see README, "Dropping a deep structure needs only a bounded stack").
+`IDisposable.Dispose` observes this order: an object's `Dispose` runs first, while its fields are still there, then its fields are dropped in declaration order, each completely (its own `Dispose` included) before the next; `Diag.LiveObjects()` and the `NZ_ALLOC_REPORT=1` report are read between statements. The rule is NZ's own; it is the parent-before-members order. Each field's value is read before its object is freed, so no drop reads freed memory, and nothing is freed while a borrow of it lives (the borrow rules above). The fields declared after a chain's link drop only once the rest of the chain has, so they wait while the drop runs; in a long chain the runtime keeps each object's waiting fields in one record, for a class object as large as the object and allocated as it is freed (the allocator can give back that block), for the struct payload of a `Shared<T>` or `Arc<T>` only as large as the waiting fields, so dropping a chain of one class takes about the memory the chain held (see [Appendix B](../appendix-b-current-behavior.md), "Dropping a deep structure needs only a bounded stack").
 
 ## `?` leaves the function like `return`
 
@@ -3180,7 +3180,7 @@ void Main(string[] args) {
 }
 ```
 
-An `Arc<T>` cannot hold a `Cell<T>` or a `RefCell<T>` at any depth: the object of an `Arc<T>` never changes.
+An `Arc<T>` cannot hold a `Cell<T>` or a `RefCell<T>` at any depth, except inside a `Mutex<T>`: the object of an `Arc<T>` never changes by itself.
 
 Dropping shared objects needs a bounded C stack whatever their shape, as for owned classes: a chain through a field of the payload's own type (`Shared<Node>? Next` in `Node`), a list of handles on each step, alternating types or `Arc<T>` links can be as long as memory allows.
 
@@ -3295,7 +3295,7 @@ Why managed values stay sound:
 
 What `unsafe` vouches for: a pointer to a local that has gone out of scope (`return &x;` from an `unsafe` function is accepted), a write past the end of a buffer, a misaligned read through a pointer cast, a write through a pointer into an object lent by `in`, a double `Free`. The compiler does not see these; the sanitizers find them in tests. A pointer write can also corrupt memory next to its target, including a managed object's fields: that is undefined behaviour, which the program that writes `unsafe` takes on.
 
-A static cannot be a `fixed` root yet, because a static starts with a constant and owns no array or object to pin. When statics with computed initializers arrive, `fixed` over one must follow the rule of [Statics](#statics): any call may replace a static, so a call that may run NZ code ends the freeze.
+A static array can be a `fixed` root, and the block itself cannot assign that static. The compiler does not see a function called inside the block that assigns it: the old array is freed and the pointer is left without memory. So do not call such a function while a static is fixed.
 
 ## Not supported yet
 

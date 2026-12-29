@@ -555,7 +555,7 @@ void Main(string[] args) {
 }
 ~~~
 
-  To change a variable, give the function a `ref` parameter and pass the variable at the call (as with any function, no keyword at the call):
+  To change a variable, give the function a `ref` parameter and pass the variable at the call (as with any function, `ref` is written at the call too):
 
 ```nz output="2 1\n7\n"
 package main;

@@ -21,7 +21,7 @@ if (n > 100) {
 }
 ```
 
-Stopping means: standard output is flushed, `nz: <message>` (for `Assert`, `nz: assertion failed: <message>`) and a newline go to standard error, and the exit code is 1. No cleanup runs: owned values are not dropped, `defer` statements do not run, and the `NZ_ALLOC_REPORT=1` live-object report is not printed. This is the same as the other runtime stops (index out of range, overflow, `.Value` of a null optional).
+Stopping means: standard output is flushed, `nz: <message>` (for `Assert`, `nz: assertion failed: <message>`) and a newline go to standard error, and the exit code is 1. No cleanup runs: owned values are not dropped, `defer` statements do not run, and the `NZ_ALLOC_REPORT=1` live-object report is not printed. An index out of range, an overflow or `.Value` of a null optional ends the program the same way only when nothing catches it: these are exceptions, and a `catch` can take them. No `catch` takes `Abort` or a failed `Assert`.
 
 The message of `Assert` is evaluated only when the condition is false, so it can be costly to build. Since `Abort` never returns, a function that returns a value may end with `Abort(...);` and no `return`. Both are calls with no value, so `var x = Abort("m");` is an error. A method named `Abort` or `Assert` hides the built-in for calls by that bare name inside its class. A local variable with that name makes the call an error (`` `Abort` is a variable, not a function ``), and a top-level function with that name is an error (`` `Abort` is a built-in function and cannot be declared ``).
 

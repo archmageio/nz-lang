@@ -13,7 +13,7 @@ Outline:
 
 ## 5.2 Class
 
-A `class` is a heap object with a **single owner** (move-only); a `struct` is a value type that is copied. An object is freed when its owner goes out of scope.
+A `class` is a heap object with a **single owner** (move-only); a `struct` is a value type: one of plain data is copied, and one that holds a string or an object moves (see [Copies and `Clone()`](+/Ownership.md#copies-and-clone)). An object is freed when its owner goes out of scope.
 
 ```nz output="1\n"
 package main;
@@ -208,7 +208,7 @@ void Main(string[] args) {
 }
 ```
 
-Not supported yet: using the value of an assignment, a compound assignment or `++`/`--` through a computed property inside a larger expression (write it as a statement); a compound assignment whose value may change the receiver's variable or field before the setter runs (`c.P += Bump(c)` where `Bump` takes `ref C`, or any call when the receiver is reached through a `Shared<T>` handle; compute the value into a variable first); a computed property set in an object initializer or marked `required`; a property (computed or auto) inside a property pattern (`c is { P: > 0 }`: property patterns read fields; test `c.P is > 0` instead, which calls the getter once); static properties; accessor bodies in an interface.
+Not supported yet: using the value of an assignment, a compound assignment or `++`/`--` through a computed property inside a larger expression (write it as a statement); a compound assignment whose value may change the receiver's variable or field before the setter runs (`c.P += Bump(c)` where `Bump` takes `ref C`, or any call when the receiver is reached through a `Shared<T>` handle; compute the value into a variable first); a computed property set in an object initializer or marked `required`; a computed property inside a property pattern (`c is { P: > 0 }`: such a pattern reads fields and auto-properties; test `c.P is > 0` instead, which calls the getter once); static properties; accessor bodies in an interface.
 
 #### Properties in interfaces
 
@@ -826,7 +826,7 @@ void Main(string[] args) {
 }
 ```
 
-An extension method (`this` on the first parameter) is still declared as a top-level function, not inside a static class; the compiler says so. A static class cannot be a base class or derive from one (inheritance is not supported yet).
+An extension method (`this` on the first parameter) is still declared as a top-level function, not inside a static class; the compiler says so. A static class cannot be a base class or derive from one.
 
 ### Static variables
 
@@ -1026,11 +1026,11 @@ void Main(string[] args) {
 }
 ```
 
-**What `unsafe` vouches for.** The analysis checks one function at a time. A function that receives a lent static (`Count(head)` with `int Count(in Node? n)`) cannot free it from safe code: a write to the static, or a call of a function that may write one, needs `unsafe` (see above). Inside `unsafe` code the programmer vouches for these:
+**What `unsafe` vouches for.** The analysis checks one function at a time. A function that receives a lent static (`Count(in head)` with `int Count(in Node? n)`) cannot free it from safe code: a write to the static, or a call of a function that may write one, needs `unsafe` (see above). Inside `unsafe` code the programmer vouches for these:
 
 - an `unsafe` function or method that receives a static by `in` or `ref`, or as its receiver (`head?.M()`), and calls something that assigns that static;
 - an `unsafe` method of an object an owned static holds that frees the static (`ee?.M()` where `M` sets `ee = null`);
-- an `unsafe` callee given a field inside a static by `ref` (`Rf(h.Next)` where `Rf` frees the static).
+- an `unsafe` callee given a field inside a static by `ref` (`Rf(ref h.Next)` where `Rf` frees the static).
 
 The checks above still refuse every such call that is visible where the static is held.
 
@@ -1173,6 +1173,6 @@ A bare name inside a nested type finds the member of the nearest enclosing type 
 
 An `import` names a top-level declaration only: import `geo.Shape` and write `Shape.Point`. Importing `geo.Shape.Point` is an error that says so. A nested type cannot have the name of its enclosing type, of a member of it, or of a type parameter of the types around it. A package whose path equals the path of a type that has nested types is an error (the path `a.b.C` would name two things). In the generated C a nested type has its own name, built from its whole path, so it never meets a top-level type such as `Outer_Inner`.
 
-Not supported yet: a type nested in an interface, a `static` nested type (there are no static classes), an enum nested in a generic type, and static members of a type nested in a generic type (a static member of a generic type is not supported at all yet).
+Not supported yet: a type nested in an interface, a `static` nested type, an enum nested in a generic type, and static members of a type nested in a generic type (a static member of a generic type is not supported at all yet).
 
 Previous: [4. Struct](04-struct.md#4-struct) · [Contents](README.md) · Next: [6. Exceptions and error handling](06-exceptions-and-error-handling.md#6-exceptions-and-error-handling)

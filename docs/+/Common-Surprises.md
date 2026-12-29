@@ -345,8 +345,6 @@ class R {
 void Main(string[] args) { }
 ~~~
 
-Managed features such as a tracing collector would come as opt-in libraries, used only by the code that asks for them.
-
 ## 13. Statics in generic types
 
 ~~~nz error="not supported yet: a static member of a generic type"
@@ -756,7 +754,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a public or `protected` method that changes its object is declared `mut void M()` (a method only its type can name needs no `mut`: the compiler sees from its body that it changes its object), and a `get` accessor never changes its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word, and a `foreach` variable never is. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
+The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a public or `protected` method that changes its object is declared `mut void M()` (a method only its type can name needs no `mut`: the compiler sees from its body that it changes its object), and a `get` accessor may not change its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word, and a `foreach` variable never is. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
 
 ```nz output="2 1\n"
 package main;

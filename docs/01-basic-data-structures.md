@@ -109,7 +109,7 @@ Structs have their own chapter: [4. Struct](04-struct.md#4-struct).
 
 ## 1.4.5 Interface
 
-An **interface** lists methods that a class or struct promises to have. A type names its interfaces after a colon (`class Dog : IPet`), and an interface may inherit other interfaces (`interface IPet : IAnimal`). Interface members are public methods, named in PascalCase as every method is; the implementing method has the same name, parameters (with their `in`/`ref` modes) and return type, and is written `public`. A member may have a body: a **default member**, used by every type that does not declare the member itself. An interface holds methods only: no fields, properties, operators, static members or generic methods.
+An **interface** lists methods that a class or struct promises to have. A type names its interfaces after a colon (`class Dog : IPet`), and an interface may inherit other interfaces (`interface IPet : IAnimal`). Interface members are public and named in PascalCase; the implementing method has the same name, parameters (with their `in`/`ref` modes) and return type, and is written `public`. A member may have a body: a **default member**, used by every type that does not declare the member itself. An interface holds methods and properties (see [Properties in interfaces](05-object-oriented-programming.md#properties-in-interfaces)): no fields, events, operators, static members or generic methods.
 
 A class converts to any interface it implements, directly or through inherited interfaces, and the **interface value** owns the object as the class variable did: the conversion moves it, and dropping the interface value drops the object. A call through an interface value runs the method of the object's class (dynamic dispatch). Interface values go wherever class values go: locals, parameters, fields, `I?`, lists, arrays and dictionary values. To share an interface value, share a class that holds it.
 
@@ -429,7 +429,7 @@ int z = t.Item3;
 
 - **No `==` or `!=`.** Compare the elements.
 - **No formatting.** A tuple in an interpolation hole is refused; format its elements.
-- **No `null` element without a type.** `var t = (1, null);` cannot infer the element type; write the type, `(int, string?) t = (1, null);`. A conditional with a tuple on one side and `null` on the other, `b ? (1, 2) : null`, is refused too.
+- **No `null` element without a type.** `var t = (1, null);` cannot infer the element type; write the type, `(int, string?) t = (1, null);`. The same holds for a conditional with a tuple on one side and `null` on the other: `var t = b ? (1, 2) : null;` is refused, and `(int, int)? t = b ? (1, 2) : null;` works.
 - **No `foreach` with a tuple type.** `foreach ((int, int) p in xs)` is refused as `not supported yet: tuple types`; write `var p`. The type written in a `foreach` is checked against the elements: `foreach (string s in xs)` over a `List<int>` is refused with ``cannot convert `int` to `string` ``.
 - **No default value.** A tuple type has no default, so a field of tuple type needs an initializer, or an optional type.
 
@@ -503,11 +503,11 @@ void Main(string[] args) {
 }
 ```
 
-`^0` is one past the end, so `a[^0]` stops the program with `index out of range`; a negative value after `^` stops with `ArgumentOutOfRangeException`, and so does a range outside the string. A range binds tighter than `+` and `-`: `1..n-1` is `(1..n) - 1`, an error; write `1..(n - 1)`. A `List<T>` cannot be sliced, and slicing an array is not supported yet.
+`^0` is one past the end, so `a[^0]` stops the program with `index out of range`; a negative value after `^` stops with `ArgumentOutOfRangeException`, and so does a range outside the string. A range binds tighter than `+` and `-`: `1..n-1` is `(1..n) - 1`, an error; write `1..(n - 1)`. A slice of an array or a `List<T>` is a view, so it needs a borrow word: `in a[1..3]` or `ref a[1..3]` (see [Views](+/Ownership.md#views-readonlyspant-spant-and-str)); `a[1..3]` alone is refused.
 
 ### Spans
 
-A `Span<T>` is a view of elements another value owns: a pointer and a length. It is a parameter type: `Span<T>` lets the function read and write the elements, `in Span<T>` only read them. An array converts to a span of its elements, and so does a collection expression (`Sum([1, 2])`); a span parameter can be indexed (also with `^`), measured with `.Length`, iterated with `foreach`, sliced with a range (giving a span over part of the same storage) and passed on to another span parameter:
+A `Span<T>` is a view of elements another value owns: a pointer and a length. As a parameter, `Span<T>` lets the function read and write the elements, `in Span<T>` only read them. An array converts to a span of its elements, and so does a collection expression (`Sum([1, 2])`); a span parameter can be indexed (also with `^`), measured with `.Length`, iterated with `foreach`, sliced with a range (giving a span over part of the same storage) and passed on to another span parameter:
 
 ```nz output="10 5 7\n1 0 0 4\n"
 package main;
@@ -543,7 +543,7 @@ void Main(string[] args) {
 }
 ```
 
-A span lives only as long as the call it is passed to: it cannot be stored in a local variable, a field, a static, an array or a list, returned, used as a type argument, or captured by a lambda that is kept (stored, returned, or passed to a function that keeps it); a lambda called while the span lives may use it. In NZ `in` is read-only, as for every `in` parameter. `ReadOnlySpan<T>` is not supported yet. How a span borrows its source is in [Ownership](+/Ownership.md#spans-are-borrowed-by-the-call).
+A span is a borrow, so it cannot outlive what it views. It can be held in a local variable, returned, or kept in a field of a `ref struct`: `Span<int> s = ref a[1..];` to write, `ReadOnlySpan<int> r = in a[..];` to read. It cannot be a field of a class or of another struct, a static, an element of an array or a list, or a type argument, and a lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture it; a lambda called while the span lives may use it. How a span borrows its source is in [Ownership](+/Ownership.md#spans-are-borrowed-by-the-call) and [Views](+/Ownership.md#views-readonlyspant-spant-and-str).
 
 ## 1.4.12 Union
 

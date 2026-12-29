@@ -95,10 +95,10 @@ NZ imports names, has a group form, and a qualified name without an import is an
 ```text
 proj/
   app/main.nz     package app;  import geo.Point;  void Main(...) { ... }
-  geo/point.nz    package geo;  public class Point { public int X = 7; }
+  geo/point.nz    package geo;  public class Point { public int X => 7; }
 ```
 
-NZ has no project file yet; the folders decide.
+A folder with a `Package.nz` is a project (see [20.1](../20-module-system-and-visibility.md#projects-and-packagenz)); without one, the folders decide.
 
 ### 1.5 Entry point `Main`
 
@@ -312,7 +312,7 @@ An object has one owner and is moved, not shared by reference.
 
 ### 3.2 `struct`
 
-A struct is a value type: it is copied on assignment. A struct that holds an owned value (a class object, a list) is not copied but moved, like a class.
+A struct is a value type: one of plain data is copied on assignment. A struct that holds a string or an owned value (a class object, a list) is not copied but moved, like a class; `Clone()` copies it.
 
 ```nz output="5 2\n"
 package main;
@@ -1113,7 +1113,7 @@ Generic code is compiled once per type argument. `F<int>` without a call is an e
 
 `where T : IComparable<T>`, `where T : class`, `where T : struct`, `where T : new()` limit what a type argument can be, and let generic code call the members the constraint promises.
 
-A type argument is checked against the constraints at every call, `new` and written type, also when it is itself a type parameter (its own constraints must imply them). The library interface `IComparable<T>` is implemented by the integer types, `char` and `string`.
+A type argument is checked against the constraints at every call, `new` and written type, also when it is itself a type parameter (its own constraints must imply them). The library interface `IComparable<T>` is implemented by the integer types, `char`, `string`, and `TimeSpan` and `DateTime` of `std.time`.
 
 ```nz output="7 pear\n"
 package main;
@@ -1331,7 +1331,7 @@ void Main(string[] args) { }
 
 ### 11.3 Interop attributes
 
-`[Link]`, `[Export]`, `[StructLayout]` and `[FieldOffset]` from `std.interop`. See section 16.
+`[Link]`, `[Export]` and `[StructLayout]` from `std.interop`. `[FieldOffset]` is not supported yet. See section 16.
 
 See section 16.
 
@@ -1632,7 +1632,7 @@ A class object, a list and an array have exactly one owner. Assigning or passing
 
 ### 17.2 Borrowing: `in` and `ref`
 
-`in` lends an owned value for reading and `ref` lends it to be changed, for the length of the call (see 6.2). A borrow is never stored.
+`in` lends an owned value for reading and `ref` lends it to be changed, for the length of the call (see 6.2). A borrow can also be held in a local variable or in a field of a `ref struct`; it never outlives what it borrows.
 
 See 6.2.
 
@@ -1849,7 +1849,7 @@ These constructs are not available in NZ:
 
 - `internal`
 - `file`, `protected internal`, `private protected`
-- Record equality and `ToString` without the macros `[#Equals]` and `[#Format]` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)), and `with`
+- Equality and `ToString` of a class or struct without a macro: `[#Record]`, `[#Equals]` or `[#Format]` ([Ownership](Ownership.md#equality-hashes-and-text-equals-hash-format)), and `with`
 - `partial`
 - `readonly struct`
 - Method overloading

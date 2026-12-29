@@ -969,10 +969,10 @@ An error inside the `try` block that no `catch` of it takes is still a stop: the
 |---|---|
 | A failed `int.Parse` | throws `FormatException` with the message shown in section 2 |
 | Missing dictionary key | throws `KeyNotFoundException` with the message shown in section 2 |
-| `Nullable<T>.Value` of `null` | stops the program with `InvalidOperationException: Nullable object must have a value.` |
+| `Nullable<T>.Value` of `null` | throws `InvalidOperationException: Nullable object must have a value.` |
 | `x!` of `null` | throws `NullReferenceException: Object reference not set to an instance of an object.` |
 | Division of reals by zero | `Infinity` or `NaN` |
-| `switch` expression with no matching arm | stops the program with `SwitchExpressionException` |
+| `switch` expression with no matching arm | throws `SwitchExpressionException` |
 | `unchecked(...)` | wraps around |
 | Exit code of `Main` | `int Main` and `async Task<int> Main` return the process exit code; `void Main` and `async Task Main` give 0 |
 | Constant that overflows, constant divided by zero | a compile-time error |
@@ -980,8 +980,8 @@ An error inside the `try` block that no `catch` of it takes is still a stop: the
 | `Exception` and its classes | `Exception` and the classes derived from it exist; a program throws and catches them, and declares its own (section 8) |
 | An uncaught error | prints one line, `nz: <message>` or `nz: <ExceptionName>: <message>`, and exits with 1 |
 | Cleanup when an error ends the program | no cleanup: no drop, no `defer` (section 6) |
-| Integer overflow | stops unless `unchecked` |
-| A cast to a narrower integer | stops unless `unchecked` |
+| Integer overflow | throws `OverflowException` unless `unchecked` |
+| A cast to a narrower integer | throws `OverflowException` when the value does not fit, unless `unchecked` |
 | Division by zero of integers | `nz: division by zero` |
 | Index outside an array | `nz: index out of range` |
 | Index outside a `List<T>` | `nz: index out of range` |

@@ -351,7 +351,7 @@ void Main() {
 
 ## 7.2 Parallel programming
 
-Parallel programming means that several pieces of work run at the same moment, each on its own **thread** of the operating system, so a program can use more than one processor core. Threads share the memory of the program, so two threads could reach one value at the same time. NZ decides at compile time what may go to another thread and what may be shared, from what each value holds, so a program that compiles has no data race outside `unsafe` code.
+Parallel programming means that several pieces of work run at the same moment, each on its own **thread** of the operating system, so a program can use more than one processor core. Threads share the memory of the program, so two threads could reach one value at the same time. NZ decides at compile time what may go to another thread and what may be shared, from what each value holds. The goal is that a program that compiles has no data race outside `unsafe` code; holes in these checks have been found and fixed before, and there may be more.
 
 ### Starting a thread
 

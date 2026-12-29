@@ -6,7 +6,7 @@
 
 | Stage | Content |
 |---|---|
-| 1 | Lexer and parser: NZ syntax, `package`, `import`, visibility from the name |
+| 1 | Lexer and parser: NZ syntax, `package`, `import`, access keywords and the case of names |
 | 2 | Semantic analysis: symbols, types, imports, `null` and `T?` |
 | 3 | Ownership and borrow checking: owned objects are freed when they leave scope, strings with their last holder |
 | 4 | Code generation: the program as C, which includes the runtime header `nz.h` |
@@ -205,7 +205,7 @@ nzc completions powershell | Out-String | Invoke-Expression   in the PowerShell 
 
 Without `--target` the build is for this machine and nothing is passed to the C compiler. This machine's own triple is built with `clang --target=<triple>`; any other triple is built with `zig cc`, which brings the system library of each target, so no sysroot is needed. `nzc` takes the `zig` named by `NZ_ZIG`, else a `zig` next to `nzc`, else the `zig` that built `nzc`, else the first `zig` on the PATH; with none it stops with a message that names these. `NZ_CC` names the C compiler for this machine only. `NZ_TARGET_CC`, when set, is used for every other target instead of `zig cc` and gets `--target=<triple>`; it must find the headers and the C library of the target itself.
 
-`wasm32-wasi` builds a WebAssembly module (`nzc build --target wasi app.nz` writes `app.wasm`) with `zig cc -target wasm32-wasi`, for a WASI (preview 1) runtime. WASI has no `dup`, so `Directory.TryDelete(dir, true)` gives `Err` with `NotSupportedException` there.
+`wasm32-wasi` builds a WebAssembly module (`nzc build --target wasi app.nz` writes `app.wasm`) with `zig cc -target wasm32-wasi`, for a WASI (preview 1) runtime. WASI has no `dup`, so `Directory.Delete(dir, true)` fails with `NotSupportedException` there.
 
 `nzc build --all-targets <file|folder>` checks the program once and builds it for every target that has a short name, so every target but `x86_64-pc-windows-msvc`, which needs the Windows SDK. Each executable is named `<name>-<short name>` with the target's suffix (`app-linux`, `app-windows.exe`, `app-wasi.wasm`) and goes into the folder `-o` names, else where `build` writes (the current folder for a file, `<folder>/bin` for a package). It prints a table of the targets with their files and `built` or `failed`, then `built N of M targets`; a target that fails prints its message on stderr, starting with its short name, and the others still build. The exit status is 1 when a target failed.
 

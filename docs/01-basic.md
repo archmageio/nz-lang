@@ -42,7 +42,7 @@ Console.WriteLine($"{a} {b} {c} {d} {e} {f} {g} {h} {i}");
 
 An integer literal has the first of the types `int`, `uint`, `long`, `ulong` that holds its value. A real literal (one with a fraction, an exponent or the `F` suffix) has type `double`, and `float` when it ends in `F`.
 
-**Arithmetic is checked.** `+ - *` and unary `-` on every integer type stop the program with ``nz: integer overflow`` when the result does not fit the promoted type, `/` and `%` by zero stop with ``nz: division by zero``, the smallest value divided by (or taken modulo) -1 stops with ``nz: integer overflow``, and a conversion back into a narrower type (`b += 10`, `b++`, a cast) stops with ``nz: value does not fit in `byte` `` naming the target. Shifts never fail: the count is masked to the width of the promoted type, and bits shifted out are lost (`3000000000 << 1` is 1705032704). A compound shift on a smaller type is a compound assignment like the others: `b <<= 1` on a `byte` shifts the promoted `int`, then narrows the result back to `byte`, checked, so `byte b = 128; b <<= 1;` stops with ``nz: value does not fit in `byte` `` (inside `unchecked` it keeps the low bits).
+**Arithmetic is checked.** Each check below raises an exception that a `catch` can take (see [Error Handling](+/Error-Handling.md#8-exceptions)); the program stops with the message shown when nothing takes it. `+ - *` and unary `-` on every integer type stop the program with ``nz: integer overflow`` when the result does not fit the promoted type, `/` and `%` by zero stop with ``nz: division by zero``, the smallest value divided by (or taken modulo) -1 stops with ``nz: integer overflow``, and a conversion back into a narrower type (`b += 10`, `b++`, a cast) stops with ``nz: value does not fit in `byte` `` naming the target. Shifts never fail: the count is masked to the width of the promoted type, and bits shifted out are lost (`3000000000 << 1` is 1705032704). A compound shift on a smaller type is a compound assignment like the others: `b <<= 1` on a `byte` shifts the promoted `int`, then narrows the result back to `byte`, checked, so `byte b = 128; b <<= 1;` stops with ``nz: value does not fit in `byte` `` (inside `unchecked` it keeps the low bits).
 
 **Constant overflow is a compile-time error.** A constant expression whose value does not fit its type is refused before the program runs: `2147483647 + 1`, `100000 * 100000`, a constant `Big + 1` and `4294967295 + 1` (a `uint`) are errors, while `2147483647 + 1L` is a `long` and `unchecked(2147483647 + 1)` wraps. Dividing a constant by a constant zero is an error too.
 
@@ -614,7 +614,7 @@ int i = d;
 
 ### Casts
 
-**Casts.** `(T)x` converts a value explicitly. A cast is checked: a value that does not fit stops the program with ``nz: value does not fit in `T` ``, unless it is written inside `unchecked`. A cast of a constant that does not fit is a compile-time error instead. The pairs that are allowed:
+**Casts.** `(T)x` converts a value explicitly. A cast is checked: a value that does not fit stops the program with ``nz: value does not fit in `T` ``, unless it is written inside `unchecked`, which keeps the low bits of an integer. `unchecked` does not help a real: `unchecked((int)d)` with a `double` `d` out of the range of `int` still throws. A cast of a constant that does not fit is a compile-time error instead. The pairs that are allowed:
 
 | From | To |
 |---|---|

@@ -252,7 +252,7 @@ A recursive delete keeps one open folder handle per level of the tree, so a tree
 | `GetValueOrDefault(key)` on `string` values | gives `""` for a missing key | an NZ `string` is never null; its default is the empty string (use `TryGetValue`, which says whether the key is present) |
 | `var r = q;` inside `if (q.HasValue)` | `r` is an `int`, the type `q` is narrowed to, so `r.HasValue` is an error | NZ narrows the variable itself |
 | `ToCharArray()` | one `char` per Unicode scalar value (`"é😀a"` has 3) | an NZ `char` is a Unicode scalar value |
-| `ToString()` of a `[Flags]` enum value | the number (`3`), and `[Flags]` gets the warning ``unknown attribute `Flags` `` | attributes have no effect yet |
+| `ToString()` of a `[Flags]` enum value | the number (`3`), and `[Flags]` gets the warning ``unknown attribute `Flags` `` | `[Flags]` has no effect yet |
 | `nzc run f.nz -- <args>` | refuses an argument that is not valid UTF-8 (exit code 2; the program does not start) | an NZ `string` is UTF-8 |
 
 ## Random numbers

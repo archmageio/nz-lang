@@ -2,7 +2,7 @@
 
 > NZ is still in development and is not stable. Anything in this documentation can change.
 
-`std.net` has TCP connections, encrypted client connections (TLS) and name lookup; `std.net.http` has an HTTP/1.1 client for `http://` and `https://`, an HTTP/1.1 server and the parser they share. Both work on Linux and macOS. Every call blocks until it is done or its time limit runs out: NZ has no threads or `async` yet, so a server handles one connection at a time.
+`std.net` has TCP connections, encrypted client connections (TLS) and name lookup; `std.net.http` has an HTTP/1.1 client for `http://` and `https://`, an HTTP/1.1 server and the parser they share. Both work on Linux and macOS. Every call blocks until it is done or its time limit runs out, and there is no `async` form, so an `HttpServer` handles one connection at a time. This library does not grow now (see the [Design Charter](+/Design-Charter.md#purpose)).
 
 ## 21.1 TCP connections
 
@@ -266,7 +266,7 @@ void Main() {
 - `ReadTimeout` (30 000 ms) limits the time to receive one request once its first byte came, and to write one response. A client that is too slow gets `408 Request Timeout`.
 - `Expect: 100-continue` is answered with `100 Continue` before the body is read.
 
-Each answer is sent before the next request is read: the server serves one connection at a time. Serving several at once needs threads, which NZ does not have yet.
+Each answer is sent before the next request is read: the server serves one connection at a time.
 
 ## 21.6 What the server refuses
 

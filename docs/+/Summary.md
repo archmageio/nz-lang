@@ -1,5 +1,7 @@
 # NZ on one page
 
+NZ is a small, safe and clear language for tools and native programs. It is a personal study, and experimental.
+
 This page states the rules you need to write correct NZ code, in the order a program meets them. Each rule links to the page that explains it in full. Every code block here is checked by the compiler. A rule marked **(being built)** is decided but not in the released compiler yet; its block shows the form that works both today and after.
 
 ## 1. A program
@@ -23,7 +25,7 @@ void Main(string[] args) {
 
 - Types: `int`, `long`, `double`, `bool`, `char`, `string`, `byte`, arrays `T[]`, optionals `T?`, tuples `(int, string)`, and the library collections `List<T>`, `Dictionary<TKey, TValue>`, `HashSet<T>`.
 - A local is **immutable** unless it is declared `mut`. `var` infers the type. `const` is a compile-time constant.
-- Integer overflow, division by zero and an index outside an array stop the program with an error; they never wrap silently.
+- Integer overflow, division by zero and an index outside an array raise an exception; they never wrap silently. One that nothing catches stops the program.
 - Strings are text values; `$"..."` interpolates.
 
 ```nz output="6 a,b\n"
@@ -45,7 +47,7 @@ void Main() {
 
 ## 3. Null safety
 
-`null` is valid only for an optional type `T?`. A `T?` must be checked (`!= null`, `is`, `?.`, `??`) before it is used as a `T`; `x!` unwraps and stops the program if it is `null`.
+`null` is valid only for an optional type `T?`. A `T?` must be checked (`!= null`, `is`, `?.`, `??`) before it is used as a `T`; `x!` unwraps and throws `NullReferenceException` if it is `null`.
 
 ```nz output="5 0\n"
 package main;
@@ -112,7 +114,7 @@ void Main() {
 
 ## 5. Names and access
 
-The case of a name follows its kind and the compiler checks it: types, methods, properties, constants and enum members are PascalCase (`Counter`, `Add`, `Count`); fields, statics, locals and parameters are camelCase (`count`, `lineCount`); interfaces start with `I`; packages are lowercase.
+The case of a name follows its kind and the compiler checks it: types, methods, properties, constants and enum members are PascalCase (`Counter`, `Add`, `Count`); fields, statics, locals and parameters are camelCase (`count`, `lineCount`), except the parameters of a `[#Record]` type, which are its public fields and are PascalCase; interfaces start with `I`; packages are lowercase.
 
 Access is set by a keyword, never by the first letter.
 
@@ -127,7 +129,7 @@ Access is set by a keyword, never by the first letter.
 Every value has one **owner**, the variable or field that holds it. When the owner's scope ends, the value is dropped and freed at once, in a fixed order. Numbers, `bool`, `char`, enums, strings and structs of plain data are copied; every other value (class objects, lists, owning structs) **moves**:
 
 - `var b = a;` moves `a` into `b`; `a` cannot be used afterwards. Passing a value to a parameter without a modifier moves it too.
-- `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call.
+- `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. One exception: an array is lent to a `Span<T>` parameter without a word, `Fill(a)`, and the call may then write its elements.
 - **One writer or many readers:** while a `ref` borrow lives, nothing else may use the value; while `in` borrows live, nobody may change it.
 - A borrow cannot outlive its owner. A class field cannot keep a borrow; only a `ref struct` can.
 - `[#Clone]` before a type gives it a `Clone()` method for an explicit copy.
@@ -234,7 +236,7 @@ async Task Main() {
 - `Thread.Spawn(move () => ...)` (in `std.threading`) starts a thread and gives a `ThreadHandle<T>`; `Join()` waits and gives the result. `Thread.Start` runs a lambda with no result.
 - The lambda is `move`: captured values move into the thread. The compiler checks that each can go to another thread: `Shared<T>`, borrows, function values and tasks cannot.
 - Data that several threads change lives in a `Mutex<T>` or `RwLock<T>`, shared through `Arc<T>`. `Lock()` gives a guard; the value is reached through the guard's `value`, and the lock is released when the guard is dropped.
-- Outside `unsafe` code, a program that compiles has no data race.
+- The goal of these rules: outside `unsafe` code, a program that compiles has no data race. Holes in the checks have been found and fixed before, and there may be more.
 
 ```nz output="8000\n"
 package main;

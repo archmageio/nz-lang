@@ -1,6 +1,6 @@
 # Null Safety
 
-The main claim of NZ: **a non-optional type never holds `null`, and a `T?` cannot be used without a check.** This page details how the compiler enforces it.
+The rule: **a non-optional type never holds `null`, and a `T?` cannot be used without a check.** This page details how the compiler enforces it.
 
 ## Basic rules
 
@@ -42,8 +42,8 @@ The compiler tracks, syntactically, the local variables and parameters (except `
 | `x == null \|\| ...` | the right operand of `\|\|` |
 | `x != null ? ... : ...` | the first arm of the ternary |
 | `while (x != null)` | the loop body |
-| `x ??= v;` as a single statement inside a block | the rest of that block, for local variables only |
-| `x = value;` as a single statement inside a block, `value` not optional | the rest of that block, for local variables only |
+| `x ??= v;` as a single statement inside a block | the rest of that block, for local variables and for fields (see below) |
+| `x = value;` as a single statement inside a block, `value` not optional | the rest of that block, for local variables and for fields (see below) |
 | `if (x == null) { return; }` (any test that fails to hold on the path that continues) | the statements after the `if`, in the same block; never past the end of a loop body or of a `defer`red statement, braced or not |
 | `while (x == null) { ... }`, `for`, `do ... while` with no `break` | the statements after the loop, in the same block |
 
@@ -455,7 +455,7 @@ Console.WriteLine(s!.Length);
 
 ## `Value` and `HasValue`
 
-An optional of a value type is a `Nullable<T>`: `int?`, `long?`, `double?`, `bool?`, `char?`, an enum, a struct or a tuple. `HasValue` tells whether it holds a value and `Value` is the value. Both are read-only, and `Value` is a copy of the value, not a variable: a write to a part of it (`p.Value.X = 5`, `p.Value.X++`, `p.Value.X += 2`, passing `p.Value.X` by `ref`) is an error; a method that changes its receiver, called on `p.Value`, changes that copy and leaves `p` as it was. A struct that owns a class object or a collection is read in place (a class or a list is a reference, so changing the object it refers to changes the optional's own object too); a method that may change such a struct is refused on `Value` for now, since it is not copied. The optional's members hide a struct's own fields of the same names: on `V? v`, where `struct V` has fields `Value` and `HasValue`, `v.Value` is the whole `V` and `v.HasValue` tells whether `v` is null; read the fields as `v.Value.Value` and `v.Value.HasValue`. `Value` of a `null` optional stops the program with `InvalidOperationException: Nullable object must have a value.` A null test or `HasValue` in a condition narrows the variable as `!= null` does, and `Value` is still allowed on it. A `string?` or an optional object is no `Nullable<T>`, so it has neither member; check it with `!= null`.
+An optional of a value type is a `Nullable<T>`: `int?`, `long?`, `double?`, `bool?`, `char?`, an enum, a struct or a tuple. `HasValue` tells whether it holds a value and `Value` is the value. Both are read-only, and `Value` is a copy of the value, not a variable: a write to a part of it (`p.Value.X = 5`, `p.Value.X++`, `p.Value.X += 2`, passing `p.Value.X` by `ref`) is an error; and so is a call on `p.Value` of a method that changes its receiver, since it would change the copy only (NZ1980). A struct that owns a class object or a collection is read in place (a class or a list is a reference, so changing the object it refers to changes the optional's own object too); a method that may change such a struct is refused on `Value` for now, since it is not copied. The optional's members hide a struct's own fields of the same names: on `V? v`, where `struct V` has fields `Value` and `HasValue`, `v.Value` is the whole `V` and `v.HasValue` tells whether `v` is null; read the fields as `v.Value.Value` and `v.Value.HasValue`. `Value` of a `null` optional stops the program with `InvalidOperationException: Nullable object must have a value.` A null test or `HasValue` in a condition narrows the variable as `!= null` does, and `Value` is still allowed on it. A `string?` or an optional object is no `Nullable<T>`, so it has neither member; check it with `!= null`.
 
 ```nz fragment output="3 True\nFalse\n"
 int? q = 3;
@@ -502,4 +502,3 @@ int LengthOf(ref string? p) {
 void Main(string[] args) {
 }
 ```
-- **An early return is not recognized yet**: `if (x == null) { return; } x.Length` is not accepted yet.
