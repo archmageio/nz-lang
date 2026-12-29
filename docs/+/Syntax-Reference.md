@@ -572,11 +572,11 @@ long r = u + i;
 Console.WriteLine($"{y} {z} {f} {r}");
 ```
 
-```nz fragment error="cannot apply `+` to `ulong` and `int`"
+~~~nz fragment error="cannot apply `+` to `ulong` and `int`"
 ulong a = 5;
 int b = 1;
 var c = a + b;
-```
+~~~
 
 **Explicit conversions** are casts, `(T)x`. A cast is checked: a value that does not fit stops the program, and a constant that does not fit is a compile-time error. The pairs: integer to integer, `float` or `double`; real to integer (truncated toward zero), `char` or the other real type; `char` to integer or real; integer to `char`; an enum to and from those types; and any type to itself.
 
@@ -1248,9 +1248,9 @@ void Main(string[] args) {
 }
 ```
 
-```nz fragment error="expected an expression, found `;`"
+~~~nz fragment error="expected an expression, found `;`"
 ;
-```
+~~~
 
 - An opening `{` stays on the same line as its statement (a style rule of NZ).
 
@@ -1893,7 +1893,7 @@ dynamic o = 1;
 
 **`as`** takes a class out of an `object` only (24.2); on any other value it is refused:
 
-```nz error="`as` takes a class out of an `object`, not out of a value of type `A?`"
+~~~nz error="`as` takes a class out of an `object`, not out of a value of type `A?`"
 package main;
 
 class A { public int X { get; set; } = 0; }
@@ -1902,11 +1902,11 @@ void Main(string[] args) {
     A? a = new A();
     A? b = a as A;
 }
-```
+~~~
 
 **`with` expressions**
 
-```nz error="expected `;`"
+~~~nz error="expected `;`"
 package main;
 
 [#Record]
@@ -1916,21 +1916,21 @@ void Main(string[] args) {
     P p = new P(1, 2);
     var q = p with { Y = 5 };
 }
-```
+~~~
 
 **Anonymous methods**
 
-```nz fragment error="`delegate` is a reserved word and cannot be used as a name"
+~~~nz fragment error="`delegate` is a reserved word and cannot be used as a name"
 Func<int, int> f = delegate (int x) { return x; };
-```
+~~~
 
 **Lambdas** are available; they are listed here because anonymous methods are not. Lambdas are written `x => e`, `(int x, int y) => { ... }`, `int (int x) => e` (an explicit result type, `void` included), `static x => e`, `move x => e` (the closure owns what it captures), and may be cast to a function type, `(Func<int, int>)(x => x + 1)`. The function types are `Func<..., R>` and `Action<...>` (called through a shared borrow), `FuncMut<..., R>` and `ActionMut<...>` (may change what they capture), and `FuncOnce<..., R>` and `ActionOnce<...>` (called once). A lambda that is kept (stored, returned, or passed to a function that keeps it) must be written `move`; see [Closures borrow or own what they capture](Ownership.md#closures-borrow-or-own-what-they-capture):
 
-```nz fragment error="this lambda borrows `step` and is kept"
+~~~nz fragment error="this lambda borrows `step` and is kept"
 int step = 2;
 mut List<Func<int, int>> handlers = [];
 handlers.Add(x => x + step);
-```
+~~~
 
 **`lock`**
 

@@ -114,9 +114,9 @@ No value has a `GetType()` member. To find out which class an object is, test it
 
 A value of any other type never converts to `object`: NZ does not box values. A number, `bool`, `char`, `string`, an enum, a struct, a union, a tuple, an array, a collection or a function value is refused; to hold one in an `object`, put it in a class, such as the library's `Box<T>`.
 
-```nz fragment error="cannot convert `int` to `object`"
+~~~nz fragment error="cannot convert `int` to `object`"
 object o = 5;
-```
+~~~
 
 ```nz fragment output="5\n"
 object o = new Box<int>(5);
@@ -177,11 +177,11 @@ void Main(string[] args) {
 
 An `object` has no members: no `ToString()`, `Equals`, `GetHashCode()`, `GetType()` or any other. A call on an `object` would run code of a class the line does not name, so NZ asks the code to name it: take the class out first, then use the class's own members. For the same reason an `object` has no text: string interpolation, `+` with a string and `Console.WriteLine` refuse it.
 
-```nz fragment error="`object` has no members, so it has no `Equals`"
+~~~nz fragment error="`object` has no members, so it has no `Equals`"
 object a = new Box<int>(5);
 object b = new Box<int>(5);
 bool same = a.Equals(b);
-```
+~~~
 
 `==` and `!=` on two `object`s compare identity. `List<object>` and `Dictionary<string, object>` hold objects of any class, each owned by the collection. A `switch` on the class reads the objects back:
 

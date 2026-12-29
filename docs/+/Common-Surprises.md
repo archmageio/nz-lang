@@ -162,7 +162,7 @@ Write `int x = 0;`.
 
 `as` and a downcast `(B)o` take a class out of an `object` ([24.2](../24-reflection-and-meta-programming.md#object)); on a value of a base class they are refused:
 
-```nz error="`as` takes a class out of an `object`, not out of a value of type `A`"
+~~~nz error="`as` takes a class out of an `object`, not out of a value of type `A`"
 package main;
 
 class A { }
@@ -172,7 +172,7 @@ void Main(string[] args) {
     A a = new B();
     var b = a as B;
 }
-```
+~~~
 
 ~~~nz error="cannot cast `A` to `B`"
 package main;
@@ -365,7 +365,7 @@ Keep the static in a class that is not generic.
 
 Statements written at the top of a file are the body of the program's `Main`, with `args` for the arguments and `return n;` for the exit status. A file without a `package` line is a script that `nzc app.nz` runs (see [20.1](../20-module-system-and-visibility.md#scripts)). A function declared in the same file is still a function of the package: it does not see the locals of the statements, so a name it reads from them is an error:
 
-```nz error="`total` is a local of the top-level statements, which a function cannot see"
+~~~nz error="`total` is a local of the top-level statements, which a function cannot see"
 import std.io.Console;
 
 int total = 5;
@@ -374,7 +374,7 @@ Report();
 void Report() {
     Console.WriteLine(total);
 }
-```
+~~~
 
 Pass the value as a parameter:
 
@@ -633,9 +633,9 @@ Use a generic, an interface, or a union of the types a value may have.
 
 `object` is the type of any class object. A class or interface value converts to it by a move. A number or a struct never converts to `object`: NZ does not box values.
 
-```nz fragment error="cannot convert `int` to `object`"
+~~~nz fragment error="cannot convert `int` to `object`"
 object o = 5;
-```
+~~~
 
 Put the value in a `Box<T>`, which is a class:
 
@@ -658,7 +658,7 @@ void Main(string[] args) {
 
 `object` has no members at all: no `ToString()`, `Equals`, `GetHashCode()` or `GetType()`, so nothing runs behind a call the code does not show. Take the class out with `is`, `as` or a `switch`, then use the class's own members. No value has `GetType()`; `typeof(C).Name` names a type.
 
-```nz error="`object` has no members, so it has no `ToString`"
+~~~nz error="`object` has no members, so it has no `ToString`"
 package main;
 
 class C { }
@@ -667,7 +667,7 @@ void Main(string[] args) {
     object o = new C();
     string s = o.ToString();
 }
-```
+~~~
 
 `typeof` is described in [24.2 Reflection](../24-reflection-and-meta-programming.md#242-reflection), `delegate` and `event` in [Syntax: Lambdas, delegates and events](Syntax-Declarations.md#10-lambdas-delegates-and-events), and `goto` in [1.6.2 Loops](../01-basic-operators-control-flow.md#goto). None of these words can be a name (entry 17).
 
@@ -736,16 +736,16 @@ void Main(string[] args) {
 
 A variable is read-only unless it is declared `mut`, so assigning it again, or calling a method that changes it, is an error that says what to write:
 
-```nz error="cannot assign twice to `count`, which is not `mut`"
+~~~nz error="cannot assign twice to `count`, which is not `mut`"
 package main;
 
 void Main(string[] args) {
     int count = 0;
     count += 1;
 }
-```
+~~~
 
-```nz error="cannot borrow `items` for writing: `items` is not `mut` (`Add` changes it)"
+~~~nz error="cannot borrow `items` for writing: `items` is not `mut` (`Add` changes it)"
 package main;
 
 import std.collections.List;
@@ -754,7 +754,7 @@ void Main(string[] args) {
     var items = new List<int>();
     items.Add(1);
 }
-```
+~~~
 
 The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a public or `protected` method that changes its object is declared `mut void M()` (a method only its type can name needs no `mut`: the compiler sees from its body that it changes its object), and a `get` accessor never changes its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word, and a `foreach` variable never is. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
 

@@ -121,7 +121,7 @@ The type of an event is a delegate or a function type that returns `void`, such 
 
 Outside its class an event can only be added to and removed from: reading it, assigning it, passing it or raising it is an error.
 
-```nz error="can only be raised inside `Document`"
+~~~nz error="can only be raised inside `Document`"
 package main;
 
 class Document {
@@ -132,7 +132,7 @@ void Main(string[] args) {
     Document doc = new Document();
     doc.OnSaved();
 }
-```
+~~~
 
 A raise is a statement of its own, `OnSaved(version);`, or the whole body of a method, a local function or a lambda that returns nothing: `void Fire() => OnSaved(1);` and `Action fire = () => OnSaved(1);` both raise the event.
 
@@ -543,7 +543,7 @@ int Early() { return x; }
 
 - **Read-only.** A local function only reads what it captures. It cannot assign a captured variable (also with `++` or `+=`), pass it by `ref`, move it, write a field or element of it, or call a method on it that changes it. The same holds for `this` in a method:
 
-```nz error="cannot assign to `count`: local function `Bump` captures it"
+~~~nz error="cannot assign to `count`: local function `Bump` captures it"
 package main;
 
 void Main(string[] args) {
@@ -553,7 +553,7 @@ void Main(string[] args) {
     }
     Bump();
 }
-```
+~~~
 
   To change a variable, give the function a `ref` parameter and pass the variable at the call (as with any function, no keyword at the call):
 

@@ -77,10 +77,10 @@ void Main(string[] args) {
 
 Numbers, `bool`, `char` and enums are copied; a string or a `Shared<T>` handle gets a count of its own, as when it is passed by value. Elements that are owned (class objects, arrays, lists, and structs that hold a string or a handle) cannot be spread, because each would get a second owner; add them in a loop instead, with `.Clone()` when their type is `Clone`:
 
-```nz fragment error="cannot spread a `List<int[]>`"
+~~~nz fragment error="cannot spread a `List<int[]>`"
 List<int[]> rows = [[1], [2]];
 List<int[]> copy = [..rows];
-```
+~~~
 
 ## 1.4.2 List
 
@@ -198,7 +198,7 @@ void Main(string[] args) { }
 
 **Structs** implement interfaces too, but a struct is never held in an interface-typed variable (that would need boxing): it reaches an interface's members through a generic constraint, which calls the struct's method directly (see [8.5 Constraints](08-generics.md#85-constraints)). Comparing two interface values with `==` or `!=` is refused (there is no reference identity); `x == null` on an `I?` works.
 
-```nz error="cannot convert `Square` to `IShape`"
+~~~nz error="cannot convert `Square` to `IShape`"
 package main;
 
 interface IShape {
@@ -213,7 +213,7 @@ struct Square : IShape {
 void Main(string[] args) {
     IShape s = new Square();
 }
-```
+~~~
 
 ~~~nz error="cannot compare interface values with `==`"
 package main;
@@ -414,9 +414,9 @@ Deconstruction also works in a `for` initializer. It declares new variables only
 var (a, b) = (1, 2, 3);
 ```
 
-```nz fragment error="cannot deconstruct `int`"
+~~~nz fragment error="cannot deconstruct `int`"
 var (a, b) = 5;
-```
+~~~
 
 **Rules for the names.** Two elements cannot share a name, and the name `ItemN` is allowed only on position N (`(int Item2, int y)` is an error; `(int Item1, int y)` is fine). Reading an element that does not exist is an error naming the tuple type.
 

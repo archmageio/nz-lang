@@ -67,7 +67,7 @@ In the examples a value is read from `args.Length` (which is 0) so the compiler 
 
 Running out of memory is one of these stops, whatever runs out: a list that cannot grow, a string that cannot be built, an object that cannot be allocated. No `catch` takes it, and its line names no exception class: a stop is not an exception, so only what a `catch` can take has an exception class. The class `OutOfMemoryException` exists for one failure a program can expect and handle: `Alloc` of an [arena](../15-memory-management.md#1513-arenas-arena) past the limit given to `new Arena(limit)`, which throws it. A `catch (OutOfMemoryException)` around code that has no such `Alloc` (and no `throw` of its own) never runs, and the compiler says so with a warning:
 
-```nz warning="this `catch` never runs: nothing in its `try` block raises `OutOfMemoryException`"
+~~~nz warning="this `catch` never runs: nothing in its `try` block raises `OutOfMemoryException`"
 package main;
 
 import std.io.Console;
@@ -80,7 +80,7 @@ void Main(string[] args) {
         Console.WriteLine("no memory");
     }
 }
-```
+~~~
 
 The programs for the rows. First the arithmetic ones:
 
@@ -660,7 +660,7 @@ void Main(string[] args) {
 }
 ~~~
 
-```nz error="the error type `int` of this `?` differs from `string`"
+~~~nz error="the error type `int` of this `?` differs from `string`"
 package main;
 
 import std.result.{Result, Ok, Err};
@@ -676,7 +676,7 @@ Result<int, string> Run() {
 
 void Main(string[] args) {
 }
-```
+~~~
 
 ```nz error="(f()?)"
 package main;

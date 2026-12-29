@@ -141,7 +141,7 @@ int Twice(int n) => n * 2;
 
 **Functions** may stand between the statements and after them. They are functions of the package, as in any other file: a function does not see the locals of the statements, nor `args`. Pass the value as a parameter. A lambda written among the statements is part of them and sees their locals.
 
-```nz error="`count` is a local of the top-level statements, which a function cannot see"
+~~~nz error="`count` is a local of the top-level statements, which a function cannot see"
 import std.io.Console;
 
 int count = 3;
@@ -150,7 +150,7 @@ Show();
 void Show() {
     Console.WriteLine(count);
 }
-```
+~~~
 
 **Types** come after the statements. A statement after a class, struct, interface, enum, union or `type` alias of its file is an error:
 
@@ -166,13 +166,13 @@ Console.WriteLine("second");
 
 **One file, and no `Main`.** At most one file of a program has top-level statements, and it is a file of the entry package (``top-level statements are in `a.nz` and `b.nz`; only one file of a program may have them``, ``top-level statements are allowed only in the entry package; `geo` is an imported package``). A program with them has no written `Main`:
 
-```nz error="the program has top-level statements and a `Main`"
+~~~nz error="the program has top-level statements and a `Main`"
 import std.io.Console;
 
 Console.WriteLine("here");
 
 void Main(string[] args) { }
-```
+~~~
 
 A file with a `package` line may have top-level statements too: `package main;`, then the imports, then the statements.
 

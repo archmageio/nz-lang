@@ -1359,7 +1359,7 @@ void Main(string[] args) {
 
 Any other name after `#` is an error that lists the macros, and so is a macro before a function, an interface, an enum or a member. `[#Hash]` needs `[#Equals]` on the same type. `derive(...)` is not NZ syntax: it is refused with a message that names the macros to write.
 
-```nz error="`derive(...)` is not NZ syntax"
+~~~nz error="`derive(...)` is not NZ syntax"
 package main;
 
 derive(Equals, Hash) struct Point {
@@ -1367,7 +1367,7 @@ derive(Equals, Hash) struct Point {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ### 11.6 User-defined attributes
 
@@ -2006,7 +2006,7 @@ void Main(string[] args) { }
 
 An `async` function returns a task, so that its caller can await it ([7.1](../07-concurrency-and-parallel-programming.md#71-concurrency)); one that returns `void` is refused:
 
-```nz error="an `async` function cannot return `void`"
+~~~nz error="an `async` function cannot return `void`"
 package main;
 
 import std.async.Task;
@@ -2016,7 +2016,7 @@ async void F() {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 **Reflection beyond names**
 

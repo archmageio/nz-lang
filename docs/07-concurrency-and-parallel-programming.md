@@ -331,7 +331,7 @@ async Task Main() {
 - Not supported yet: `out` parameters of an `async` function, an `async` function whose result holds a borrow, and a method called through an object (below) when the method or a type of its group is generic.
 - A program built with `--no-runtime` cannot have `async` functions.
 
-```nz error="`await` can only be used in an `async` function"
+~~~nz error="`await` can only be used in an `async` function"
 package main;
 
 import std.async.Task;
@@ -347,7 +347,7 @@ int Sync() {
 
 void Main() {
 }
-```
+~~~
 
 ## 7.2 Parallel programming
 
@@ -466,7 +466,7 @@ A thread that locks a mutex it already holds would wait for itself forever; the 
 
 Tasks (section 7.1) run on one thread, so a guard must not stay alive while a task waits. If a task held a guard at an `await`, another task of the same loop could run on the same thread and lock the same mutex: the thread would wait for itself. The lock would also stay taken for every other thread for the whole wait. So a guard, or a value that holds one, that is still alive at an `await` is a compile error. Take the guard in a block that ends before the `await`, and lock again after it if needed. The same holds for the guards of an `RwLock<T>`.
 
-```nz error="`g` holds a lock across this `await`"
+~~~nz error="`g` holds a lock across this `await`"
 package main;
 
 import std.async.Task;
@@ -481,7 +481,7 @@ async Task<int> Add(Mutex<int> m) {
 
 void Main() {
 }
-```
+~~~
 
 ```nz output="2\n"
 package main;

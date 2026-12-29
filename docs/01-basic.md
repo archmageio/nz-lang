@@ -567,11 +567,11 @@ long x2 = r4;
 uint x3 = r8;
 ```
 
-```nz fragment error="cannot apply `+` to `long` and `ulong`"
+~~~nz fragment error="cannot apply `+` to `long` and `ulong`"
 long l = 1;
 ulong ul = 2;
 var r = l + ul;
-```
+~~~
 
 ~~~nz fragment error="cannot assign `int` to `byte`"
 byte b = 1;
@@ -712,10 +712,10 @@ int? maybe;
 
 Assigning a variable without `mut` is refused; the rules for parameters, fields, methods and statics are in [Ownership: Changing a value](+/Ownership.md#changing-a-value-mut):
 
-```nz fragment error="cannot assign twice to `name`, which is not `mut`"
+~~~nz fragment error="cannot assign twice to `name`, which is not `mut`"
 string name = "NZ";
 name = "nz";
-```
+~~~
 
 Without an initial value, a non-optional variable is rejected:
 

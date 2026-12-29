@@ -443,15 +443,15 @@ try {
 }
 ```
 
-```nz fragment error="`!` is not available on `int?`"
+~~~nz fragment error="`!` is not available on `int?`"
 int? n = 3;
 int m = n!;
-```
+~~~
 
-```nz fragment warning="`s` is not optional, so `!` does nothing" output="2\n"
+~~~nz fragment warning="`s` is not optional, so `!` does nothing" output="2\n"
 string s = "hi";
 Console.WriteLine(s!.Length);
-```
+~~~
 
 ## `Value` and `HasValue`
 

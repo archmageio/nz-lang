@@ -49,10 +49,10 @@ try {
 
 An optional value type (`int?`, a struct, an enum) has `.Value` and `??` for this, so `!` on it is an error. On a value that is not optional, `!` does nothing, and the compiler warns about it.
 
-```nz fragment error="`!` is not available on `int?`"
+~~~nz fragment error="`!` is not available on `int?`"
 int? count = 3;
 int n = count!;
-```
+~~~
 
 Operators on an optional number, `char`, `bool` or enum are **lifted**. An arithmetic, bitwise, shift or unary operator gives `null` when an operand is `null`, otherwise the plain operator's result as an optional (`int? + int` is an `int?`, `byte? + byte` an `int?`); the operation runs only when every operand has a value, with the plain operator's promotion and checked arithmetic. `<`, `>`, `<=` and `>=` give a `bool`: `false` when an operand is `null` (so `a <= b` is `false` when both are `null`, while `a == b` is `true`). On `bool?`, `&` and `|` follow a three-valued table: `false & null` is `false`, `true | null` is `true`, and the other combinations with `null` give `null`; `&&` and `||` take only `bool`. Compound assignment and `++`/`--` lift too (`a += 1` leaves a `null` `a` as it is). A `string?` is not lifted, but `+` with a string operand is concatenation: a null operand counts as `""`, so `s + "x"` on a null `s` is `"x"` (a `string`, never null), and `s += "x"` on a null `string?` stores `"x"`. An object is not lifted: check it first.
 

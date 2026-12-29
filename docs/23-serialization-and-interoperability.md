@@ -122,7 +122,7 @@ void Main(string[] args) {
 
 A call to an imported function is written inside `unsafe`, as a call to any `extern` function is:
 
-```nz error="calling unsafe function `abs` needs an unsafe context"
+~~~nz error="calling unsafe function `abs` needs an unsafe context"
 package main;
 
 import c "stdlib.h";
@@ -130,7 +130,7 @@ import c "stdlib.h";
 void Main(string[] args) {
     int a = abs(-5);
 }
-```
+~~~
 
 **Linking.** The functions come from the C library unless the import names a library: `[Link("sqlite3")]` written before the line links `-lsqlite3`, as `[Link]` on an `extern` function does, and `-L <dir>` gives a folder outside the system folders. Only `Link` with the library's name may be written there.
 

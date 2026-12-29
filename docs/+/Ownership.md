@@ -34,14 +34,14 @@ A variable, a parameter and the object a method runs on can only be read, unless
 
 A variable without `mut` keeps the value it was declared with. NZ has no declaration without a value, so any later assignment, compound assignment, `++`, `--` or `out x` is a second one, and is refused:
 
-```nz error="cannot assign twice to `total`, which is not `mut`"
+~~~nz error="cannot assign twice to `total`, which is not `mut`"
 package main;
 
 void Main(string[] args) {
     int total = 0;
     total += 5;
 }
-```
+~~~
 
 With `mut` the variable can be assigned again. `mut var (a, b) = t;` makes every name of a deconstruction mutable, and `out mut var x` (or `out mut int x`) declares a mutable variable in an argument:
 
@@ -88,7 +88,7 @@ void Main(string[] args) {
 
 A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`.
 
-```nz error="cannot assign to `p.x`: `p` is not `mut`"
+~~~nz error="cannot assign to `p.x`: `p` is not `mut`"
 package main;
 
 struct Point {
@@ -100,9 +100,9 @@ void Main(string[] args) {
     Point p = new Point();
     p.x = 1;
 }
-```
+~~~
 
-```nz error="cannot borrow `names` for writing: `names` is not `mut` (`Add` changes it)"
+~~~nz error="cannot borrow `names` for writing: `names` is not `mut` (`Add` changes it)"
 package main;
 
 import std.collections.List;
@@ -111,7 +111,7 @@ void Main(string[] args) {
     var names = new List<string>();
     names.Add("a");
 }
-```
+~~~
 
 A field written through a pointer or a span is not part of the variable that holds the pointer or span, so that variable needs no `mut` for it: those lend storage held elsewhere. The same holds for a write, a `mut` method or a `set` accessor reached through the `BorrowMut()` of a [`RefCell<T>`](#changing-a-value-through-a-read-only-path-cellt-and-refcellt), also one held by a `Shared<T>` handle: the call changes the value in the cell, not the variable, and a `mut` written only for it is warning NZ2733. Nothing changes through a `Shared<T>` handle itself (see [Shared objects](#shared-objects)).
 
@@ -119,7 +119,7 @@ A field written through a pointer or a span is not part of the variable that hol
 
 A parameter passed by value is read-only, like a variable: `void F(mut int x)` lets the function assign its own copy, and a lambda parameter takes `mut` the same way, `(mut int x) => ...`. A `ref` or `out` parameter can always be written: that is what it is for. An `in` parameter is a read-only borrow and cannot take `mut`.
 
-```nz error="cannot assign twice to `x`, which is not `mut`"
+~~~nz error="cannot assign twice to `x`, which is not `mut`"
 package main;
 
 int Twice(int x) {
@@ -128,13 +128,13 @@ int Twice(int x) {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ### Methods that change their object
 
 A method that changes the object it runs on is written `mut`: its receiver is borrowed for writing. Without `mut` the method only reads its object. Constructors, `set` and `init` accessors and `Dispose` change their object without the word. A `mut` method can only be called on a mutable path, so the caller's variable is `mut` too:
 
-```nz error="cannot assign to `n`: `this` is not `mut`"
+~~~nz error="cannot assign to `n`: `this` is not `mut`"
 package main;
 
 class Counter {
@@ -143,7 +143,7 @@ class Counter {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ```nz output="2\n"
 package main;
@@ -188,7 +188,7 @@ void Main(string[] args) {
 
 A read-only method still cannot call an inferred changing method on its own object:
 
-```nz error="cannot borrow `this` for writing: `this` is not `mut` (`Bump` changes it)"
+~~~nz error="cannot borrow `this` for writing: `this` is not `mut` (`Bump` changes it)"
 package main;
 
 class Counter {
@@ -198,13 +198,13 @@ class Counter {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 An interface member says it in its signature (`mut void Reset();`). `mut` on a static method, a top-level function, a local function, a constructor or a property is refused: none of them has an object to change.
 
 A `get` accessor only reads its object. A getter that changes it, for example to fill a cache on the first read, is refused; write it as a `mut` method instead:
 
-```nz error="cannot assign to `n`: `this` is not `mut`"
+~~~nz error="cannot assign to `n`: `this` is not `mut`"
 package main;
 
 class Counter {
@@ -218,7 +218,7 @@ class Counter {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 ### Statics
 
@@ -228,7 +228,7 @@ A static that the program assigns is declared `static mut`, at the top level or 
 
 `mut` on a variable or parameter that is never changed is a warning, so that `mut` always marks what does change. For `mut var (a, b)`, one name that changes is enough.
 
-```nz warning="variable `limit` is declared `mut` but never changed"
+~~~nz warning="variable `limit` is declared `mut` but never changed"
 package main;
 
 import std.io.Console;
@@ -237,7 +237,7 @@ void Main(string[] args) {
     mut int limit = 3;
     Console.WriteLine(limit);
 }
-```
+~~~
 
 ## Copies and `Clone()`
 
@@ -245,7 +245,7 @@ A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointe
 
 Such a copy is the whole value, and nothing in the code shows it. From 256 bytes on, a copy of a struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter, an arm of `?:` that is such a place, an element of an array, collection or tuple literal that is one (`[a, b]`, `(a, 1)`), and the variable of a `foreach` over an array, a view, a `List<T>` or a `Table<T>`, which gets each element as a copy. An argument of a library member (`list.Add(a)`) gets a hint of its own, as its parameter cannot be changed. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). An `in` parameter borrows the value instead of copying it:
 
-```nz warning="this argument copies `Block` whole, at least 256 bytes"
+~~~nz warning="this argument copies `Block` whole, at least 256 bytes"
 package main;
 
 import std.io.Console;
@@ -297,7 +297,7 @@ void Main(string[] args) {
     Block b = new Block();
     Console.WriteLine(First(b) + Last(in b));
 }
-```
+~~~
 
 Every other value moves. For an explicit copy, write the macro `[#Clone]` on its own line before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
 
@@ -328,7 +328,7 @@ void Main(string[] args) {
 
 Every stored field (every case of a union) must itself be `Clone`: plain data, a string, a handle, a function value, an optional, tuple, array or `List<T>` of such values, a type with `[#Clone]`, or a type that writes its own `Clone()` by implementing `ICloneable<T>` (`class Counter : ICloneable<Counter> { public Counter Clone() { ... } }`). A field of a generic type parameter is accepted, and each instance is checked where `Clone()` is called: `Box<string>.Clone()` is fine, `Box<C>.Clone()` is refused when `C` is not `Clone`. A field that is not `Clone` is refused at the macro:
 
-```nz error="cannot derive `Clone` for `Tree`: field `Root` of type `Node` is not `Clone`"
+~~~nz error="cannot derive `Clone` for `Tree`: field `Root` of type `Node` is not `Clone`"
 package main;
 
 class Node {
@@ -341,7 +341,7 @@ class Tree {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 A tuple has a `Clone()` when its elements are `Clone`: `t.Clone()` clones each element. In the standard library, `Result<T, E>`, `Ok<T>` and `Err<E>` have `[#Clone]`, so they are cloneable when their type arguments are.
 
@@ -416,7 +416,7 @@ A type with `[#Equals]` and `[#Hash]` can be a `Dictionary` key and a `HashSet` 
 
 Each field must have what the macro needs: the values above, or a type that has the macro too. A type may also write the member itself and implement `IEquatable<T>` (`bool Equals(in T other)`) or `IFormattable` (`string ToString()`); a macro then calls it for a field of that type, and `IFormattable` is enough for `$"{x}"` and `Console.WriteLine(x)`. A generated hash needs fields with `[#Hash]`. A field that does not have it is refused at the macro, with its name:
 
-```nz error="cannot derive `Equals` for `Order`: field `customer` of type `Customer` is not `Equals`"
+~~~nz error="cannot derive `Equals` for `Order`: field `customer` of type `Customer` is not `Equals`"
 package main;
 
 class Customer {
@@ -430,7 +430,7 @@ class Order {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 `[#Format]` checks only the public fields, as only they are written. `[#Hash]` without `[#Equals]` is refused with a message that names the fix, and a type that has a macro write a member and also writes it (`Equals`, `==`, `GetHashCode` or `ToString`) is refused: one of them must go. A generic type is checked for each instance where it is used, as for `Clone()`: `Pair<int> == Pair<int>` is fine, `Pair<C>` with a class `C` that is not `Equals` is refused at the `==`. Comparing, hashing or writing a structure of any depth needs only a bounded C stack, as a clone does. `[#Equals]` of plain data also works in a program built with `--no-runtime`; `[#Hash]` and `[#Format]` need the runtime. Not supported yet: these macros on a class with a base class or derived classes, and a hash or text of a function value, a handle, a pointer or an `Id<T>`. JSON comes from `[#Json]`, below.
 
@@ -485,7 +485,7 @@ void Main(string[] args) {
 
 Reading follows the JSON standard strictly: no comments, no trailing commas, no `NaN`, the escapes of the standard (a `\u` surrogate pair becomes one character), no raw control characters in a string, no byte order mark, and nothing but white space after the value. A field the type does not have is skipped, a field written twice is an error, and so is a missing field, unless it has an initializer (it keeps the initializer's value) or is optional (it is null). An integer field takes a number without a fraction or an exponent, within its type's range; a `decimal` field keeps the digits it is given, as `decimal.Parse` does. Arrays and objects nest at most 512 levels deep in a text that is read, so a hostile text cannot exhaust the stack; writing has no such limit.
 
-```nz output="number out of range for `byte` at line 1, column 15 (byte 14)\nnot read\n"
+~~~nz output="number out of range for `byte` at line 1, column 15 (byte 14)\nnot read\n"
 package main;
 
 import std.io.Console;
@@ -504,11 +504,11 @@ void Main(string[] args) {
     }
     Console.WriteLine(Pixel.TryFromJson("{\"R\": 1}", out Pixel? q) ? "read" : "not read");
 }
-```
+~~~
 
 Each public field must have a JSON form: the values above, or a type with `[#Json]`. A field without one is refused at the macro, with its name; so is a dictionary whose keys are not strings, as the names of a JSON object are strings. A field that is not public needs a value without JSON: an initializer, or a type whose zero is a value (a number, `bool`, `char`, an enum, `decimal`, `string`, an optional, or a struct of them).
 
-```nz error="cannot derive `Json` for `Line`: field `Ends` of type `(int, int)` is not `Json`"
+~~~nz error="cannot derive `Json` for `Line`: field `Ends` of type `(int, int)` is not `Json`"
 package main;
 
 [#Json]
@@ -517,7 +517,7 @@ class Line {
 }
 
 void Main(string[] args) { }
-```
+~~~
 
 A generic type is checked for each instance where it is used, as for the other macros. A type with `[#Json]` that declares one of its four members is refused. `[#Json]` needs the runtime, so a program built with `--no-runtime` cannot use it. Not supported yet: `[#Json]` on a class with a base class or derived classes, tuples, sets and the other collections, and a name for a field other than its own.
 
@@ -904,7 +904,7 @@ void Main(string[] args) {
 
 (The three live objects are `args`, the `Cat` and its list.)
 
-```nz error="cannot move out of `c`"
+~~~nz error="cannot move out of `c`"
 package main;
 
 class Cat { }
@@ -922,7 +922,7 @@ Cat Take(Pet p) {
 void Main(string[] args) {
     Cat c = Take(new Cat());
 }
-```
+~~~
 
 A value made on the spot that a `switch` or `is` tests lives until the end of its statement (see "Freed at scope exit"). A method of a union receives `this` borrowed, as a struct's method does; a method that changes a case through `this` cannot be called on an `in` parameter. Assigning a pattern variable that reads a struct case which owns something, in place in its union, is not supported yet.
 
@@ -1188,7 +1188,7 @@ void Main(string[] args) {
 
 Changing `names` while `longest` is still used is an error:
 
-```nz error="cannot borrow `names` for writing while it is borrowed for reading"
+~~~nz error="cannot borrow `names` for writing while it is borrowed for reading"
 package main;
 
 import std.collections.List;
@@ -1205,7 +1205,7 @@ void Main(string[] args) {
     names.Add("grace");
     Console.WriteLine(first);
 }
-```
+~~~
 
 `foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
@@ -1285,7 +1285,7 @@ void Main(string[] args) {
 
 An argument that is converted for the call, such as an `int` lent as a `long` or a `string` lent as a union, is a new value that lasts until the end of the statement. A borrow of it cannot be returned (NZ2807) or kept in a variable (NZ2808). Give the variable or parameter that is lent the parameter's type, here `in long n`:
 
-```nz error="cannot return a borrow of the temporary `long` this `int` is converted to"
+~~~nz error="cannot return a borrow of the temporary `long` this `int` is converted to"
 package main;
 
 import std.io.Console;
@@ -1302,7 +1302,7 @@ void Main(string[] args) {
     int n = 5;
     Console.WriteLine(Widen(in n));
 }
-```
+~~~
 
 An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
 
@@ -1377,20 +1377,20 @@ void Main(string[] args) {
 }
 ```
 
-```nz error="`a[1..3]` needs a borrow word"
+~~~nz error="`a[1..3]` needs a borrow word"
 package main;
 
 void Main(string[] args) {
     int[] a = [1, 2, 3, 4, 5];
     var middle = a[1..3];
 }
-```
+~~~
 
 As an argument, an array is lent to a `Span<T>` or `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter, without a borrow word: `Sum(a)`. Anywhere else the borrow is written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
 
 **A view is a borrow.** It follows every rule of [Borrowing](#borrowing-in-and-ref): while a `ReadOnlySpan<T>` of a list is in use the list cannot change, while a `Span<T>` of an array is in use nothing else reads or writes the array, and a view cannot outlive what it views.
 
-```nz error="cannot borrow `l` for writing while it is borrowed for reading"
+~~~nz error="cannot borrow `l` for writing while it is borrowed for reading"
 package main;
 
 import std.collections.List;
@@ -1403,7 +1403,7 @@ void Main(string[] args) {
     l.Add(2);
     Console.WriteLine(s[0]);
 }
-```
+~~~
 
 A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
 
@@ -1723,7 +1723,7 @@ The same rule covers an array element passed by `ref`: while the call runs, the 
 
 An `out` argument is written by the call while it runs, and the write drops the value the place held. So the place cannot also be lent to the same call: not with `in`, `ref` or a view, not as the receiver, not to a lambda that is an argument, and not as a second `out` argument, also when one place lies inside the other or both are elements of one array. (One exception: a call whose receiver is reached through the object of a `Shared<T>` or `Arc<T>` variable may write that variable through an `out` argument, as in `x!.Parent?.TryGetTarget(out x)` or `c!.Inner.Fill(out c)`: the call keeps one more count of the object until the statement ends, so the receiver stays alive. Another argument that borrows through the same handle, `c!.Inner.Fill(out c, in c!.Name)`, is still refused, and so is the `?.` form, `c?.Inner.Fill(out c)`, which keeps no extra count.) The error says `cannot assign to` the place, or `cannot borrow` it `for writing twice at a time` for two `out` arguments:
 
-```nz error="cannot assign to `n` while it is borrowed"
+~~~nz error="cannot assign to `n` while it is borrowed"
 package main;
 
 import std.io.Console;
@@ -1742,7 +1742,7 @@ void Main(string[] args) {
     mut Node n = new Node("old");
     Renew(out n, in n);
 }
-```
+~~~
 
 The same holds for a plain value (a number, a struct of numbers): the write frees nothing, but the `in` borrow would see the value change while it is held, so `Read(out x, in x)` of an `int` is refused too; `Read(out x, x)` passes a copy and is allowed.
 
@@ -1750,7 +1750,7 @@ The same holds for a plain value (a number, a struct of numbers): the write free
 
 A plain `foreach` over a dictionary lends each pair for reading, so a part of the pair cannot be written. It is an error, also when the dictionary is `mut`: setting a field (`kv.Value.count = 9`), putting a new list in one (`kv.Value.items = []`), calling a `mut` method of a struct value, or borrowing a field with `ref`.
 
-```nz error="cannot borrow `kv` for writing: `kv` is not `mut`"
+~~~nz error="cannot borrow `kv` for writing: `kv` is not `mut`"
 package main;
 
 import std.collections.Dictionary;
@@ -1764,7 +1764,7 @@ void Main(string[] args) {
         kv.Value.count = 9;
     }
 }
-```
+~~~
 
 Walk the keys and change the value where it is stored. `Keys` is a new list, so the dictionary may change while the loop runs:
 
@@ -1833,7 +1833,7 @@ void Main(string[] args) {
 
 An owned value, such as a list, is not copied out:
 
-```nz error="`GetOrAdd` returns a copy of the value, and `List<string>` values are never copied implicitly"
+~~~nz error="`GetOrAdd` returns a copy of the value, and `List<string>` values are never copied implicitly"
 package main;
 
 import std.collections.Dictionary;
@@ -1843,7 +1843,7 @@ void Main(string[] args) {
     mut var groups = new Dictionary<string, List<string>>();
     List<string> names = groups.GetOrAdd("a", new List<string>());
 }
-```
+~~~
 
 For such values, add the pair when the key is missing and change the value in place through the indexer:
 
@@ -2320,7 +2320,7 @@ void Main(string[] args) { }
 
 A lambda may change only what the code around it may change: a variable that code owns, a `ref` parameter, or a variable an enclosing lambda may change. What the code around it only reads stays read-only inside the lambda too: an `in` parameter, a variable a local function captures, a parameter of an enclosing lambda, an alias of a collection element, a loop variable and a pattern variable. A lambda in a method may read `this`, but it cannot change the object; do that in the method itself.
 
-```nz error="cannot call `Clear` on `l`, which it changes: `l` is an `in` parameter, borrowed read-only for the call"
+~~~nz error="cannot call `Clear` on `l`, which it changes: `l` is an `in` parameter, borrowed read-only for the call"
 package main;
 import std.collections.List;
 
@@ -2333,7 +2333,7 @@ void Main(string[] args) {
     List<int> l = [1, 2];
     Clear(in l);
 }
-```
+~~~
 
 When a lambda changes a variable (or an object the variable holds), a call that runs the lambda changes it, so the call is checked like the same change written in place.
 

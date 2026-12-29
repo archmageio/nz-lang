@@ -537,7 +537,7 @@ An **arena** owns many values and drops them all together when it ends, instead 
 
 One arena per request: every value made for the request is dropped when its block ends, also when the handler throws.
 
-```nz output="GET /a\nHost=x\nPOST /b\nfailed: no path in `POST`\n"
+~~~nz output="GET /a\nHost=x\nPOST /b\nfailed: no path in `POST`\n"
 package main;
 
 import std.collections.List;
@@ -600,7 +600,7 @@ void Main(string[] args) {
         }
     }
 }
-```
+~~~
 
 A value of an arena cannot be kept after the arena ends:
 
