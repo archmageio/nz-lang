@@ -123,8 +123,8 @@ import std.collections.List;
 | `Contains` | `bool Contains(T)` | Whether an element equals `item` (elements of a hash key type only). |
 | `Remove` | `bool Remove(T)` | Removes and drops the first element equal to `item`; `false` when there is none (elements of a hash key type only). |
 | `Sort` | `void Sort()`<br>`void Sort(Comparison<T>)` | Orders the elements ascending (an integer type, `char`, `float`, `double` or `string`; strings ordinal, `NaN` first), or by `comparison`, which is lent two elements and gives a negative number, zero or a positive one. The order of elements that compare equal is not specified. |
-| `Find` | `T Find(Predicate<T>)` | A copy of the first element `match` accepts, or the zero value when none is (elements that are copied and have a zero value); for a `string` element the result is `string?`, null when none is. |
-| `FindLast` | `T FindLast(Predicate<T>)` | A copy of the last element `match` accepts, or the zero value when none is (elements that are copied and have a zero value); for a `string` element the result is `string?`, null when none is. |
+| `Find` | `T? Find(Predicate<T>)` | A copy of the first element `match` accepts, or null when none is (elements that are copied and are not optional themselves). |
+| `FindLast` | `T? FindLast(Predicate<T>)` | A copy of the last element `match` accepts, or null when none is (elements that are copied and are not optional themselves). |
 | `FindIndex` | `int FindIndex(Predicate<T>)` | The index of the first element `match` accepts, or -1. |
 | `FindLastIndex` | `int FindLastIndex(Predicate<T>)` | The index of the last element `match` accepts, or -1. |
 | `FindAll` | `List<T> FindAll(Predicate<T>)` | A new list of copies of the elements `match` accepts, in order (elements that are copied only). |
@@ -238,8 +238,8 @@ import std.collections.Array;
 | Member | Signature | Description |
 |---|---|---|
 | `Sort` (static) | `void Sort(Span<T>)`<br>`void Sort(Span<T>, Comparison<T>)` | Orders the elements ascending (an integer type, `char`, `float`, `double` or `string`), or by `comparison`, which is lent two elements and gives a negative number, zero or a positive one. The order of elements that compare equal is not specified. |
-| `Find` (static) | `T Find(T[], Predicate<T>)` | A copy of the first element `match` accepts, or the zero value when none is (elements that are copied and have a zero value); for a `string` element the result is `string?`, null when none is. |
-| `FindLast` (static) | `T FindLast(T[], Predicate<T>)` | A copy of the last element `match` accepts, or the zero value when none is (elements that are copied and have a zero value); for a `string` element the result is `string?`, null when none is. |
+| `Find` (static) | `T? Find(T[], Predicate<T>)` | A copy of the first element `match` accepts, or null when none is (elements that are copied and are not optional themselves). |
+| `FindLast` (static) | `T? FindLast(T[], Predicate<T>)` | A copy of the last element `match` accepts, or null when none is (elements that are copied and are not optional themselves). |
 | `FindIndex` (static) | `int FindIndex(T[], Predicate<T>)` | The index of the first element `match` accepts, or -1. |
 | `FindLastIndex` (static) | `int FindLastIndex(T[], Predicate<T>)` | The index of the last element `match` accepts, or -1. |
 | `FindAll` (static) | `T[] FindAll(T[], Predicate<T>)` | A new array of copies of the elements `match` accepts, in order (elements that are copied only). |

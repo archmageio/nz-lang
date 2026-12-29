@@ -1037,7 +1037,7 @@ Console.WriteLine($"{x} {u >>> 4} {~u} {u & 0x30} {u | 1} {u ^ 0xFF} {true ^ fal
 
 ## 4.17 Comparison and equality
 
-`< > <= >=` compare numbers and `char`; `==` and `!=` compare numbers, `bool`, `char`, strings (by bytes), enums and optionals.
+`< > <= >=` compare numbers and `char`; `==` and `!=` compare numbers, `bool`, `char`, strings (by bytes), enums and optionals. Two arrays or two collections (`List`, `Dictionary`, `HashSet`, `Stack`, `Queue`, `Table`) are not compared with `==` or `!=`: compare `Count` (`Length` of an array), then the elements. `== null` works on an optional collection, and a type with `[#Equals]` compares a list field by its elements.
 
 ```nz fragment output="True True False True\n"
 Console.WriteLine($"{1 < 2} {"a" == "a"} {'a' == 'b'} {1 == 1.0}");
@@ -1120,7 +1120,7 @@ Console.WriteLine($"{(int)'A' + 1} {(int)d}");
 
 ## 4.25 `switch` expressions
 
-`x switch { pattern => value, ... }` gives the value of the first arm whose pattern matches. Arms are separated by commas, and `_` matches anything. An arm that earlier arms already cover is an error; a `switch` that does not cover every value is a warning, and an unmatched value stops the program with `SwitchExpressionException`.
+`x switch { pattern => value, ... }` gives the value of the first arm whose pattern matches. Arms are separated by commas, and `_` matches anything. An arm that earlier arms already cover is an error; a `switch` that leaves out a value of a union, `bool`, an optional or a tuple of these is an error. Over another type it is a warning, and an unmatched value stops the program with `SwitchExpressionException`.
 
 ```nz fragment output="small\n"
 int x = 3;
@@ -1283,7 +1283,7 @@ if (x == 1) {
 
 ## 5.4 `switch` statement
 
-Sections start with one or more `case` labels or `default`, and a section may not fall through to the next one. Labels take every pattern of section 6 and `when` guards.
+Sections start with one or more `case` labels or `default`, and a section may not fall through to the next one. Labels take every pattern of section 6 and `when` guards. A `switch` over a union, `bool`, an optional of one of these or a tuple of them handles every value or has a `default`. Over any other type (an enum, `int`, `string?`) it may leave values out: nothing runs when no label matches.
 
 ```nz fragment output="two or three\n"
 int x = 2;
@@ -1312,6 +1312,15 @@ switch (x) {
         break;
 }
 ```
+
+~~~nz fragment error="this `switch` must handle every value of `bool`: `false` not handled"
+bool ready = args.Length > 0;
+switch (ready) {
+    case true:
+        Console.WriteLine("yes");
+        break;
+}
+~~~
 
 
 ## 5.5 `while`
@@ -1752,7 +1761,13 @@ Console.WriteLine(s);
 
 ## 6.11 Exhaustiveness
 
-The compiler computes which values a `switch` expression covers. A missing value is a warning that names an example; an arm that earlier arms cover is an error. On an enum, a `switch` without `_` warns, since an enum can hold values that have no name. A `switch` over a union that names every case needs no `_`.
+The compiler computes which values a `switch` covers, and the message names an example of a missing one. An arm that earlier arms cover is an error.
+
+- In a `switch` expression, a missing value of a closed type (a union, `bool`, an optional, or a tuple of these) is an error. Of any other type it is a warning.
+- In a `switch` statement without `default`, a missing value is an error over a union, `bool`, an optional of one of these or a tuple of them. Over any other type there is no message.
+- After a null check (`if (s != null)`), null needs no arm.
+
+On an enum, a `switch` expression without `_` warns, since an enum can hold values that have no name. A `switch` over a union that names every case needs no `_`.
 
 ```nz fragment error="already handled by an earlier arm"
 int x = 3;
@@ -1770,7 +1785,7 @@ void Main(string[] args) {
 }
 ~~~
 
-- A non-exhaustive `switch` gives a warning, and an arm already covered is an error. String and floating-point constants never complete a `switch`, so such a `switch` needs `_`.
+- A non-exhaustive `switch` expression is an error over a closed type and a warning over any other. An arm already covered is an error. String and floating-point constants never complete a `switch`, so such a `switch` needs `_`.
 
 # 7. Index
 

@@ -239,10 +239,10 @@ Static properties are not in the language yet, so the values that are fixed or r
 |---|---|
 | `new DateTime(year, month, day)`, `(…, hour, minute, second)`, `(…, nanosecond)` | a date and time; `ArgumentOutOfRangeException` for a part out of range |
 | `Year`, `Month`, `Day`, `Hour`, `Minute`, `Second`, `Millisecond`, `Nanosecond`, `DayOfWeek`, `DayOfYear`, `Date`, `TimeOfDay` | the parts |
-| `Add`, `Subtract`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `AddNanoseconds`, `AddMonths`, `AddYears` | a later or earlier time; `AddMonths` keeps the day or takes the last day of a shorter month |
+| `Add`, `Subtract`, `AddDays`, `AddHours`, `AddMinutes`, `AddSeconds`, `AddMilliseconds`, `AddNanoseconds`, `AddMonths`, `AddYears` | a later or earlier time; `AddMonths` keeps the day or takes the last day of a shorter month; `ArgumentOutOfRangeException` for a result outside `MinValue()` to `MaxValue()` |
 | `a + span`, `a - b` (a `TimeSpan`), `==`, `!=`, `<`, `>`, `<=`, `>=`, `CompareTo` | arithmetic and order |
 | `FromUnixTimeSeconds`, `FromUnixTimeMilliseconds`, `FromUnixTimeNanoseconds`, `ToUnixTimeSeconds`, `ToUnixTimeMilliseconds` | seconds since 1970-01-01T00:00:00Z |
-| `IsLeapYear`, `DaysInMonth` | the calendar |
+| `IsLeapYear`, `DaysInMonth` | the calendar; `DaysInMonth` throws `ArgumentOutOfRangeException` for a month outside 1 to 12 |
 | `ToString()`, `ToStringAtOffset(offset)`, `Parse`, `TryParse` | ISO 8601 text |
 
 | `Stopwatch` | Meaning |

@@ -355,9 +355,9 @@ void Main(string[] args) {
 }
 ```
 
-**Exhaustiveness.** A `switch` expression that does not cover every value is a warning, and at run time a value that no arm matches stops the program with `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.`:
+**Exhaustiveness.** A `switch` expression handles every value of a closed type: a union, `bool`, an optional (null and the value), or a tuple of such types. A missing value is an error:
 
-~~~nz warning="this `switch` does not cover every value of `Pet`"
+~~~nz error="this `switch` must handle every value of `Pet`: `Dog` not handled"
 package main;
 
 import std.io.Console;
@@ -374,7 +374,9 @@ void Main(string[] args) {
 }
 ~~~
 
-On an enum, naming every member is not enough: an enum can hold values that have no name (`(Color)2`), so the switch also needs `_`:
+Over any other type, such as `int` or `string`, a missing value is a warning. At run time a value that no arm matches stops the program with `nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input.`
+
+On an enum, naming every member is not enough: an enum can hold values that have no name (`(Color)2`), so the switch also needs `_`. Without it there is a warning:
 
 ```nz warning="but not every value it can hold"
 package main;
@@ -390,9 +392,9 @@ void Main(string[] args) {
 }
 ```
 
-The check looks inside patterns: integer and `char` ranges, `null`, tuples, records, property patterns and union cases at any depth. When some value is left, the warning names one:
+The check looks inside patterns: integer and `char` ranges, `null`, tuples, records, property patterns and union cases at any depth. When some value is left, the message names one:
 
-~~~nz warning="this `switch` does not cover every value of `(bool, bool)`"
+~~~nz error="this `switch` must handle every value of `(bool, bool)`"
 package main;
 
 import std.io.Console;
@@ -438,7 +440,20 @@ void Main(string[] args) {
 }
 ```
 
-The labels take the patterns of the `switch` expression (`case Ok<int> ok:`), and the sections share one declaration space. A statement that does not cover every value is no warning: nothing runs when no label matches. A pattern variable in a section with more than one label, and a variable declared in one section and used in another, are not supported yet.
+The labels take the patterns of the `switch` expression (`case Ok<int> ok:`), and the sections share one declaration space. A pattern variable in a section with more than one label, and a variable declared in one section and used in another, are not supported yet.
+
+A statement over a union, `bool`, an optional of one of these or a tuple of them handles every value too, or has a `default`. A missing value is an error:
+
+~~~nz fragment error="this `switch` must handle every value of `bool`: `false` not handled"
+bool ready = args.Length > 0;
+switch (ready) {
+    case true:
+        Console.WriteLine("yes");
+        break;
+}
+~~~
+
+Over any other type (an enum, `int`, `string?`) a statement may leave values out, with no message: nothing runs when no label matches.
 
 **Temporaries.** A value made on the spot that a `switch` or an `is` tests lives until the end of the statement that holds it, so a binding into it is valid for the whole statement; for an `if`, that is both branches.
 

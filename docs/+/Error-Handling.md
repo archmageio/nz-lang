@@ -172,7 +172,7 @@ string? s = args.Length > 5 ? "x" : null;
 Console.WriteLine($"{s!.Length}");
 ```
 
-The compiler warns about the `switch` that does not cover every value, and the program stops when it runs:
+The compiler warns about a `switch` expression that does not cover every value of an `int`, and the program stops when it runs:
 
 ```nz fragment warning="does not cover every value" stderr="nz: SwitchExpressionException: Non-exhaustive switch expression failed to match its input."
 int x = 3 + args.Length;
@@ -463,7 +463,7 @@ void Main() {
 }
 ~~~
 
-A `switch` that forgets a case gets a warning. A `Result` is an ordinary value: it is not a stop and nothing forces you to look at it. A discarded `Result` is dropped at the end of its statement (section 6).
+A `switch` that forgets a case is an error. A `Result` is an ordinary value: it is not a stop and nothing forces you to look at it. A discarded `Result` is dropped at the end of its statement (section 6).
 
 ### Passing an error on with `?`
 
