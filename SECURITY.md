@@ -8,10 +8,13 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-Two memory holes outside `unsafe` are known in nzc 0.0.129 and earlier versions, found on 2026-12-29 by ordinary test programs. `nzc check` accepts both. The next version has the fixes. Until then, avoid these two forms:
+Five memory holes outside `unsafe` are known in nzc 0.0.129, found on 2026-12-29 by ordinary test programs and an audit. `nzc check` accepts all five. They are not fixed in a released version yet. Until then, avoid these forms:
 
 - A borrow of a pattern variable of a class, a list or an array that outlives it: `if (n is mut Node x) return ref x;`, a `ref` local of `x`, or `return in x;` after `x` was assigned a new value. Use the members of `x`, or borrow the place that was tested.
 - A method of a class called on a borrow chosen in the same expression: `(c ? ref x : ref y).Mark()`. Give the borrow a name first, `ref Node r = c ? ref x : ref y;`, and call the method on `r`.
+- An element of a list, a dictionary or a table lent with `ref`, or used as the receiver of a method, while a later argument of the same call changes that element: `Take(ref l[0], Next(ref l[0]))`, `d[1].Go(d[1].Next())`. With numbers the change is lost instead. Compute the argument in a statement of its own first.
+- A lambda or a local function that changes a captured variable through a pattern variable, a `switch`, a choice, `a!`, `a?.` or a cast, as in `() => { if (a is mut C q) { q.L = []; } }`, called while a part of that variable is borrowed. Do not keep a borrow of the variable across the call.
+- A temporary lent to a method called with `?.` that returns a borrow of it: `if (p?.Pick(in Make()) is { } q)`. Give the value a name first, `List<int> made = Make();`, and pass `in made`.
 
 There may be more holes: each search so far found some. Audits of 0.0.123 and 0.0.124 found the holes below on 2026-12-27 and 2026-12-28, so use 0.0.125 or a later version.
 
