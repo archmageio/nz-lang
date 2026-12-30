@@ -1194,7 +1194,7 @@ A method called with `?.` that returns a borrow of a class, a list or another va
 
 ### Borrows where values go
 
-A borrow is a type, so it goes where a value of its type goes. Four places matter most: the result of a call, the variable of a `foreach`, the two arms of `?:` and `??`, and the result of an indexer or a property. In each of them the rule is the same. Where a borrow can be kept, in a local declared `in T` or `ref T`, in a `var`, in a `return` of a function that returns a borrow, or in a field of a `ref struct`, the borrow stays a borrow and the borrow checker keeps its owner borrowed while it is used. Where a value is read, as in `string s = ...`, an argument passed by value or an operator, the place is read and its value copied.
+A borrow is a type, so it goes where a value of its type goes. Four places matter most: the result of a call, the variable of a `foreach`, the two arms of `?:` and `??`, and the result of an indexer or a property. In each of them the rule is the same. Where a borrow can be kept, in a local declared `in` or `ref`, in a `var` (for reading), in a `return` of a function that returns a borrow, or in a field of a `ref struct`, the borrow stays a borrow and the borrow checker keeps its owner borrowed while it is used. Where a value is read, as in `string s = ...`, an argument passed by value or an operator, the place is read and its value copied.
 
 A call of a function that returns a borrow is such a borrow. `var longest = Longest(in names);` keeps `names` borrowed while `longest` is used; `string kept = Longest(in names);` copies the string, so `names` can change afterwards:
 
@@ -1246,6 +1246,51 @@ void Main(string[] args) {
     Console.WriteLine(first);
 }
 ~~~
+
+**A variable that keeps a borrow says whether it writes.** `ref var x = ref F(ref a);` keeps the borrow for writing: a change of `x` is a change of the place that `F` returned. `in var x = in F(in a);` keeps one for reading. The type may stand in place of `var`: `ref int x = ref F(ref a);`. A plain `var x = F(ref a);` keeps the borrow too, but only reads through it. With the type written out, `int x = F(ref a);` copies the value (for a type that copies), and `mut int x = F(ref a);` makes a copy that can change:
+
+```nz output="1 9 5 9\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+ref int Last(ref List<int> items) {
+    return ref items[items.Count - 1];
+}
+
+void Main(string[] args) {
+    mut List<int> l = [3, 1];
+    var seen = Last(ref l);
+    Console.Write($"{seen} ");
+    ref var last = ref Last(ref l);
+    last = 9;
+    mut int copy = Last(ref l);
+    Console.Write($"{copy} ");
+    copy = 5;
+    Console.WriteLine($"{copy} {l[1]}");
+}
+```
+
+Writing through the plain `var` is an error:
+
+~~~nz error="`var last` keeps the borrow that `Last` returns, for reading only"
+package main;
+
+import std.collections.List;
+
+ref int Last(ref List<int> items) {
+    return ref items[items.Count - 1];
+}
+
+void Main(string[] args) {
+    mut List<int> l = [3, 1];
+    var last = Last(ref l);
+    last = 9;
+}
+~~~
+
+`mut var x = F(ref a);` and `var x = ref a[0];` are errors too (NZ4916), because they do not say whether `x` is the borrow or a variable of its own. Write `ref var x = ref a[0];` for the borrow, `mut int x = a[0];` for a copy. A view is a value of its own type, a `Span<T>`, so `var s = ref a[1..];` is accepted, and `s[0] = 1` writes the element. An optional borrow says `ref` in its type: `mut (ref Node)? n = Find(ref l);`.
 
 `foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading. A plain `foreach (var x in c)` only reads as well; `in` also makes the loop an error when the elements cannot be borrowed in place. The element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
@@ -1344,7 +1389,7 @@ void Main(string[] args) {
 }
 ~~~
 
-An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
+An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A `var` that keeps the result only reads the place; `ref var corner = ref g[3];` keeps it for writing. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
 
 ```nz output="8 9\n"
 package main;

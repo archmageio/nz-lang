@@ -637,6 +637,21 @@ var n = null;
 
 - Assigning a class value to another variable moves it (3.6).
 
+`ref var x = ref place;` declares a variable that borrows a place for writing, and `in var x = in place;` one that borrows it for reading. The type may stand in place of `var`. A plain `var` that keeps a borrow a call returns only reads through it (NZ4915); see [Ownership](Ownership.md#borrows-where-values-go).
+
+```nz fragment output="2 7\n"
+mut int[] a = [1, 2];
+ref var first = ref a[0];
+first = 7;
+in var second = in a[1];
+Console.WriteLine($"{second} {a[0]}");
+```
+
+~~~nz fragment error="does not say whether `first` is a borrow or a variable of its own"
+mut int[] a = [1, 2];
+var first = ref a[0];
+~~~
+
 ## 3.2 Definite assignment
 
 Every non-optional local must be initialized where it is declared.

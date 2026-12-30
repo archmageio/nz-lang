@@ -130,6 +130,7 @@ Every value has one **owner**, the variable or field that holds it. When the own
 
 - `var b = a;` moves `a` into `b`; `a` cannot be used afterwards. Passing a value to a parameter without a modifier moves it too.
 - `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. An array handed to a `Span<T>` parameter takes `ref` too, `Fill(ref a)`, since the function may write its elements.
+- A name that stands for a part of another value only reads it. `ref` lends the part for writing: `foreach (ref var x in xs)`, `if (p is ref Cat c)`, `ref var x = ref a[0];`. `p is mut Cat c` gives a variable of its own.
 - **One writer or many readers:** while a `ref` borrow lives, nothing else may use the value; while `in` borrows live, nobody may change it.
 - A borrow cannot outlive its owner. A class field cannot keep a borrow; only a `ref struct` can.
 - `[#Clone]` before a type gives it a `Clone()` method for an explicit copy.

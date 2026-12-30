@@ -231,7 +231,8 @@ embedded_statement = block
                    | ( "checked" | "unchecked" ) block
                    | expression ";" ;
 
-local_declaration = [ "mut" ] ( "var" | type ) IDENT [ "=" initializer ] ;
+local_declaration = [ "mut" ] ( "var" | type ) IDENT [ "=" initializer ]
+                  | ( "in" | "ref" ) "var" IDENT "=" expression ;
 
 deconstruction = [ "mut" ] "var" "(" IDENT "," IDENT { "," IDENT } ")" "=" expression ;
 

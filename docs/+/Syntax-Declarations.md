@@ -1632,7 +1632,7 @@ A class object, a list and an array have exactly one owner. Assigning or passing
 
 ### 17.2 Borrowing: `in` and `ref`
 
-`in` lends an owned value for reading and `ref` lends it to be changed, for the length of the call (see 6.2). A borrow can also be held in a local variable or in a field of a `ref struct`; it never outlives what it borrows.
+`in` lends an owned value for reading and `ref` lends it to be changed, for the length of the call (see 6.2). A borrow can also be held in a local variable, `ref var x = ref a[0];` or `in var x = in a[0];`, or in a field of a `ref struct`; it never outlives what it borrows.
 
 See 6.2.
 

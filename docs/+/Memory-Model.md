@@ -9,6 +9,7 @@ The design goal of NZ is memory safety through ownership. The approach is **two 
 - **Move by default** for types that own a resource. A `class` is a heap object with a single owner. A struct of plain data copies; any other value moves, and `[#Clone]` gives an explicit `Clone()`.
 - **Read-only by default.** A variable, a parameter and the object of a method change only when written `mut` (see [Ownership: Changing a value](Ownership.md#changing-a-value-mut)).
 - `in` borrows for reading, `ref` borrows for changing. A borrow is a type: `in T` and `ref T` can be parameters, locals, results and fields of a `ref struct`, so a function can return a borrow and a struct can hold one (see [Ownership](Ownership.md)). There is no `&` symbol for a borrow.
+- A name writes to a value it does not own only when it was introduced with `ref`: a `ref` parameter, `ref var x = ref a[0];`, `foreach (ref var x in xs)`, `p is ref Cat c`. Without the word the name only reads.
 - The core rule: one owner, and either many read borrowers **or** one writing borrower, never both.
 - Lifetimes are inferred. A name is needed only when a result could borrow from more than one input, and it uses a readable word, not `'a`: `life a` among the type parameters declares a lifetime, and `on a` after a borrowed type attaches it, as in `in Token on a Find<life a>(in List<Token> on a tokens)`.
 - Deterministic cleanup through `defer` and `using`.
