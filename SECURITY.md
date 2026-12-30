@@ -8,7 +8,7 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.132. That does not mean there is none: each search so far found some.
+One memory hole outside `unsafe` is known in nzc 0.0.132, and it is in 0.0.131 too, found on 2026-12-31: `var q` over an optional takes a copy, also when the value holds a cell, as in `if (o is var q) { if (q is P p) p.c.Replace("text" + 2); }` where `P` has a `RefCell<string>` field. The old text is then freed twice. The same happens with `case var q` and with a `var` part of a tuple. Until it is fixed, name the type, as in `if (o is P p)`.
 
 One is fixed in 0.0.132. It is in 0.0.131 and earlier, and was found on 2026-12-31: a method that is not `mut`, a getter or an `in` parameter could write through a `Span<T>` it reaches, as in `public void Reset() { s[0] = [7]; }` where `s` is a field of a `ref struct`. The caller could still borrow the element that this freed. The method has to be `mut` now. The same version refuses a change of an object inside a `ref` that a condition chose, `ref (b ? p : q).L`, while a part of the object is borrowed.
 
