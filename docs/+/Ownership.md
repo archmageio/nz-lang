@@ -982,7 +982,7 @@ void Main(string[] args) {
 
 ### Pattern variables at depth
 
-A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member, or the value that holds it, while the variable is still used later is an error; changing a field inside the borrowed object is not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`ref P { A: var a } q`, then `q.A = ...`) counts as a write through the tested variable. `ref var` borrows the member for writing:
+A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member or the value that holds it, or changing a field inside it, is an error while the variable is still used later. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`ref P { A: var a } q`, then `q.A = ...`) counts as a write through the tested variable. `ref var` borrows the member for writing:
 
 ```nz output="2\n"
 package main;
@@ -2138,7 +2138,7 @@ How to change the elements depends on where the collection keeps them:
 | an array, a `List<T>`, a `Span<T>` | `foreach (ref var x in c)` |
 | a `Dictionary<K, V>` | `foreach (var k in d.Keys)`, and change `d[k]` |
 | a `Table<T>` | `foreach (var id in t.Ids)`, and change `t[id]` |
-| a list inside a `RefCell<T>` | a `for` loop with an index, or a function with a `ref` parameter that loops, called with `ref cell.BorrowMut()` |
+| a list inside a `RefCell<T>` | a `for` loop with an index, `cell.BorrowMut()[i].N = 5`, or an extension method with a `this ref` receiver that loops, `cell.BorrowMut().Raise()` |
 
 When the elements are optional, a `ref` variable is not narrowed by `!= null`. Test it with a pattern: `if (c is ref Counter k) k.N = 5;`. A [cell](#changing-a-value-through-a-read-only-path-cellt-and-refcellt) inside an element needs no `ref`: with a field `Cell<int> Hits`, `c.Hits.Set(3)` works in a plain loop, because the type of the field already says that it changes.
 
