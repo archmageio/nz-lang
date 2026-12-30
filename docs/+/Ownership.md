@@ -68,7 +68,7 @@ void Main(string[] args) {
 
 A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and only reads it: `mut` on it is refused. Write `foreach (ref var x in xs)` to change the elements themselves (see [`foreach` borrows its collection](#foreach-borrows-its-collection)), or copy the element into a `mut` local when only the loop body needs the changed value.
 
-A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`.
+A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`. A pattern variable with `mut` is a variable of its own: a change of it does not reach the value that was tested. `ref` in the same place lends that value for writing (see [What a pattern variable may do](#what-a-pattern-variable-may-do)).
 
 ```nz output="11\n"
 package main;
@@ -86,7 +86,7 @@ void Main(string[] args) {
 
 ### Fields and elements: a mutable path
 
-A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, a variable declared with `ref` (a local, a `foreach` variable or a pattern variable), or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. A plain `foreach` variable only reads, so no path to a change starts there.
+A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, a variable declared with `ref` (a local, a `foreach` variable or a pattern variable), or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. A plain `foreach` variable, a pattern variable with neither `ref` nor `mut`, and a `var` that keeps a borrow only read, so no path to a change starts there.
 
 ~~~nz error="cannot assign to `p.x`: `p` is not `mut`"
 package main;
@@ -874,7 +874,7 @@ void Main(string[] args) {
 
 A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) is `Copy` when every case is `Copy`, and owned otherwise, also when a case holds only a string or a handle. An owned union is moved as a whole, like a struct that owns something: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
 
-A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, and changed when the union is in a `mut` place, and the change is seen through the union, but it cannot be moved out:
+A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, but not changed or moved out. `ref Cat c` borrows the case for writing. The union must then be in a place that may change, and the change is seen through the union:
 
 ```nz output="1 3\n"
 package main;
@@ -890,7 +890,7 @@ union Pet(Cat, Dog);
 
 void Main(string[] args) {
     mut Pet p = new Cat();
-    if (p is Cat c) {
+    if (p is ref Cat c) {
         c.Toys.Add(1);
     }
     Pet q = p;
@@ -924,13 +924,83 @@ void Main(string[] args) {
 }
 ~~~
 
-A value made on the spot that a `switch` or `is` tests lives until the end of its statement (see "Freed at scope exit"). A method of a union receives `this` borrowed, as a struct's method does; a method that changes a case through `this` cannot be called on an `in` parameter. Assigning a pattern variable that reads a struct case which owns something, in place in its union, is not supported yet.
+A value made on the spot that a `switch` or `is` tests lives until the end of its statement (see "Freed at scope exit"). A method of a union receives `this` borrowed, as a struct's method does; a method that changes a case through `this` cannot be called on an `in` parameter.
 
 A `switch` binding only borrows the payload of a `Result` (guide section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors)): it reads `ok.Value` but cannot take it. The `?` operator moves the payload out of a `Result` the function owns (see [`?` leaves the function like `return`](#-leaves-the-function-like-return)).
 
+### What a pattern variable may do
+
+A pattern variable names the part it matched and only reads it. One word in front of the type changes that:
+
+| Pattern | The variable |
+|---|---|
+| `p is Cat c` | reads the value it matched |
+| `p is ref Cat c` | borrows the value for writing; `p` must be a place that may change |
+| `p is mut Cat c` | is a variable of its own: a copy of a value that copies, any other value taken over from `p` |
+
+The words stand in every pattern that names a variable: `case ref Cat c:`, `ref Cat c => ...` in an arm, and `ref var` for a part, as in `{ Toys: ref var t }` and `(_, ref var a)`.
+
+```nz output="2 1\n9\n"
+package main;
+
+import std.io.Console;
+
+void Main(string[] args) {
+    mut int? best = 1;
+    if (best is mut int own) {
+        own += 1;
+        Console.WriteLine($"{own} {best}");
+    }
+    if (best is ref int n) {
+        n = 9;
+    }
+    Console.WriteLine($"{best}");
+}
+```
+
+Writing through a plain pattern variable is an error, whatever type it has:
+
+~~~nz error="`c` is a pattern variable, which only reads the value it matched"
+package main;
+
+import std.collections.List;
+
+class Cat { public List<int> Toys { get; set; } = new List<int>(); }
+class Dog { }
+
+union Pet(Cat, Dog);
+
+void Main(string[] args) {
+    mut Pet p = new Cat();
+    if (p is Cat c) {
+        c.Toys.Add(1);
+    }
+}
+~~~
+
+**A `ref` variable of a narrower type.** In `pet is ref Dog d` with a `mut Animal pet`, the place holds an `Animal`, and `d` reaches it as a `Dog`. Its parts can be written (`d.Name = "rex"`) and its `mut` methods called. `d` itself cannot be assigned or passed by `ref` (NZ4921), because the place holds an `Animal`, not only a `Dog`: assign `pet` itself. The same holds for the case of a union. On an optional, `best is ref int n` may assign `n`, as above.
+
 ### Pattern variables at depth
 
-A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member, or the value that holds it, while the variable is still used later is an error; changing a field inside the borrowed object is not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`{ A: var a } q`, then `q.A = ...`) counts as a write through the tested variable.
+A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member, or the value that holds it, while the variable is still used later is an error; changing a field inside the borrowed object is not, and the variable sees the change. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`ref P { A: var a } q`, then `q.A = ...`) counts as a write through the tested variable. `ref var` borrows the member for writing:
+
+```nz output="2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+void Main(string[] args) {
+    mut var t = (1, new List<int>());
+    if (t is (_, ref var a)) {
+        a.Add(5);
+        a.Add(6);
+    }
+    Console.WriteLine(t.Item2.Count);
+}
+```
+
+Replacing a member while its variable is still used later is an error:
 
 ```nz fragment error="while it is borrowed"
 mut var t = (1, new List<int>());
@@ -942,7 +1012,7 @@ if (t is (_, var a)) {
 
 ### A pattern variable can take the value over
 
-When `x is T v` tests a variable the function owns, and `x` is not used again before it gets a new value, `v` takes the value over: `x` is moved into `v`, which owns it from then on: it may move it on, and the value is dropped with `v`, not with `x`. When `x` is still used later, `v` borrows it as above:
+When `x is T v` tests a variable the function owns, and `x` is not used again before it gets a new value, `v` takes the value over: `x` is moved into `v`, which owns it from then on: it may move it on, and the value is dropped with `v`, not with `x`. When `x` is still used later, `v` borrows it for reading, as above:
 
 ```nz output="rex 1\n"
 package main;
@@ -967,6 +1037,48 @@ void Main(string[] args) {
     Console.WriteLine($" {kennel.Count}");
 }
 ```
+
+`v` only reads what it took over, as any variable without `mut` does. `x is mut T v` always gives a variable of its own that may change, and `x` needs no `mut` for it:
+
+```nz output="max\n"
+package main;
+
+import std.io.Console;
+
+class Animal { }
+
+class Dog : Animal {
+    public string Name { get; set; } = "rex";
+}
+
+void Main(string[] args) {
+    Animal pet = new Dog();
+    if (pet is mut Dog d) {
+        d.Name = "max";
+        Console.WriteLine(d.Name);
+    }
+}
+```
+
+When the value cannot be taken over, `mut` is an error. Write `ref` to change the value in its place:
+
+~~~nz error="`d` cannot be a variable of its own"
+package main;
+
+class Animal {
+    public string Name { get; set; } = "";
+}
+
+class Dog : Animal { }
+
+void Main(string[] args) {
+    Animal pet = new Dog();
+    if (pet is mut Dog d) {
+        d.Name = "max";
+    }
+    string name = pet.Name;
+}
+~~~
 
 The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, when another borrow of it is still in use, or when it is a struct that owns something (it is read where it is stored); the variable then borrows.
 
@@ -2238,7 +2350,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A plain `foreach` variable only reads its element, so it cannot call a `FuncMut` it holds, or one in a field of the element. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. A call of a `FuncMut` through a plain `foreach` variable is refused:
+A plain `foreach` variable only reads its element, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds (`f is FuncMut<int> g`) only reads too, so it cannot call one either: write `f is ref FuncMut<int> g`. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. `ref` in a pattern needs a place that may change, so it does not go with a computed value such as `c ? a : b`: test a `mut` variable or a field of one. A call of a `FuncMut` through a plain `foreach` variable is refused:
 
 ~~~nz error="`f` is a `foreach` variable, which only reads its element"
 package main;

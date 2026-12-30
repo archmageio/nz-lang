@@ -1121,7 +1121,7 @@ Console.WriteLine(x > 2 ? "yes" : "no");
 
 ## 4.22 `is`
 
-`x is T`, `x is T v` and `x is pattern` test a value against a type or a pattern (section 6) and give a `bool`. A variable declared by the pattern is in scope where the test is true.
+`x is T`, `x is T v` and `x is pattern` test a value against a type or a pattern (section 6) and give a `bool`. A variable declared by the pattern is in scope where the test is true. It only reads the value; `x is ref T v` lends the value for writing and `x is mut T v` makes a variable of its own (6.1).
 
 ```nz fragment output="True True 5\n"
 int? n = 5;
@@ -1654,6 +1654,38 @@ void Main(string[] args) {
 }
 ```
 
+The variable only reads the value it matched. `ref T name` borrows the value for writing, which needs a place that may change. `mut T name` is a variable of its own: a copy, or the value taken over from a variable that is not used again. Both words stand after `is`, after `case` and at the start of an arm.
+
+```nz output="6 5\n"
+package main;
+
+import std.io.Console;
+
+class Circle { public int R { get; set; } = 2; }
+class Square { }
+
+union Shape(Circle, Square);
+
+void Main(string[] args) {
+    mut Shape s = new Circle();
+    if (s is ref Circle c) {
+        c.R = 6;
+    }
+    int? n = 4;
+    if (s is Circle now && n is mut int own) {
+        own += 1;
+        Console.WriteLine($"{now.R} {own}");
+    }
+}
+```
+
+~~~nz fragment error="`v` is a pattern variable, which only reads the value it matched"
+mut int? n = 4;
+if (n is int v) {
+    v = 5;
+}
+~~~
+
 - A binding of an owned value borrows it; it does not copy a reference. On a class, `T` tests the real class of the object, so an object of a class derived from `T` matches too ([5.9](../05-object-oriented-programming.md#59-inheritance)).
 
 ## 6.2 Constant patterns
@@ -1768,12 +1800,20 @@ void Main(string[] args) {
 
 ## 6.7 `var` pattern
 
-`var x` matches any value and binds it.
+`var x` matches any value and binds it for reading. `ref var x` borrows the part for writing, and `mut var x` makes a variable of its own.
 
 ```nz fragment output="one 2\n"
 var t = (1, 2);
 string s = t switch { (1, var y) => $"one {y}", _ => "no" };
 Console.WriteLine(s);
+```
+
+```nz fragment output="7\n"
+mut var t = (1, 2);
+if (t is (1, ref var y)) {
+    y = 7;
+}
+Console.WriteLine(t.Item2);
 ```
 
 

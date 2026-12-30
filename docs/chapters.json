@@ -309,6 +309,13 @@
         },
         {
           "number": "",
+          "title": "Changing elements in a `foreach`",
+          "anchor": "changing-elements-in-a-foreach",
+          "status": "Available",
+          "depth": 4
+        },
+        {
+          "number": "",
           "title": "Labeled loops",
           "anchor": "labeled-loops",
           "status": "Available",

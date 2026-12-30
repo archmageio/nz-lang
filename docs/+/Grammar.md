@@ -41,7 +41,7 @@ Some rules are easier to state in words than in EBNF, and the parser applies the
 - A method without a body (`;`) appears only in an interface or as an `abstract` method; the accessors of one property have all bodies or all `;`.
 - The statements of a script (code outside any function) come before the type declarations of its file, and imports come only at the top.
 - An expression statement does not start with `[`; a statement that starts with a modifier is a declaration.
-- A `mut` pattern binds a name; a cast to a generic type is a cast to a function type.
+- A `mut` or `ref` pattern binds a name; a cast to a generic type is a cast to a function type.
 - `checked` and `unchecked` are keywords before `(` and `{`, and names elsewhere.
 - Limits of depth: 256 levels of nested types, 1000 levels of parentheses, 64 nested lambdas, 16 `*` in one pointer type.
 - An interpolation hole holds an expression and, after `:`, a format (`F2`, `D4`, `X`); a hole with a format has no conditional `?` outside brackets.

@@ -51,6 +51,7 @@ NZ is a small, safe and clear language for tools and native programs. It is a pe
       - [The `switch` statement](01-basic-operators-control-flow.md#the-switch-statement)
     - [1.6.2 Loops](01-basic-operators-control-flow.md#162-loops)
       - [`do ... while`](01-basic-operators-control-flow.md#do--while)
+      - [Changing elements in a `foreach`](01-basic-operators-control-flow.md#changing-elements-in-a-foreach)
       - [Labeled loops](01-basic-operators-control-flow.md#labeled-loops)
       - [No `goto`](01-basic-operators-control-flow.md#no-goto)
   - [1.7 Null safety](01-basic-null-safety-io.md#17-null-safety)

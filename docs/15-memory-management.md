@@ -51,7 +51,7 @@ void Main(string[] args) {
 
 - **Moving out of a field or a list element is an error**: the object or list keeps owning it. `var t = l[i];` of a class element is a read-only alias of the element that ends when the collection may change (see Ownership, "Reading an element through an alias").
 
-- **A union moves as a whole.** A union whose cases are all `Copy` is `Copy`, and any other is owned, also one whose only other case is a string; dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case, so a case cannot be moved out of a union.
+- **A union moves as a whole.** A union whose cases are all `Copy` is `Copy`, and any other is owned, also one whose only other case is a string; dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case for reading (`ref Cat c` for writing), so a case cannot be moved out of a union.
 - **Generics are checked once**, with `T` as an owned type. A generic function that takes an element out of `List<T>` is refused even if only `int` uses it.
 - Forms the checker cannot prove safe are refused with `not supported yet:` and a way to rewrite them. The words are a marker: they mean a gap in the compiler, not a rule of the language, and `nzc check --format json` reports such a diagnostic with `"kind": "not_supported_yet"` (see [Compiler](+/Compiler.md#diagnostics-for-tools)).
 

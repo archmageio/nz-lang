@@ -127,7 +127,7 @@ if (o is Box<int> b) {
 
 Three ways take a class out of an `object`:
 
-- `o is C` tests the object's class; a class derived from `C` matches. `o is C c` lends the object as `c` where the test holds, and `o` keeps it.
+- `o is C` tests the object's class; a class derived from `C` matches. `o is C c` lends the object as `c` for reading where the test holds, and `o` keeps it; `o is ref C c` lends it for writing.
 - `(C)o` moves the object out as a `C`. When it is no `C`, the cast throws `InvalidCastException` and the object is dropped.
 - `o as C` moves the object out as a `C?`: null when it is no `C` (the object is then dropped) or when `o` is null.
 

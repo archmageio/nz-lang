@@ -381,7 +381,7 @@ lambda_parameter = [ "mut" | "in" | "ref" ] [ type ] IDENT ;
 (* 7. Patterns *)
 
 is_test = pattern
-        | [ "not" | "mut" ] test_type [ binding ] { ( "and" | "or" ) not_pattern } ;
+        | [ "not" | "mut" | "ref" ] test_type [ binding ] { ( "and" | "or" ) not_pattern } ;
 
 test_type = ( pattern_type | tuple_type ) [ "[" "]" ] [ "?" [ "[" "]" ] ] ;
 
@@ -393,11 +393,11 @@ not_pattern = "not" not_pattern | primary_pattern ;
 
 primary_pattern = "(" pattern ")"
                 | "(" [ pattern { "," pattern } ] ")" [ binding ]
-                | [ "mut" ] pattern_type [ binding ]
-                | [ "mut" ] pattern_type property_list [ binding ]
-                | [ "mut" ] pattern_type "(" [ pattern { "," pattern } ] ")" [ binding ]
+                | [ "mut" | "ref" ] pattern_type [ binding ]
+                | [ "mut" | "ref" ] pattern_type property_list [ binding ]
+                | [ "mut" | "ref" ] pattern_type "(" [ pattern { "," pattern } ] ")" [ binding ]
                 | property_list [ binding ]
-                | [ "mut" ] "var" IDENT
+                | [ "mut" | "ref" ] "var" IDENT
                 | ( "<" | ">" | "<=" | ">=" ) shift_expression
                 | constant_pattern ;
 
