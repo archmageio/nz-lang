@@ -477,6 +477,27 @@ do {
 Console.WriteLine($"{n}");
 ```
 
+#### Changing elements in a `foreach`
+
+A `foreach` variable names an element and only reads it. `foreach (ref var x in items)` lends each element for writing, so a change reaches the collection, which must be `mut`:
+
+```nz fragment output="11 12\n"
+mut List<int> items = [1, 2];
+foreach (ref var x in items) {
+    x += 10;
+}
+Console.WriteLine($"{items[0]} {items[1]}");
+```
+
+~~~nz fragment error="`x` is a `foreach` variable, which only reads its element"
+mut List<int> items = [1, 2];
+foreach (var x in items) {
+    x += 10;
+}
+~~~
+
+The rules are in [Ownership](+/Ownership.md#foreach-borrows-its-collection).
+
 #### Labeled loops
 
 A loop (`while`, `do`, `for`, `foreach`) can carry a label, and `break label;` or `continue label;` then leaves or continues that loop from inside nested loops. Every `defer` and drop of the scopes left runs once.

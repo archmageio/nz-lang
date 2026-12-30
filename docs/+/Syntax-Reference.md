@@ -1374,7 +1374,26 @@ foreach (var x in xs) {
 Console.WriteLine($"{total}");
 ```
 
-- The loop variable of a class element is a borrowed alias; the collection is frozen while it is walked.
+- The loop variable only reads its element, whatever the element's type is; writing to it or to a part of it is an error (NZ4913). The collection is frozen while it is walked.
+
+`foreach (ref var x in c)` lends each element of an array, a `List<T>` or a `Span<T>` for writing, and `foreach (in var x in c)` borrows each one in place for reading. The element type may stand in place of `var`.
+
+```nz fragment output="10 20\n"
+mut List<int> xs = [1, 2];
+foreach (ref var x in xs) {
+    x *= 10;
+}
+Console.WriteLine($"{xs[0]} {xs[1]}");
+```
+
+~~~nz fragment error="`x` is a `foreach` variable, which only reads its element"
+mut List<int> xs = [1, 2];
+foreach (var x in xs) {
+    x *= 10;
+}
+~~~
+
+- A dictionary and a `Table<T>` have no `ref` loop; walk `d.Keys` or `t.Ids` and change `d[k]` or `t[id]` ([Ownership](Ownership.md#foreach-borrows-its-collection)).
 
 ## 5.9 `break` and `continue`
 

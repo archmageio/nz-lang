@@ -66,7 +66,7 @@ void Main(string[] args) {
 }
 ```
 
-A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and is never mutable: `mut` on it is refused, and the element is copied into a `mut` local inside the loop when the loop body needs to change a value. Two gaps today: a write to a field of the variable is accepted. When the element is a struct of plain data, it changes the copy of this turn only, and the collection keeps its value; when the element is a class object, it changes the object in the collection, also when the collection is not `mut`. Write `foreach (ref var x in xs)` to change the elements.
+A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and only reads it: `mut` on it is refused. Write `foreach (ref var x in xs)` to change the elements themselves (see [`foreach` borrows its collection](#foreach-borrows-its-collection)), or copy the element into a `mut` local when only the loop body needs the changed value.
 
 A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`.
 
@@ -86,7 +86,7 @@ void Main(string[] args) {
 
 ### Fields and elements: a mutable path
 
-A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. The compiler does not check this yet for an object reached through a plain `foreach` variable.
+A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, a variable declared with `ref` (a local, a `foreach` variable or a pattern variable), or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. A plain `foreach` variable only reads, so no path to a change starts there.
 
 ~~~nz error="cannot assign to `p.x`: `p` is not `mut`"
 package main;
@@ -164,7 +164,7 @@ void Main(string[] args) {
 }
 ```
 
-The compiler can also find this out by itself. Mutation inference means it reads a method's body to learn whether the method changes its object. It does so only for a method that only its own type can name: an instance method with a body that is not `public` or `protected`, and not `virtual`, `override` or `abstract`. Such a method may leave out `mut`. When its body changes the object, directly or by calling another such method that does (through recursion too), it is a changing method exactly as if `mut` were written: callers need a mutable path, and the editor shows it as `mut`. A method that only reads stays read-only. Writing `mut` on such a method is still allowed. A public, `protected`, `virtual`, `override`, `abstract` or interface method always writes `mut`, so the API of a type shows which calls change the object, and a change inside a body never changes what code in another package may do. (Today a method or a getter that changes an object of its type only through a `foreach` variable is not found: it compiles without `mut`.)
+The compiler can also find this out by itself. Mutation inference means it reads a method's body to learn whether the method changes its object. It does so only for a method that only its own type can name: an instance method with a body that is not `public` or `protected`, and not `virtual`, `override` or `abstract`. Such a method may leave out `mut`. When its body changes the object, directly or by calling another such method that does (through recursion too), it is a changing method exactly as if `mut` were written: callers need a mutable path, and the editor shows it as `mut`. A method that only reads stays read-only. Writing `mut` on such a method is still allowed. A public, `protected`, `virtual`, `override`, `abstract` or interface method always writes `mut`, so the API of a type shows which calls change the object, and a change inside a body never changes what code in another package may do.
 
 ```nz output="3\n"
 package main;
@@ -1207,7 +1207,7 @@ void Main(string[] args) {
 }
 ~~~
 
-`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading; the element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
+`foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading. A plain `foreach (var x in c)` only reads as well; `in` also makes the loop an error when the elements cannot be borrowed in place. The element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
 `c ? in a : in b` and `c ? ref a : ref b` choose one of two borrows, and keep both owners borrowed while the result is used; `c ? in a : null` is an optional borrow. `??` on an optional borrow gives the borrow when one is present, else its right side: another borrow (`ob ?? in other`), or a copy when the borrowed type is copied, a number or a string for instance (`ob ?? "none"`). For a type that owns something the right side must be a borrow too (NZ4472). `a ?? b` of two optional borrows is an optional borrow, and so is `a ?? null`. A tested optional borrow can be returned, or used as an arm of `?:`, `??` or `switch`. A borrow variable can be rebound by a choice: `r = c ? in a : in b;`. `in (c ? x : y)` and `in (o ?? x)` borrow the place that is chosen:
 
@@ -1748,9 +1748,9 @@ The same holds for a plain value (a number, a struct of numbers): the write free
 
 ## Changing the values of a dictionary
 
-A plain `foreach` over a dictionary lends each pair for reading, so a part of the pair cannot be written. It is an error, also when the dictionary is `mut`: setting a field (`kv.Value.count = 9`), putting a new list in one (`kv.Value.items = []`), calling a `mut` method of a struct value, or borrowing a field with `ref`.
+A `foreach` over a dictionary lends each pair for reading, so nothing can be written through the pair, also when the dictionary is `mut`. These are errors: setting a field (`kv.Value.count = 9`), putting a new list in one (`kv.Value.items = []`), adding to a list the value holds (`kv.Value.items.Add(1)`), calling a `mut` method of the value, or borrowing a field with `ref`. It makes no difference whether the value is a struct or a class object.
 
-~~~nz error="cannot borrow `kv` for writing: `kv` is not `mut`"
+~~~nz error="`kv` is a `foreach` variable, which only reads its element"
 package main;
 
 import std.collections.Dictionary;
@@ -1786,7 +1786,7 @@ void Main(string[] args) {
 }
 ```
 
-What the value owns outside itself is the dictionary's own: `kv.Value.items.Add(1)` adds to the list the dictionary holds, so it is accepted over a `mut` or `ref` dictionary, and `kv.Value.Name = "x"` on a class changes the shared object. A value is lent where it is stored, so a change through a `Cell<T>` or `RefCell<T>` it holds reaches the dictionary:
+A list in the value is changed the same way, `stocks[k].items.Add(1)`. A value is lent where it is stored, so a change through a `Cell<T>` or `RefCell<T>` it holds reaches the dictionary:
 
 ```nz output="3\n"
 package main;
@@ -1886,7 +1886,64 @@ void Main(string[] args) {
 }
 ```
 
-The loop variable borrows an element: it can be read and passed with `in`, but not assigned, passed by `ref` or moved. A write to a field of it is accepted today; what it changes is told in [Changing a value](#changing-a-value-mut).
+The loop variable borrows an element for reading: it can be read and passed with `in`, but not moved, assigned or passed by `ref`. A write to a part of it and a call of a `mut` method on it are errors too. This holds for every type of element, a class object as well as a struct or a number:
+
+~~~nz error="`c` is a `foreach` variable, which only reads its element"
+package main;
+
+import std.collections.List;
+
+class Counter {
+    public int N { get; set; }
+}
+
+void Main(string[] args) {
+    mut var l = new List<Counter>();
+    l.Add(new Counter());
+    foreach (var c in l) {
+        c.N = 5;
+    }
+}
+~~~
+
+`foreach (ref var c in l)` lends each element for writing. The loop then borrows the collection for writing, so `l` must be a place that may change:
+
+```nz output="6 20\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Counter {
+    public int N { get; set; }
+    public mut void Bump() { N += 1; }
+}
+
+void Main(string[] args) {
+    mut var l = new List<Counter>();
+    l.Add(new Counter { N = 4 });
+    foreach (ref var c in l) {
+        c.N += 1;
+        c.Bump();
+    }
+    mut int[] a = [1, 2];
+    foreach (ref var x in a) {
+        x *= 10;
+    }
+    Console.WriteLine($"{l[0].N} {a[1]}");
+}
+```
+
+How to change the elements depends on where the collection keeps them:
+
+| Collection | Write |
+|---|---|
+| an array, a `List<T>`, a `Span<T>` | `foreach (ref var x in c)` |
+| a `Dictionary<K, V>` | `foreach (var k in d.Keys)`, and change `d[k]` |
+| a `Table<T>` | `foreach (var id in t.Ids)`, and change `t[id]` |
+| a list inside a `RefCell<T>` | a `for` loop with an index, or a function with a `ref` parameter that loops, called with `ref cell.BorrowMut()` |
+
+When the elements are optional, a `ref` variable is not narrowed by `!= null`. Test it with a pattern: `if (c is ref Counter k) k.N = 5;`. A [cell](#changing-a-value-through-a-read-only-path-cellt-and-refcellt) inside an element needs no `ref`: with a field `Cell<int> Hits`, `c.Hits.Set(3)` works in a plain loop, because the type of the field already says that it changes.
 
 A `foreach` over a `Shared<T>` or `Arc<T>` handle walks the list or array the handle holds, under the same rule; see [`foreach` through a handle](#foreach-through-a-handle).
 
@@ -2096,9 +2153,9 @@ void Main(string[] args) {
 }
 ~~~
 
-A plain `foreach` variable is never `mut`, so it cannot call a `FuncMut` it holds, or one in a field of the element; a name a pattern binds from it (`f is FuncMut<int> g`) cannot either, since it is the same element under a new name. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. Another change through a `foreach` variable whose element owns something is a change of the collection: `h.items.Add(5)` changes the element inside the list, so the list must be `mut` or a `ref` parameter, as for `list[0].items.Add(5)` (not checked yet when the element is a class object); for a dictionary see [Changing the values of a dictionary](#changing-the-values-of-a-dictionary). A call of a `FuncMut` through a plain `foreach` variable is refused:
+A plain `foreach` variable only reads its element, so it cannot call a `FuncMut` it holds, or one in a field of the element. Borrow the element for writing with `ref var`, over a collection that is `mut` or a `ref` parameter. A dictionary lends its pairs for reading, so walk its keys instead, `foreach (var k in d.Keys)`, and call the value as `d[k]()`, on a `mut` or `ref` dictionary. A pattern that tests a computed value, such as `(c ? a : b) is FuncMut<int> g`, cannot call `g` either: test a `mut` variable or a field of one. A call of a `FuncMut` through a plain `foreach` variable is refused:
 
-~~~nz error="cannot borrow `f` for writing: `f` is not `mut`"
+~~~nz error="`f` is a `foreach` variable, which only reads its element"
 package main;
 
 import std.collections.List;
