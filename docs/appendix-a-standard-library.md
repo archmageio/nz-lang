@@ -237,7 +237,7 @@ import std.collections.Array;
 
 | Member | Signature | Description |
 |---|---|---|
-| `Sort` (static) | `void Sort(Span<T>)`<br>`void Sort(Span<T>, Comparison<T>)` | Orders the elements ascending (an integer type, `char`, `float`, `double` or `string`), or by `comparison`, which is lent two elements and gives a negative number, zero or a positive one. The order of elements that compare equal is not specified. |
+| `Sort` (static) | `void Sort(Span<T>)`<br>`void Sort(Span<T>, Comparison<T>)` | Orders the elements ascending (an integer type, `char`, `float`, `double` or `string`), or by `comparison`, which is lent two elements and gives a negative number, zero or a positive one. The order of elements that compare equal is not specified. An array is lent with `ref`: `Array.Sort(ref a)`, a list with a range: `Array.Sort(ref l[..])`. |
 | `Find` (static) | `T? Find(T[], Predicate<T>)` | A copy of the first element `match` accepts, or null when none is (elements that are copied and are not optional themselves). |
 | `FindLast` (static) | `T? FindLast(T[], Predicate<T>)` | A copy of the last element `match` accepts, or null when none is (elements that are copied and are not optional themselves). |
 | `FindIndex` (static) | `int FindIndex(T[], Predicate<T>)` | The index of the first element `match` accepts, or -1. |

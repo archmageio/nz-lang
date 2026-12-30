@@ -129,7 +129,7 @@ Access is set by a keyword, never by the first letter.
 Every value has one **owner**, the variable or field that holds it. When the owner's scope ends, the value is dropped and freed at once, in a fixed order. Numbers, `bool`, `char`, enums, strings and structs of plain data are copied; every other value (class objects, lists, owning structs) **moves**:
 
 - `var b = a;` moves `a` into `b`; `a` cannot be used afterwards. Passing a value to a parameter without a modifier moves it too.
-- `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. One exception: an array is lent to a `Span<T>` parameter without a word, `Fill(a)`, and the call may then write its elements.
+- `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. An array handed to a `Span<T>` parameter takes `ref` too, `Fill(ref a)`, since the function may write its elements.
 - **One writer or many readers:** while a `ref` borrow lives, nothing else may use the value; while `in` borrows live, nobody may change it.
 - A borrow cannot outlive its owner. A class field cannot keep a borrow; only a `ref struct` can.
 - `[#Clone]` before a type gives it a `Clone()` method for an explicit copy.

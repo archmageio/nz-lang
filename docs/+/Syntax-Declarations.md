@@ -962,7 +962,7 @@ Passing an object moves it; the caller no longer holds it.
 
 ### 6.2 `in`, `ref` and `out` parameters
 
-`in` lends a value for reading during the call; `ref` lends it to be changed; `out` returns a value through the argument. The caller keeps ownership. **The same word is written at the call**: `Bump(ref c)`, `Show(in c)`, `TryParse(s, out n)`. A call without it is an error that names the fix (`Bump(ref c)`). See [Syntax Reference](Syntax-Reference.md) 4.4 for `out` declarations at the call (`out int n`, `out var n`, `out _`) and the rules for the callee.
+`in` lends a value for reading during the call; `ref` lends it to be changed; `out` returns a value through the argument. The caller keeps ownership. **The same word is written at the call**: `Bump(ref c)`, `Show(in c)`, `TryParse(s, out n)`. A call without it is an error that names the fix (`Bump(ref c)`). An array handed to a `Span<T>` parameter takes `ref` as well, `Fill(ref a)`, since the function can write its elements. See [Syntax Reference](Syntax-Reference.md) 4.4 for `out` declarations at the call (`out int n`, `out var n`, `out _`) and the rules for the callee.
 
 ```nz output="0\n1\n"
 package main;
@@ -1017,7 +1017,7 @@ void Main(string[] args) {
 }
 ```
 
-`params Span<T>` uses a temporary array freed at the end of the statement.
+`params Span<T>` uses a temporary array freed at the end of the statement. One array given in its place is lent for writing: `SumSpan(ref a)`.
 
 ### 6.5 Default values and named arguments
 

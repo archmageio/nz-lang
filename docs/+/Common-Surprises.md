@@ -21,6 +21,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `static int N;` in `Box<T>` | a static member of a generic type is **not supported yet** | put it in a non-generic class ([13](#13-statics-in-generic-types)) |
 | a function next to top-level statements that reads their locals | the statements are the body of `Main`; a function of the file is a package function and does not see their locals | pass the value as a parameter ([14](#14-top-level-statements-are-the-body-of-main)) |
 | `Show(a)` for an `in` parameter | the marker is required at the call for `ref`, `in` and `out` parameters you declare; a call without it is an error that says what to write | `Show(in a)`, `Bump(ref n)` ([15](#15-ref-in-and-out-are-written-at-the-call)) |
+| `Fill(a)` for a `Span<T>` parameter | the function can write the elements of `a`, so the call says `ref` and `a` is `mut` | `Fill(ref a)`, or declare the parameter `ReadOnlySpan<T>` when it only reads ([15](#15-ref-in-and-out-are-written-at-the-call)) |
 | `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
 | `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | a keyword is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
 | `var b = a;` for any struct, expecting a copy | a struct of plain data copies; a struct that holds a string, a handle, a collection or a class object, or that is `IDisposable`, moves | lend it with `in`, or copy it with `.Clone()` ([18](#18-plain-structs-copy-other-structs-move)) |
@@ -409,7 +410,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A marker the parameter does not have is refused the same way. Members of the standard library take no `in` marker (`a.CompareTo(b)`), and the receiver of an extension method and the operands of an operator never take one.
+A marker the parameter does not have is refused the same way. A `Span<T>` parameter can write what it views, so an array handed to it takes `ref`: `Fill(ref a)`. This holds for the standard library too: `Array.Sort(ref a)`. Members of the standard library take no `in` marker (`a.CompareTo(b)`), and the receiver of an extension method and the operands of an operator never take one.
 
 ## 16. `out` parameters
 

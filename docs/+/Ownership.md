@@ -991,7 +991,47 @@ Copy the values you need into a new object, or build the new collection from new
 
 ## Spans are borrowed by the call
 
-Passing an array as a `Span<T>` lends it to the call, the way `ref` and `in` lend a variable: a `Span<T>` parameter borrows the array for writing (no other argument of the call may use it), and an `in Span<T>` parameter borrows it for reading (other `in` arguments may share it). The array is never moved, and it stays with its owner after the call. A span made from a temporary (a call result, a collection expression) borrows that temporary, which is freed at the end of the statement.
+An array handed to a `Span<T>` parameter is lent to the call for writing, so the call says `ref`: `Fill(ref a)`. The array must be one that may change, a `mut` variable for instance, and no other argument of the call may use it. An `in Span<T>` parameter borrows the array for reading, `Sum(in a)`, and other `in` arguments may share it. The array is never moved, and it stays with its owner after the call:
+
+```nz output="7 7 0\n"
+package main;
+
+import std.io.Console;
+
+void Fill(Span<int> s, int value) {
+    for (int i = 0; i < s.Length; i++) {
+        s[i] = value;
+    }
+}
+
+void Main(string[] args) {
+    mut int[] a = [1, 2, 3];
+    Fill(ref a, 7);
+    Fill(ref a[2..], 0);
+    Console.WriteLine($"{a[0]} {a[1]} {a[2]}");
+}
+```
+
+Without the word the call is an error:
+
+~~~nz error="argument 1 of `Clear` is a `Span<int>`, which `Clear` can write through, so the call must say so"
+package main;
+
+void Clear(Span<int> s) {
+    s[0] = 0;
+}
+
+void Main(string[] args) {
+    mut int[] a = [1, 2, 3];
+    Clear(a);
+}
+~~~
+
+`Fill(ref a, 7)` lends the whole array, as `Fill(ref a[..], 7)` does. A list is lent with a range, `Fill(ref l[..], 7)`. The declaration of the function decides, not what its body does: a function that only reads takes a `ReadOnlySpan<T>` and is called `Sum(a)`.
+
+A value that nobody else can reach needs no word: `Fill(new int[3], 7)`, `Fill([1, 2], 7)` or the result of a call. The span borrows that temporary, which is freed at the end of the statement.
+
+Two arguments of one call cannot share an array when one of them may write it:
 
 ```nz error="cannot borrow"
 package main;
@@ -999,14 +1039,14 @@ package main;
 void Copy(Span<int> to, in Span<int> from) { }
 
 void Main(string[] args) {
-    int[] a = [1, 2, 3];
-    Copy(a, in a);
+    mut int[] a = [1, 2, 3];
+    Copy(ref a, in a);
 }
 ```
 
 Inside the function, a span parameter follows the rules of the array it views: an element of owned type cannot be moved out (assigning an element drops the old one), a `foreach` over the span borrows it, and an `in Span<T>` is read-only. A lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture a span; to keep the values, copy the elements into an array or a list and capture that. A span can also be held in a variable, returned, or kept in a `ref struct`: see [Views](#views-readonlyspant-spant-and-str). A span over storage inside a `Shared<T>` or `Arc<T>` object is not supported yet: the run-time lend checks of shared objects work per call argument, not per span.
 
-`params` arguments move into the array made for them, as into a by-value parameter: a variable passed as one of them cannot be used afterwards. For a `params Span<T>` that array is a temporary, freed with its elements at the end of the statement; a `params T[]` array is the callee's.
+`params` arguments move into the array made for them, as into a by-value parameter: a variable passed as one of them cannot be used afterwards. For a `params Span<T>` that array is a temporary, freed with its elements at the end of the statement; a `params T[]` array is the callee's. One array given for a `params Span<T>` is lent, not moved, so the call says `ref`: `Sum(ref a)`.
 
 ~~~nz error="use of moved value `c`"
 package main;
@@ -1386,7 +1426,7 @@ void Main(string[] args) {
 }
 ~~~
 
-As an argument, an array is lent to a `Span<T>` or `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter, without a borrow word: `Sum(a)`. Anywhere else the borrow is written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner. Because `Fill(a)` shows no word, note that a `Span<T>` parameter may write the elements of `a`, also when `a` is not `mut`.
+As an argument, an array is lent to a `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter without a borrow word, since the function can only read them: `Sum(a)`. A `Span<T>` parameter may write the elements, so the call says `ref`: `Fill(ref a)`, and `a` must be `mut` (see [Spans are borrowed by the call](#spans-are-borrowed-by-the-call)). Outside a call the borrow is always written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
 
 **A view is a borrow.** It follows every rule of [Borrowing](#borrowing-in-and-ref): while a `ReadOnlySpan<T>` of a list is in use the list cannot change, while a `Span<T>` of an array is in use nothing else reads or writes the array, and a view cannot outlive what it views.
 
@@ -1405,7 +1445,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. Passing a `Span<T>` variable to a `Span<T>` parameter lends it for the call, and the variable can be used again afterwards. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
+A `ReadOnlySpan<T>` and a `str` copy, as a borrow for reading does; a `Span<T>` moves, as a borrow for writing does. `Fill(ref s)` lends the variable `s` of type `Span<T>`, and `Fill(ref s[1..])` a part of it, to a `Span<T>` parameter for the call; `s` can be used again afterwards. `s` needs no `mut` for this: the call changes the elements `s` views, not `s`. Writing an element of a `ReadOnlySpan<T>` or a `str` is an error.
 
 A `str` has `Length` (in bytes), indexing by byte offset (`s[i]` is a `byte`), ranges, `==` and `!=` with another `str` or a `string`, and it can be written with `Console.Write`, `Console.WriteLine` and an interpolation. It has the members of `string` that read the text, with the same names: `IndexOf`, `LastIndexOf`, `Contains`, `StartsWith`, `EndsWith`, `CharAt`, and `Chars()` and `Bytes()` as the collection of a `foreach`. The members that give a part of the text, `Substring`, `Trim`, `TrimStart` and `TrimEnd`, give a `str` of the same bytes, so none of them allocates; the part borrows what the `str` borrows. `ToString()` copies a `str` into a new `string`, which has every member of a string.
 

@@ -366,7 +366,7 @@ Named arguments on built-in members (`Console.WriteLine(value: x)`, `List.Add`) 
 
 ### `params`
 
-The last parameter can be `params Span<T>` or `params T[]`. A call then passes either one array, span or collection expression for it, or any number of values of type `T`, which are put in a new array:
+The last parameter can be `params Span<T>` or `params T[]`. A call then passes either one array, span or collection expression for it, or any number of values of type `T`, which are put in a new array. One array or span for a `params Span<T>` is lent for writing, so it takes `ref`:
 
 ```nz output="0 6 9 2\n2 0\n"
 package main;
@@ -385,8 +385,8 @@ int Count(params string[] words) {
 }
 
 void Main(string[] args) {
-    int[] a = [1, 1];
-    Console.WriteLine($"{Sum()} {Sum(1, 2, 3)} {Sum([4, 5])} {Sum(a)}");
+    mut int[] a = [1, 1];
+    Console.WriteLine($"{Sum()} {Sum(1, 2, 3)} {Sum([4, 5])} {Sum(ref a)}");
     Console.WriteLine($"{Count("x", "y")} {Count()}");
 }
 ```
@@ -431,7 +431,7 @@ void Main(string[] args) {
 
 ## 3.10 Higher-order functions
 
-A function can take a function value (`Func<...>`, `Action<...>`, `Predicate<T>`, `Comparison<T>` or `Converter<TInput, TOutput>`) and a lambda or a function name can be passed for it. The collections take them too: `List<T>` has `Sort(Comparison<T>)`, `ForEach`, `Find`, `FindLast`, `FindIndex`, `FindLastIndex`, `FindAll`, `Exists`, `TrueForAll`, `RemoveAll` and `ConvertAll`, `HashSet<T>` has `RemoveWhere`, and `Array` has the same searching, ordering and converting members as static methods (`Array.Sort(a, cmp)`, `Array.Find(a, p)`).
+A function can take a function value (`Func<...>`, `Action<...>`, `Predicate<T>`, `Comparison<T>` or `Converter<TInput, TOutput>`) and a lambda or a function name can be passed for it. The collections take them too: `List<T>` has `Sort(Comparison<T>)`, `ForEach`, `Find`, `FindLast`, `FindIndex`, `FindLastIndex`, `FindAll`, `Exists`, `TrueForAll`, `RemoveAll` and `ConvertAll`, `HashSet<T>` has `RemoveWhere`, and `Array` has the same searching, ordering and converting members as static methods (`Array.Sort(ref a, cmp)`, `Array.Find(a, p)`).
 
 ```nz output="25 4 3,1,2 2 c-b-a-\n"
 package main;
@@ -448,7 +448,7 @@ void Main(string[] args) {
     xs.Sort((a, b) => b - a);
     List<string> names = ["a", "b", "c"];
     mut string[] words = Array.ConvertAll(names.ToArray(), s => s + "-");
-    Array.Sort(words, (a, b) => string.CompareOrdinal(b, a));
+    Array.Sort(ref words, (a, b) => string.CompareOrdinal(b, a));
     Console.WriteLine($"{total - 5} {evens + 2} {xs[0]},{xs[1]},{xs.Count} {xs.FindIndex(x => x == 1) + 1} {words[0]}{words[1]}{words[2]}");
 }
 ```

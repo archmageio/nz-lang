@@ -507,7 +507,7 @@ void Main(string[] args) {
 
 ### Spans
 
-A `Span<T>` is a view of elements another value owns: a pointer and a length. As a parameter, `Span<T>` lets the function read and write the elements, `in Span<T>` only read them. An array converts to a span of its elements, and so does a collection expression (`Sum([1, 2])`); a span parameter can be indexed (also with `^`), measured with `.Length`, iterated with `foreach`, sliced with a range (giving a span over part of the same storage) and passed on to another span parameter:
+A `Span<T>` is a view of elements another value owns: a pointer and a length. As a parameter, `Span<T>` lets the function read and write the elements, `in Span<T>` only read them. An array is lent to a span parameter with the word that says what the function may do: `ref a` for `Span<T>`, `in a` for `in Span<T>`. A collection expression needs no word for a `Span<T>` parameter, since no one else can reach its elements (`Clear([1, 2])`). A span parameter can be indexed (also with `^`), measured with `.Length`, iterated with `foreach`, sliced with a range (giving a span over part of the same storage) and passed on to another span parameter:
 
 ```nz output="10 5 7\n1 0 0 4\n"
 package main;
@@ -532,16 +532,18 @@ void Clear(Span<int> s) {
 }
 
 void ClearMiddle(Span<int> s) {
-    Clear(s[1..^1]);
+    Clear(ref s[1..^1]);
 }
 
 void Main(string[] args) {
-    int[] a = [1, 2, 3, 4];
+    mut int[] a = [1, 2, 3, 4];
     Console.WriteLine($"{Sum(in a)} {Inner(in a)} {Sum(in [3, 4])}");
-    ClearMiddle(a);
+    ClearMiddle(ref a);
     Console.WriteLine($"{a[0]} {a[1]} {a[2]} {a[3]}");
 }
 ```
+
+`ClearMiddle(ref a)` writes the elements of `a`, so `a` is `mut` and the call says `ref`; without the word the call is an error (NZ4917).
 
 A span is a borrow, so it cannot outlive what it views. It can be held in a local variable, returned, or kept in a field of a `ref struct`: `Span<int> s = ref a[1..];` to write, `ReadOnlySpan<int> r = in a[..];` to read. It cannot be a field of a class or of another struct, a static, an element of an array or a list, or a type argument, and a lambda that is kept (stored, returned, or passed to a function that keeps it) cannot capture it; a lambda called while the span lives may use it. How a span borrows its source is in [Ownership](+/Ownership.md#spans-are-borrowed-by-the-call) and [Views](+/Ownership.md#views-readonlyspant-spant-and-str).
 

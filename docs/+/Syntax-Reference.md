@@ -448,14 +448,14 @@ int[,] grid = new int[2, 3];
 
 ## 2.9 Spans
 
-`Span<T>` is a borrowed view over contiguous elements (an array, a list or a stack buffer) that may write them; `ReadOnlySpan<T>` only reads them. An array or list passed to a span parameter is borrowed for that call. A view may also be a local, a result or a field of a `ref struct` ([Ownership](Ownership.md)); it is made with a borrow word on a range, `ref a[..]` or `in a[1..3]`.
+`Span<T>` is a borrowed view over contiguous elements (an array, a list or a stack buffer) that may write them; `ReadOnlySpan<T>` only reads them. An array handed to a span parameter is borrowed for that call: `Fill(ref a)` for a `Span<T>`, `Sum(a)` for a `ReadOnlySpan<T>`. A list is lent with a range, `Fill(ref l[..])`. A view may also be a local, a result or a field of a `ref struct` ([Ownership](Ownership.md)); it is made with a borrow word on a range, `ref a[..]` or `in a[1..3]`.
 
-```nz output="6\n"
+```nz output="12\n"
 package main;
 
 import std.io.Console;
 
-int Sum(Span<int> xs) {
+int Sum(ReadOnlySpan<int> xs) {
     mut int s = 0;
     foreach (int x in xs) {
         s += x;
@@ -463,8 +463,15 @@ int Sum(Span<int> xs) {
     return s;
 }
 
+void Double(Span<int> xs) {
+    foreach (ref var x in xs) {
+        x *= 2;
+    }
+}
+
 void Main(string[] args) {
-    int[] a = [1, 2, 3];
+    mut int[] a = [1, 2, 3];
+    Double(ref a);
     Console.WriteLine($"{Sum(a)}");
 }
 ```
@@ -754,7 +761,7 @@ void Main(string[] args) {
 
 ## 4.4 `ref`, `in` and `out` arguments
 
-A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. **The caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`. One exception: an array passed to a `Span<T>` parameter takes no word, `Fill(a)`.
+A `ref` parameter lends the argument for writing, an `in` parameter lends it for reading, and an `out` parameter hands a result back; each lasts for the time of the call. **The caller writes the same word at the call**: `Bump(ref n)`, `Next(in n)`, `TryParse(s, out v)`. A `Span<T>` parameter may write what it views, so an array, a span or a part of one handed to it takes `ref` too: `Fill(ref a)`, `Fill(ref a[1..])`. A value made in the argument takes no word: `Fill(new int[3])`, `Fill([1, 2])`.
 
 ```nz output="2 3\n"
 package main;
@@ -883,6 +890,7 @@ void Main(string[] args) {
 ```
 
 - With `params T[]` the array moves into the callee.
+- One array given for a `params Span<T>` is lent for writing: `Total(ref a)`.
 
 ## 4.7 Element access and indexes from the end
 
