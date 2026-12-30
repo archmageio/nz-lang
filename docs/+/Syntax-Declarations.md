@@ -312,13 +312,14 @@ An object has one owner and is moved, not shared by reference.
 
 ### 3.2 `struct`
 
-A struct is a value type: one of plain data is copied on assignment. A struct that holds a string or an owned value (a class object, a list) is not copied but moved, like a class; `Clone()` copies it.
+A struct is a value type: it is stored where it is declared, without an object on the heap. Assigning it moves it, as with a class. The macro `[#Copy]` above a struct of plain data says that it is copied instead (see [Copying and moving](Ownership.md#copying-and-moving-copy)):
 
 ```nz output="5 2\n"
 package main;
 
 import std.io.Console;
 
+[#Copy]
 public struct V {
     public int x;
     public int y;
@@ -339,13 +340,13 @@ void Main(string[] args) {
 }
 ```
 
-A struct that owns an object moves instead of being copied (a copy would give the object two owners).
+A struct that holds a string, a list or an object cannot be `[#Copy]`: it moves, and `[#Clone]` gives it a `Clone()` for an explicit copy.
 
 ### 3.3 Records, `[#Record]`
 
 A record is a type whose identity is its values: two records with equal values are equal, and the type is described fully by the list of those values. NZ has no `record` keyword; a record is a class or a struct written with the macro `[#Record]` and its values as parameters in the header: `[#Record] class Person(string Name, int Age);` (owned, on the heap) or `[#Record] struct Point(int X, int Y);` (stored inline). Modifiers come after the macro: `[#Record] public struct Ok<T>(T Value);`. The parameters are PascalCase; each becomes a public field. A body may follow and add methods.
 
-The macro writes the constructor from the parameters (`new Point(1, 2)`), the operators `==` and `!=` that compare the values (no `[#Equals]` is needed), and `ToString()`, which gives `Point { X = 1, Y = 2 }` (a string unquoted: `Q { Name = a, Age = 3 }`). A `ToString` declared in the body is kept. An `Equals` declared in the body with one parameter of the record's type is kept too, and `a == b` and `a != b` call it. If a field's type has no equality, for example a class without `[#Equals]`, the record has no `==`, a `[#Record] class` as much as a `[#Record] struct`: `==` on it is refused where it is used (NZ1983), and the message names the field and its type; it never falls back to comparing which object it is. In the same way a field without a text form leaves the record without one (NZ1982). `[#Record] ref struct` is a record that may hold borrows. `[#Hash]` may be added and uses the written `Equals`. A `[#Record] struct` is taken apart with `var (a, b) = p;`.
+The macro writes the constructor from the parameters (`new Point(1, 2)`), the operators `==` and `!=` that compare the values (no `[#Equals]` is needed), and `ToString()`, which gives `Point { X = 1, Y = 2 }` (a string unquoted: `Q { Name = a, Age = 3 }`). A `ToString` declared in the body is kept. An `Equals` declared in the body with one parameter of the record's type is kept too, and `a == b` and `a != b` call it. If a field's type has no equality, for example a class without `[#Equals]`, the record has no `==`, a `[#Record] class` as much as a `[#Record] struct`: `==` on it is refused where it is used (NZ1983), and the message names the field and its type; it never falls back to comparing which object it is. In the same way a field without a text form leaves the record without one (NZ1982). `[#Record] ref struct` is a record that may hold borrows. `[#Hash]` may be added and uses the written `Equals`. A `[#Record] struct` moves as any struct does; `[#Copy]` beside `[#Record]` makes it copy. A `[#Record] struct` is taken apart with `var (a, b) = p;`.
 
 The word `record` before a type is refused (NZ0580: "`record` is not a keyword: write `[#Record] struct P(...)`"), and `[#Record]` before anything other than a class or a struct with a parameter list is refused (NZ0581). A class with a primary constructor and no macro, `class P(int x) { }`, is not a record.
 
@@ -940,7 +941,7 @@ The order at creation is: arguments, field initializers, constructor bodies, obj
 
 ### 6.1 Value parameters
 
-A parameter without a modifier receives a copy of a value type, and **takes ownership** of an owned value (the caller's variable is moved and cannot be used afterwards).
+A parameter without a modifier receives a copy of a value that copies (a number, a string, a `[#Copy]` struct), and **takes ownership** of any other value (the caller's variable is moved and cannot be used afterwards).
 
 ~~~nz error="use of moved value `b`"
 package main;
@@ -1337,7 +1338,7 @@ See section 16.
 
 ### 11.4 Macros
 
-A macro writes code at compile time. It is written `[#Name]` on a line of its own before a class, struct, union or record, one macro per line; `[#...]` is only for macros. The macros are `[#Clone]` ([Copies and `Clone()`](Ownership.md#copies-and-clone)), `[#Equals]`, `[#Hash]`, `[#Format]` ([Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format)), `[#Record]` ([3.3](#33-records-record)) and `[#Json]` ([JSON](Ownership.md#json-json)).
+A macro tells the compiler to write code for a type, or how the type behaves. It is written `[#Name]` on a line of its own before a class, struct, union or record, one macro per line; `[#...]` is only for macros. The macros are `[#Copy]` ([Copying and moving](Ownership.md#copying-and-moving-copy)), `[#Clone]` ([Copies and `Clone()`](Ownership.md#copies-and-clone)), `[#Equals]`, `[#Hash]`, `[#Format]` ([Equality, hashes and text](Ownership.md#equality-hashes-and-text-equals-hash-format)), `[#Record]` ([3.3](#33-records-record)) and `[#Json]` ([JSON](Ownership.md#json-json)).
 
 ```nz output="Point { x = 1, y = 2 } True\n"
 package main;

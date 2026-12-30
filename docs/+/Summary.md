@@ -63,7 +63,7 @@ void Main() {
 
 ## 4. Types
 
-- `class`: an object with one owner, moved by assignment (section 6). `struct`: a value; a struct of plain data is copied. `[#Record] class` and `[#Record] struct`: records, types whose values are their identity, with `==` and `ToString()` written by the macro. `interface`, `enum`, `union` (a value that holds one of its case types: `union Token(int, Plus);`) and generics `<T>` work as expected.
+- `class`: an object with one owner, moved by assignment (section 6). `struct`: a value stored in place, also moved by assignment; `[#Copy]` above a struct or union of plain data makes it copy. `[#Record] class` and `[#Record] struct`: records, types whose values are their identity, with `==` and `ToString()` written by the macro. `interface`, `enum`, `union` (a value that holds one of its case types: `union Token(int, Plus);`) and generics `<T>` work as expected.
 - Constructors are written with the type's name; object initializers `new P { X = 1 }` set properties and public fields.
 - A property shows data: `public int Count => count;` or `public int Count { get; set; }`. An interface declares methods and properties (`int Count { get; }`).
 - `object` holds any class object and has no members: test the type with `is` or `switch`.
@@ -126,14 +126,14 @@ Access is set by a keyword, never by the first letter.
 
 ## 6. Ownership and borrowing
 
-Every value has one **owner**, the variable or field that holds it. When the owner's scope ends, the value is dropped and freed at once, in a fixed order. Numbers, `bool`, `char`, enums, strings and structs of plain data are copied; every other value (class objects, lists, owning structs) **moves**:
+Every value has one **owner**, the variable or field that holds it. When the owner's scope ends, the value is dropped and freed at once, in a fixed order. Numbers, `bool`, `char`, enums, strings and types written `[#Copy]` are copied; every other value (class objects, lists, structs, unions) **moves**:
 
 - `var b = a;` moves `a` into `b`; `a` cannot be used afterwards. Passing a value to a parameter without a modifier moves it too.
 - `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. An array handed to a `Span<T>` parameter takes `ref` too, `Fill(ref a)`, since the function may write its elements.
 - A name that stands for a part of another value only reads it. `ref` lends the part for writing: `foreach (ref var x in xs)`, `if (p is ref Cat c)`, `ref var x = ref a[0];`. `p is mut Cat c` gives a variable of its own.
 - **One writer or many readers:** while a `ref` borrow lives, nothing else may use the value; while `in` borrows live, nobody may change it.
 - A borrow cannot outlive its owner. A class field cannot keep a borrow; only a `ref struct` can.
-- `[#Clone]` before a type gives it a `Clone()` method for an explicit copy.
+- `[#Copy]` before a struct or union of plain data says that it is copied. `[#Clone]` before a type gives it a `Clone()` method for an explicit copy.
 
 ```nz output="3 4\n"
 package main;

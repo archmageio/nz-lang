@@ -6,7 +6,7 @@ The design goal of NZ is memory safety through ownership. The approach is **two 
 
 ## Tier 1: Ownership (the language core)
 
-- **Move by default** for types that own a resource. A `class` is a heap object with a single owner. A struct of plain data copies; any other value moves, and `[#Clone]` gives an explicit `Clone()`.
+- **Move by default.** A `class` is a heap object with a single owner. A struct or union moves too, whatever it holds, unless `[#Copy]` stands above its declaration. Numbers, `bool`, `char`, enums, strings and handles copy. `[#Clone]` gives an explicit `Clone()`.
 - **Read-only by default.** A variable, a parameter and the object of a method change only when written `mut` (see [Ownership: Changing a value](Ownership.md#changing-a-value-mut)).
 - `in` borrows for reading, `ref` borrows for changing. A borrow is a type: `in T` and `ref T` can be parameters, locals, results and fields of a `ref struct`, so a function can return a borrow and a struct can hold one (see [Ownership](Ownership.md)). There is no `&` symbol for a borrow.
 - A name writes to a value it does not own only when it was introduced with `ref`: a `ref` parameter, `ref var x = ref a[0];`, `foreach (ref var x in xs)`, `p is ref Cat c`. Without the word the name only reads.
@@ -26,7 +26,7 @@ Library types for data that really has to be shared: `Arc<T>` (atomic, across th
 - An `Arc<T>` object is read-only, and an `Arc<T>` that contains a `Shared` or a `WeakReference` (at any depth) is rejected.
 - `w.TryGetTarget(out Shared<T>? s)` returns whether the object is alive, with a handle to it in `s`; `Shared.StrongCount(s)`, `Shared.WeakCount(s)` and `Arc.StrongCount(a)` are static.
 - A cycle of strong handles leaks visibly (`Diag.LiveObjects()`, `nzc test`); break it with `WeakReference<T>` as the back edge.
-- `Cell<T>` (plain data, copied in and out with `Get` and `Set`) and `RefCell<T>` (any other value, reached with `Borrow()` and `BorrowMut()`, its borrows checked while the program runs) let a value change through a read-only path; they are stored inline, and an `Arc<T>` cannot hold them, except inside a `Mutex<T>` (and a `Cell<T>` or `RefCell<T>` never inside an `RwLock<T>` there). See [Ownership: Changing a value through a read-only path](Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt).
+- `Cell<T>` (plain data, copied in and out with `Get` and `Set`) and `RefCell<T>` (any other value, reached with `Borrow()` and `BorrowMut()`, its borrows checked while the program runs) let a value change through a read-only path; they are stored inline and move, and an `Arc<T>` cannot hold them, except inside a `Mutex<T>` (and a `Cell<T>` or `RefCell<T>` never inside an `RwLock<T>` there). See [Ownership: Changing a value through a read-only path](Ownership.md#changing-a-value-through-a-read-only-path-cellt-and-refcellt).
 - Dropping a deep structure needs only a bounded stack, whatever its shape: a chain, a list of handles, a struct field or alternating types.
 - A temporary handle lives until the end of its statement.
 

@@ -24,7 +24,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `Fill(a)` for a `Span<T>` parameter | the function can write the elements of `a`, so the call says `ref` and `a` is `mut` | `Fill(ref a)`, or declare the parameter `ReadOnlySpan<T>` when it only reads ([15](#15-ref-in-and-out-are-written-at-the-call)) |
 | `out` parameters: `TryParse(s, out int n)` | the same forms (`out x`, `out int n`, `out var n`, `out _`); `out int n` is refused where the call may not run (after `&&`, `\|\|` or `??`, in an arm of `?:` or `switch`), and is **not supported yet** in a loop condition, a `for` step, a `case` guard and a field initializer | declare `int n = 0;` first and write `out n` ([16](#16-out-parameters)) |
 | `int @class = 1;`, `var @out = 0;` (a keyword as a name with `@`) | a keyword is never a name, and NZ has no `@` identifiers; this includes `out`, `as`, `typeof` and the built-in type names such as `int` and `string` | choose another name ([17](#17-a-keyword-is-never-a-name)) |
-| `var b = a;` for any struct, expecting a copy | a struct of plain data copies; a struct that holds a string, a handle, a collection or a class object, or that is `IDisposable`, moves | lend it with `in`, or copy it with `.Clone()` ([18](#18-plain-structs-copy-other-structs-move)) |
+| `var b = a;` for any struct, expecting a copy | a struct moves, also when it holds only numbers; `[#Copy]` above its declaration says that it copies | lend it with `in`, mark a struct of plain data `[#Copy]`, or copy it with `.Clone()` ([18](#18-a-struct-moves-unless-it-says-copy)) |
 | objects that point at each other through references | an object has one owner, so objects cannot own each other | keep them in a `Table<T>` and link them by `Id<T>` ([19](#19-graphs-with-tablet-and-idt)) |
 | two methods with one name and different parameters | refused: a name is declared once in its scope | a generic method or a default parameter ([20](#20-no-overloading)) |
 | `dynamic d = 1;` | no `dynamic` | a generic, an interface or a union ([21](#21-no-dynamic)) |
@@ -55,7 +55,7 @@ void Main(string[] args) {
 }
 ~~~
 
-Use `b` from then on, or lend the object (next entry). Numbers, `bool`, `char` and structs made of them are copied, never moved.
+Use `b` from then on, or lend the object (next entry). Numbers, `bool`, `char`, enums and strings are copied, never moved, and so is a struct written `[#Copy]` ([18](#18-a-struct-moves-unless-it-says-copy)).
 
 ## 2. Lend with `in` instead of sharing a reference
 
@@ -488,15 +488,35 @@ void Main(string[] args) {
 }
 ```
 
-## 18. Plain structs copy, other structs move
+## 18. A struct moves unless it says `[#Copy]`
 
-A struct whose fields are plain data (numbers, `bool`, `char`, enums and other such structs) is copied:
+Assigning a struct moves it, whatever its fields are:
+
+~~~nz error="use of moved value `a`"
+package main;
+
+import std.io.Console;
+
+struct Point {
+    public int x;
+    public int y;
+}
+
+void Main(string[] args) {
+    Point a = new Point { x = 1, y = 2 };
+    Point b = a;
+    Console.WriteLine($"{a.x} {b.x}");
+}
+~~~
+
+A point is no more than its two numbers, so copying it is right. The macro `[#Copy]` above the declaration says so:
 
 ```nz output="1 2\n"
 package main;
 
 import std.io.Console;
 
+[#Copy]
 struct Point {
     public int x;
     public int y;
@@ -511,7 +531,7 @@ void Main(string[] args) {
 }
 ```
 
-A struct that owns a collection or a class object, or that implements `IDisposable`, moves as a class value does:
+A struct that holds a string, a collection, a class object or a handle, or that implements `IDisposable`, cannot be `[#Copy]` and always moves:
 
 ~~~nz error="use of moved value `a`"
 package main;
@@ -528,7 +548,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A struct that holds a `string`, a `Shared<T>` or `Arc<T>` handle or a function value moves too. A generic struct is decided for each use: `Pair<int>` copies, `Pair<List<int>>` and `Pair<string>` move. For an explicit copy, write `[#Clone]` before the type and call `.Clone()`:
+A generic struct written `[#Copy]` is decided for each use: `Pair<int>` copies, `Pair<List<int>>` and `Pair<string>` move. More is in [Ownership: Copying and moving](Ownership.md#copying-and-moving-copy). For an explicit copy of a type that moves, write `[#Clone]` before it and call `.Clone()`:
 
 ```nz output="b a\n"
 package main;
