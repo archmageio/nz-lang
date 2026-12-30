@@ -164,7 +164,7 @@ Every thread may call these members. The runtime orders the reads and writes of 
 
 ## 22.4 Time and dates
 
-`std.time` has three types, all plain data that copies:
+`std.time` has three types. `TimeSpan` and `DateTime` are values that copy; a `Stopwatch` changes while it runs, so it moves:
 
 - `TimeSpan` is a length of time, positive or negative, to the nanosecond.
 - `DateTime` is a date and time in UTC from the year 1 to the year 9999, to the nanosecond.

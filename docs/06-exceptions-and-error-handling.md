@@ -68,7 +68,7 @@ public struct Ok<T>(T Value);
 public struct Err<E>(E Error);
 ```
 
-`new Ok<int>(1)` converts to `Result<int, string>` as any case converts to its union, and a `switch` reads it:
+A result copies when both `T` and `E` copy as plain data, as `Result<int, bool>` does, and moves otherwise. `new Ok<int>(1)` converts to `Result<int, string>` as any case converts to its union, and a `switch` reads it:
 
 ~~~nz output="value 1\nerror: cannot read `two`\n2\n"
 package main;
@@ -126,13 +126,14 @@ void Main(string[] args) {
 }
 ```
 
-`Ok` and `Err` are records, written with the macro `[#Record]`: `[#Record] struct Point(int X, int Y);` declares a struct whose public fields are its parameters (PascalCase), with `==`, `!=` and `ToString()` that use their values. `new Point(1, 2)` gives them their values in order, `new Point()` gives each its default, and `var (a, b) = p;` takes them apart in order:
+`Ok` and `Err` are records, written with the macro `[#Record]`: `[#Record] struct Point(int X, int Y);` declares a struct whose public fields are its parameters (PascalCase), with `==`, `!=` and `ToString()` that use their values. `new Point(1, 2)` gives them their values in order, `new Point()` gives each its default, and `var (a, b) = p;` takes them apart in order. That uses `p` up, unless the record is written `[#Copy]` and so is copied:
 
 ```nz output="1 2 0\n"
 package main;
 
 import std.io.Console;
 
+[#Copy]
 [#Record]
 struct Point(int X, int Y);
 
@@ -230,7 +231,7 @@ The rules:
 - `?` may stand anywhere in a function body where an expression can: in an argument, a condition, an arm of `?:`, `??`, `&&`, `||` or `switch`, a `when` guard, an interpolation hole, a loop header. It leaves the function exactly as `return` would (see [Ownership: `?` leaves the function like `return`](+/Ownership.md#-leaves-the-function-like-return)). Inside a local function it leaves that local function.
 - On a `Result<T, E>` the function must return a `Result` whose error type is exactly `E` (no conversion); the success types may differ. On a `T?` the function must return an optional type (any `U?`). A `Result` operand in a function returning an optional, or the other way round, is an error. `Main` returns neither a `Result` nor an optional, so `?` cannot stand in it, and a `Main` that returns a `Result` is refused (``entry point `Main` must be `void Main()`, ...``).
 - `?` cannot stand inside `defer`, nor in a field, constant or static initializer.
-- The operand is evaluated once, where it stands, and is consumed: a variable that holds an owned `Result` is moved, and a field or a list element that owns something cannot be the operand (copy a `Result` of copyable values freely).
+- The operand is evaluated once, where it stands, and is consumed: a variable that holds an owned `Result` is moved, and a field or a list element that owns something cannot be the operand (a `Result` that copies stays usable).
 - `x?` does not make `x` non-null afterwards.
 - `?` may also be a statement on its own: `Check()?;` evaluates the call, leaves the function with the error exactly as `var x = Check()?;` would, and discards the success value (an owned value, such as a string, a list or a class instance, is released at the end of the statement). Only a `?` can be a statement this way: `Check();` keeps its `Result` as a discarded value and `x + 1;` or `x;` is still an error.
 

@@ -98,7 +98,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A C signature takes the integer types, `float`, `double`, `bool`, pointers, enums (as their underlying type) and `[StructLayout]` structs by value or by pointer, and `void` as a result; `ref` and `in` are passed as pointers. Not `string`, classes, arrays, optionals, tuples, or `char` (use `byte` or `uint` for a C `char`), and no variable argument list. Two sizes to watch: NZ `bool` is C's one-byte `bool`, and NZ `long` is always 64 bits, while the size of C's `long` is not the same on every target.
+A C signature takes the integer types, `float`, `double`, `bool`, pointers, enums (as their underlying type) and `[StructLayout]` structs by value or by pointer, and `void` as a result; `ref` and `in` are passed as pointers. A `[StructLayout]` struct moves when it is passed by value, as any struct does; write `[#Copy]` above it when its values are meant to be copied. Not `string`, classes, arrays, optionals, tuples, or `char` (use `byte` or `uint` for a C `char`), and no variable argument list. Two sizes to watch: NZ `bool` is C's one-byte `bool`, and NZ `long` is always 64 bits, while the size of C's `long` is not the same on every target.
 
 Names are checked because they are written into the generated C and the link line. A C name must be a C identifier, not a C keyword and not `main`; names the generated code or the runtime use are refused. A library must be a plain name (letters, digits, `_`, `.`, `+`, `-`); a path is not supported yet. Write the C name as C code writes it, on Linux and on macOS: `nzc` adds the `_` that macOS puts before C symbols.
 
@@ -183,6 +183,8 @@ void Main(string[] args) {
 | `#define` of an integer, a character or a string | a constant (`const int SQLITE_OK = 0;`, `const string SQLITE_VERSION = "3.46.1";`) |
 
 Every imported name is public, whatever its case. A name that is a word of NZ gets a `_` at its end (a C function `lock` is called `lock_`, linked as `lock`; one more `_` when the header declares `lock_` too), and so does a field or parameter name used twice. Names that C keeps for its own library (`__x`, `_X`) are left out, except a struct that an imported declaration uses. Several `import c` lines, in one file or in many, share one set of declarations, so a declaration two headers both include (`size_t`) is imported once, and each line brings every imported name into its file; a name of the file's own package or of another import wins over it. Two headers of the same name in two folders that declare a C name differently are an error at the import of the second.
+
+Every struct the header declares is `[#Copy]`, since C copies a struct when it is assigned or passed (see [Copying and moving](+/Ownership.md#copying-and-moving-copy)).
 
 **What is skipped.** A declaration NZ cannot say yet is left out, and the rest of the header is still imported: a function with a variable argument list (`printf`), a global variable, a struct with a flexible array member, a `static inline` function or a function-like macro, a floating-point `#define` (`M_PI`; NZ has no floating-point constants yet), `long double` and 128-bit types, a union or a struct holding a union passed by value, a macro whose value is a pointer or a cast. `nzc check --verbose` prints, before the report, what each header gave and each declaration that was skipped, with the reason:
 

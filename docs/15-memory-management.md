@@ -51,7 +51,7 @@ void Main(string[] args) {
 
 - **Moving out of a field or a list element is an error**: the object or list keeps owning it. `var t = l[i];` of a class element is a read-only alias of the element that ends when the collection may change (see Ownership, "Reading an element through an alias").
 
-- **A union moves as a whole.** A union whose cases are all `Copy` is `Copy`, and any other is owned, also one whose only other case is a string; dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case for reading (`ref Cat c` for writing), so a case cannot be moved out of a union.
+- **A union moves as a whole.** A union written `[#Copy]`, whose cases must all copy as plain data, is copied; any other moves. Dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case for reading (`ref Cat c` for writing), so a case cannot be moved out of a union.
 - **Generics are checked once**, with `T` as an owned type. A generic function that takes an element out of `List<T>` is refused even if only `int` uses it.
 - Forms the checker cannot prove safe are refused with `not supported yet:` and a way to rewrite them. The words are a marker: they mean a gap in the compiler, not a rule of the language, and `nzc check --format json` reports such a diagnostic with `"kind": "not_supported_yet"` (see [Compiler](+/Compiler.md#diagnostics-for-tools)).
 
@@ -360,7 +360,7 @@ Not supported yet: `?[` on a table (check it for `null` and index it), an `Id<T>
 A `Box<T>` is one value on the heap with one owner. Use it for a struct that holds itself (a tree, a chain of nodes, an expression) and for a large struct that should move as one pointer instead of being copied. `Box` is in `std.core`, so it needs no import; a program that declares its own `Box` uses its own.
 
 - **Made with `new`.** `new Box<T>(value)` moves the value into the box. `new Box<T>(new T(...))` and `new Box<T>(new T { ... })` of a struct build the struct in the box's memory, as `new` builds a class object in its own: the struct never passes through the stack.
-- **`.value` is the value in place.** It is a public field of the box, the one public class field besides the `value` of a lock guard. It is read (a plain value copies), written (`b.value = v` drops the old value first), lent with `in` or `ref`, and its members are reached through it: `b.value.x = 5`. A value that owns something (a class, a collection, a struct holding one) does not move out of its box: lend it, or move the whole box.
+- **`.value` is the value in place.** It is a public field of the box, the one public class field besides the `value` of a lock guard. It is read (a value that copies is copied out), written (`b.value = v` drops the old value first), lent with `in` or `ref`, and its members are reached through it: `b.value.x = 5`. A value that moves (a class, a collection, a struct without `[#Copy]`) does not move out of its box: lend it, or move the whole box.
 - **One owner.** A box moves as one pointer when it is assigned, passed or returned. It is dropped with its owner: its value is dropped (the value's `Dispose` runs, then its fields drop), then the box's memory is freed. `Box<T>?` holds a box or `null`.
 - **Copies.** A type that uses `[#Clone]` and holds a box clones the box with its value, and `b.Clone()` copies a box whose value can be cloned.
 - `T` can be a struct, a class, a union or any plain type, and boxes go into lists, tables and other collections like any owned value.
@@ -448,6 +448,7 @@ class Noisy : IDisposable {
     public void Dispose() { Console.WriteLine("dispose " + name); }
 }
 
+[#Copy]
 struct Pt {
     public int x;
     public int y;
@@ -468,7 +469,7 @@ void Main(string[] args) {
 }
 ```
 
-A value that owns something stays in its box; lend it with `in` instead:
+A value that moves stays in its box; lend it with `in` instead:
 
 ~~~nz error="cannot move the value out of a `Box<List<int>>`"
 package main;
@@ -532,7 +533,7 @@ An **arena** owns many values and drops them all together when it ends, instead 
 - **`Alloc` moves a value in.** `arena.Alloc(value)` moves the value into the arena and gives a borrow of it for writing, `ref T`: `ref Request r = ref arena.Alloc(new Request());`. The arena owns the value; the code that called `Alloc` only borrows it.
 - **A value lives as long as its arena.** Using the value is using a borrow of the arena, so the borrow checker refuses every use after the arena is dropped, a value returned past its arena, and moving, replacing or dropping the arena while one of its values is still used. A function that takes the arena as `in Arena` may return a value of it (`ref Request Parse(in Arena arena, string text)`); the caller's arena stays borrowed while that value is used.
 - **Dropped together.** When the arena is dropped it drops its values, the last one placed first, each completely: its `Dispose` runs when its type implements `IDisposable`, then what it owns is dropped. A string, a list or an object a value owns is dropped with it.
-- **Moving a value out.** A value that owns something does not move out of its arena by assignment, because the code only borrows it: `Mem.Replace(ref r, other)` takes it and leaves `other` in its place, for the arena to drop. A plain value (a number, a struct of plain data) copies out.
+- **Moving a value out.** A value that moves does not leave its arena by assignment, because the code only borrows it: `Mem.Replace(ref r, other)` takes it and leaves `other` in its place, for the arena to drop. A value that copies (a number, a `[#Copy]` struct) copies out.
 - **Memory.** The arena takes memory from the system in blocks when a value does not fit: 4 KiB first, each next block twice the one before, at most 1 MiB. `new Arena(limit)` bounds the bytes of all its blocks; `Alloc` of a value that does not fit raises `OutOfMemoryException`, and the value is dropped. `arena.Used` is the bytes the values take and `arena.Reserved` the bytes of the blocks.
 - **Where an arena may be.** An arena is an owned value: a local, a parameter, a field, an element. A `Shared<T>`, `Arc<T>` or `WeakReference<T>` cannot hold one, at any depth, and `Alloc` on an arena in a static is refused: another handle or another function could replace such an arena while a value of it is still used, where the compiler cannot see it.
 

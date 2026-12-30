@@ -13,7 +13,7 @@ Outline:
 
 ## 5.2 Class
 
-A `class` is a heap object with a **single owner** (move-only); a `struct` is a value type: one of plain data is copied, and one that holds a string or an object moves (see [Copies and `Clone()`](+/Ownership.md#copies-and-clone)). An object is freed when its owner goes out of scope.
+A `class` is a heap object with a **single owner** (move-only); a `struct` is a value stored in place, which moves too unless `[#Copy]` stands above its declaration (see [Copying and moving](+/Ownership.md#copying-and-moving-copy)). An object is freed when its owner goes out of scope.
 
 ```nz output="1\n"
 package main;
@@ -129,7 +129,7 @@ class Item {
 void Main(string[] args) { }
 ```
 
-An **auto-property** (`{ get; set; }`, `{ get; }`, `{ get; init; }`) stores its value like a field and may have an initializer (`= value;`). A struct auto-property is a variable, so `c.P.X = 1` changes the stored struct; with a computed property NZ refuses it, because the getter returns a copy. A get-only auto-property is set by its initializer or in a constructor of its type; an `init` property also by an object initializer. One accessor may be `private` (`{ get; private set; }`): outside the type the property is then read-only.
+An **auto-property** (`{ get; set; }`, `{ get; }`, `{ get; init; }`) stores its value like a field and may have an initializer (`= value;`). A struct auto-property is a variable, so `c.P.X = 1` changes the stored struct; with a computed property NZ refuses it, because the getter returns a new value. A get-only auto-property is set by its initializer or in a constructor of its type; an `init` property also by an object initializer. One accessor may be `private` (`{ get; private set; }`): outside the type the property is then read-only.
 
 ```nz output="Ann 3 1\n"
 package main;
@@ -240,7 +240,7 @@ void Main() {
 }
 ```
 
-Through an interface a read calls the getter and a write the setter, so a write needs a receiver that may be changed (`mut` or `ref`), as a call of a `mut` method does. The accessors ask for values that can be copied: numbers, strings, enums, plain structs. An auto-property cannot give away a value with one owner, such as a `List<T>`; ask for a borrow with `in`, and return the field:
+Through an interface a read calls the getter and a write the setter, so a write needs a receiver that may be changed (`mut` or `ref`), as a call of a `mut` method does. The accessors ask for values that can be copied: numbers, strings, enums, `[#Copy]` structs. An auto-property cannot give away a value that moves, such as a `List<T>`; ask for a borrow with `in`, and return the field:
 
 ```nz output="2\n"
 package main;
@@ -672,7 +672,7 @@ Enums are described in [1.4.6 Enum](01-basic-data-structures.md#146-enum).
 
 ## 5.12 Extension methods
 
-**Extension methods.** A top-level function whose first parameter is marked `this` can also be called as if it were a member of that parameter's type: `5.Double()` calls `Double(5)`. The receiver is evaluated first, then the arguments. On a copied type the receiver is a plain `this` parameter (a copy); on an owned type (a class, a list, an array, a struct that owns something, a type parameter) it must say how it borrows the receiver, `this in T` (read) or `this ref T` (write), so calling an extension never moves the receiver. A `this ref` receiver must be a variable, field or element, as any `ref` argument.
+**Extension methods.** A top-level function whose first parameter is marked `this` can also be called as if it were a member of that parameter's type: `5.Double()` calls `Double(5)`. The receiver is evaluated first, then the arguments. On a copied type the receiver is a plain `this` parameter (a copy); on a type that moves (a class, a list, an array, a struct or union without `[#Copy]`, a type parameter) it must say how it borrows the receiver, `this in T` (read) or `this ref T` (write), so calling an extension never moves the receiver. A `this ref` receiver must be a variable, field or element, as any `ref` argument.
 
 ```nz output="20 hi!! 5 2 3\n"
 package main;

@@ -75,7 +75,7 @@ void Main(string[] args) {
 }
 ```
 
-Numbers, `bool`, `char` and enums are copied; a string or a `Shared<T>` handle gets a count of its own, as when it is passed by value. Elements that are owned (class objects, arrays, lists, and structs that hold a string or a handle) cannot be spread, because each would get a second owner; add them in a loop instead, with `.Clone()` when their type is `Clone`:
+Numbers, `bool`, `char` and enums are copied; a string or a `Shared<T>` handle gets a count of its own, as when it is passed by value. `[#Copy]` structs are copied. Elements that move (class objects, arrays, lists, and structs and unions without `[#Copy]`) cannot be spread, because each would get a second owner; add them in a loop instead, with `.Clone()` when their type is `Clone`:
 
 ~~~nz fragment error="cannot spread a `List<int[]>`"
 List<int[]> rows = [[1], [2]];
@@ -444,7 +444,7 @@ var t = (1, 2);
 Console.WriteLine($"{t}");
 ```
 
-**Ownership.** A tuple is copied when all its elements are, and moves as a whole when one of them is owned (a class object, a list, an array); see [Ownership](+/Ownership.md). One element can be moved out of a tuple a variable owns: the tuple is then partly moved, its other elements stay usable, and the tuple as a whole cannot be used until the element gets a new value. An element can also be taken out of a tuple just returned (`C c = Make().Item2;`), and the rest is freed at the end of the statement. `in` lends an element, and deconstruction takes every element at once.
+**Ownership.** A tuple is copied when all its elements are, and moves as a whole when one of them moves (a class object, a list, an array, a struct without `[#Copy]`); see [Ownership](+/Ownership.md). One element can be moved out of a tuple a variable owns: the tuple is then partly moved, its other elements stay usable, and the tuple as a whole cannot be used until the element gets a new value. An element can also be taken out of a tuple just returned (`C c = Make().Item2;`), and the rest is freed at the end of the statement. `in` lends an element, and deconstruction takes every element at once.
 
 ```nz error="use of moved value"
 package main;
@@ -601,7 +601,7 @@ void Main(string[] args) {
 
 **No null, no default.** A union always holds one of its cases. `Pet p = null;` is an error (``a union is never null; declare `Pet?` ``), and so is `default` for a union (`` `Pet` has no default value ``). Write `Pet?` where "maybe none" is meant.
 
-**Storage.** A union is a value: a tag and the case it holds, stored in place with no allocation. It is `Copy` when every case is `Copy`; otherwise, also when a case holds only a string or a handle, it is owned, as a struct is: an owned union moves as a whole. Dropping a union drops only the case it holds (see [Ownership](+/Ownership.md)).
+**Storage.** A union is a value: a tag and the case it holds, stored in place with no allocation. It moves as a whole, as a struct does, unless `[#Copy]` stands above its declaration, which needs cases that all copy as plain data. Dropping a union drops only the case it holds (see [Ownership](+/Ownership.md)).
 
 **Methods.** A union body may hold methods. `this` is the union, borrowed, and `this switch { ... }` is the usual way to read it:
 

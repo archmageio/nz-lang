@@ -81,7 +81,7 @@ void Main(string[] args) {
 
 `Map<int>` does not convert to `Map<long>`, as two delegates do not convert to each other. Each type parameter of a delegate must appear in its parameters or its result.
 
-Not supported yet: a parameter with `in`, `ref` or `out` (a function value has no parameter modes: it takes each argument by value and lends an owned one by itself), a default value or `params`, a constraint (`where`) on a type parameter of a delegate, and a delegate declared inside a type.
+Not supported yet: a parameter with `in`, `ref` or `out` (a function value has no parameter modes: it takes each argument by value and lends one that moves by itself), a default value or `params`, a constraint (`where`) on a type parameter of a delegate, and a delegate declared inside a type.
 
 ### Events
 
@@ -136,7 +136,7 @@ void Main(string[] args) {
 
 A raise is a statement of its own, `OnSaved(version);`, or the whole body of a method, a local function or a lambda that returns nothing: `void Fire() => OnSaved(1);` and `Action fire = () => OnSaved(1);` both raise the event.
 
-A raise reads each argument once, before the first handler runs. An owned argument, such as a class object, is lent to every handler, and the caller keeps it.
+A raise reads each argument once, before the first handler runs. An argument that moves, such as a class object or a struct without `[#Copy]`, is lent to every handler, and the caller keeps it.
 
 **Ownership.** An event is a list that its object owns, and a handler is a kept function value: a handler that captures something is a `move` lambda, which holds copies of what it captures and owns the objects it captures. Such an object is dropped once, when its handler is removed with `-=` and no copy of the handler is left, or when the object that holds the event is dropped. Nothing is collected in the background.
 
