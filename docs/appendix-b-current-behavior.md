@@ -106,7 +106,7 @@ void Main(string[] args) {
 }
 ```
 
-A `mut` method needs a place it can change. On a value that no variable holds (the result of a call, `new`, a cast, `?:`, the copy that a `get` accessor or an indexer returns, `x.Value` of an optional) the change would be lost, so the call is refused:
+A `mut` method needs a place it can change. On a value that no variable holds (the result of a call, `new`, a cast, `?:`, the value that a `get` accessor or an indexer returns, `x.Value` of an optional) the change would be lost, so the call is refused:
 
 ```nz error="it changes its object, which is the result of a call, not a variable"
 package main;
@@ -170,8 +170,7 @@ void Main(string[] args) {
 - The constant graph does not read enum members: `const int K = (int)E.A;` is refused with ``E.A is not a constant``. Enum values themselves may use constants.
 - `sizeof(nint)` and `sizeof(nuint)`: the size depends on the target, so a constant cannot hold it. `sizeof` of the other eight integer types and of an enum works.
 - An existing value lent as an optional or a union, when it holds a `Cell<T>` or a `RefCell<T>` in a field: `F(in a)` with a `Q a` and a parameter `in Q? q` is refused (NZ4631). Declare the variable, field or element with the parameter's type, `Q? a = new Q();`, or let the parameter be `in Q`. A value made in the argument, `F(in new Q())`, is accepted.
-- The value of a `?.` chain that is a copy and holds a `Cell<T>`: `k?.M()?.Set(4)`, where `M` returns a borrow of a plain struct with a cell, or the same with a field or property, is refused (NZ4632), since a change through the cell would be lost. Test `k` for null first and use `.`: `if (k != null) k.M().Set(4);`.
-- A change to a copy that the library gives: `d.GetOrAdd(1, new S()).Set(3)`, where `Set` changes a `Cell<T>` of the struct `S`, is refused (NZ4633), since the change would be lost. The same holds for `GetValueOrDefault`, `Peek`, `Find`, `FindLast`, `Cell.Get`, and an element of `Values`, `ToArray()` or `FindAll()`. Reading the copy is accepted; since methods are looked up by name here, a method that only reads is refused too when another method of its name changes a cell. Change the stored value in place, `d[1].Set(3);`, or take it out, change it and put it back. The variable of a `foreach` over `Values`, `ToArray()` or `FindAll()` is a copy too, and a change of a cell in it is lost without a message.
+- A field, a property or an element behind `?.` that holds a `Cell<T>`: `k?.Stats?.Set(4)`, where `Stats` is a struct with a cell and `Set` changes it, is refused (NZ4632), since a change through the cell would be lost. Test `k` for null first and use `.`: `if (k != null) k.Stats.Set(4);`. A method or property that returns an `in` borrow of the struct is accepted: `k?.Lend()?.Set(4)`.
 - Unions: properties and constants in a union body, and arrays and interfaces as cases, are not supported yet. Patterns: list patterns (`[a, .., z]`), extended property patterns (`{ A.X: 0 }`), property patterns on built-in types and handles, and a user `Deconstruct` are not supported yet. A union is not the payload of a handle: `Shared<Pet>` and `Arc<Pet>` are refused (`` `Shared<Pet>` is not supported; wrap the value in a class ``); put the union in a field of a class and share that class.
 - `switch` patterns above the `long` range: on a `ulong` value, a literal pattern above `long.MaxValue` (`9223372036854775808`) is refused, and so is a suffixed literal pattern (`18446744073709551615UL`). A named constant works: `const ulong Big = 18446744073709551615UL;` and then `u switch { Big => ..., _ => ... }`.
 
