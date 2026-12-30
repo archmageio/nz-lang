@@ -24,7 +24,7 @@ void Main(string[] args) {
 
 The message points at the use and at the move (`a moved here`). A move in only one branch makes the variable "maybe moved" afterwards, and a move inside a loop body is an error unless the variable gets a new value before the next iteration.
 
-Numbers, `bool`, `char`, enums and structs that own nothing are copied, not moved.
+Numbers, `bool`, `char`, enums and strings are copied, not moved. A struct or a union moves too, unless its declaration says [`[#Copy]`](#copying-and-moving-copy).
 
 ## Changing a value: `mut`
 
@@ -239,17 +239,272 @@ void Main(string[] args) {
 }
 ~~~
 
-## Copies and `Clone()`
+## Copying and moving: `[#Copy]`
 
-A struct whose fields are all plain data (numbers, `bool`, `char`, enums, pointers, and other such structs) copies by itself: assigning it or passing it without a modifier gives an independent copy, and both stay usable. A generic struct copies when its fields do with the type arguments given: `Pair<int>` copies, `Pair<C>` with a class `C` moves. A struct that implements `IDisposable` never copies, whatever its fields: it moves, so its `Dispose` runs once. A struct or union that holds a string, a `Shared<T>` or `Arc<T>` handle or a function value moves too, as one that owns a list or an object does: a copy of it is written `.Clone()`.
+Numbers, `bool`, `char`, enums, pointers, strings and handles are copied when they are assigned, passed to a parameter without a modifier or returned, and the old name stays usable. Every struct and every union **moves**, whatever it holds, unless its declaration says that it copies. The macro `[#Copy]`, on a line of its own above the declaration, says so:
 
-Such a copy is the whole value, and nothing in the code shows it. From 256 bytes on, a copy of a struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter, an arm of `?:` that is such a place, an element of an array, collection or tuple literal that is one (`[a, b]`, `(a, 1)`), and the variable of a `foreach` over an array, a view, a `List<T>` or a `Table<T>`, which gets each element as a copy. An argument of a library member (`list.Add(a)`) gets a hint of its own, as its parameter cannot be changed. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). An `in` parameter borrows the value instead of copying it:
+```nz output="1 7\n3 4\n"
+package main;
+
+import std.io.Console;
+
+[#Copy]
+struct Point {
+    public int x;
+    public int y;
+}
+
+struct Meter {
+    public int start;
+    public int end;
+}
+
+void Main(string[] args) {
+    Point a = new Point { x = 1, y = 2 };
+    mut Point b = a;
+    b.x = 7;
+    Console.WriteLine($"{a.x} {b.x}");
+    Meter m = new Meter { start = 3, end = 4 };
+    Meter n = m;
+    Console.WriteLine($"{n.start} {n.end}");
+}
+```
+
+`b` is a copy of `a`, and both can be used. `m` has moved into `n`, so a later use of `m` is an error, even though a `Meter` holds only two numbers. The help of the error names the type and the mark that would allow it: write `[#Copy]` above `struct Meter` if a `Meter` is meant to be copied.
+
+~~~nz error="use of moved value `m`"
+package main;
+
+import std.io.Console;
+
+struct Meter {
+    public int start;
+    public int end;
+}
+
+void Main(string[] args) {
+    Meter m = new Meter { start = 3, end = 4 };
+    Meter n = m;
+    Console.WriteLine($"{m.start} {n.end}");
+}
+~~~
+
+So the declaration answers the question, and adding a string to a struct does not change what an assignment of it means.
+
+### When to write `[#Copy]`
+
+- Write it when a value is no more than what it holds: a point, a size, a colour, an amount, a key, a place in a text. A second one is as good as the first.
+- Leave it out when a value stands for one thing: a meter, a counter, the state of a game, a set of options. A copy that changes on its own would be a mistake there, and the compiler then finds it.
+- Leave it out for a large struct, so that no copy of it happens unseen.
+
+Many programs need no mark, because most uses do not take the value over. A field is read and changed where the value lies, `in` lends it for reading and `ref` for writing, an operator lends both operands (`a + a`), and a `foreach` variable, a pattern variable and a lambda reach the value where it is stored:
+
+```nz output="6 6\n12\n24\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+struct Size {
+    public int width;
+    public int height;
+}
+
+int Area(in Size s) => s.width * s.height;
+
+void Double(ref Size s) {
+    s.height *= 2;
+}
+
+void Main(string[] args) {
+    mut Size a = new Size { width = 2, height = 3 };
+    Console.WriteLine($"{Area(in a)} {Area(in a)}");
+    Double(ref a);
+    Console.WriteLine(Area(in a));
+    mut List<Size> all = [];
+    all.Add(a);
+    all[0].width += 2;
+    foreach (var s in all) {
+        Console.WriteLine(Area(in s));
+    }
+}
+```
+
+Some uses need a value that copies: a `Dictionary` key and a `HashSet` element, the value of a `Cell<T>`, and the library members that give a copy of what a collection keeps, such as `Peek`, `Find`, `TryGetValue` and `ToArray`.
+
+### What may be marked
+
+`[#Copy]` stands before a struct, a union or a `[#Record] struct`. Each field, and each case of a union, must copy as plain data: a number, `bool`, `char`, `decimal`, an enum, a pointer, an `Id<T>`, another `[#Copy]` type, or an optional or a tuple of these. A string, a handle, a function value, a list, an array, a class object and a cell do not. The first field that stops the mark is named (NZ4918):
+
+~~~nz error="`Person` cannot be `[#Copy]`: its field `name` is a `string`"
+package main;
+
+[#Copy]
+struct Person {
+    public int age;
+    public string name;
+}
+
+void Main(string[] args) { }
+~~~
+
+Take the mark away there, and write [`[#Clone]`](#copies-and-clone) when an explicit copy is wanted. When the field is a struct of plain data without the mark, the help says to mark that struct too. In a union, mark the case types and the union:
+
+```nz output="5 5 0\n"
+package main;
+
+import std.io.Console;
+
+[#Copy]
+struct Move { public int steps; }
+
+[#Copy]
+struct Stop { }
+
+[#Copy]
+union Order(Move, Stop);
+
+int Steps(Order o) => o switch {
+    Move m => m.steps,
+    Stop => 0,
+};
+
+void Main(string[] args) {
+    Order a = new Move { steps = 5 };
+    Order b = a;
+    Console.WriteLine($"{Steps(a)} {Steps(b)} {Steps(new Stop())}");
+}
+```
+
+The mark is refused (NZ4919) on a class, whose object has one owner, on a struct that implements `IDisposable`, whose `Dispose` runs once, and on a `ref struct`, which holds borrows and copies when all its fields do. `[#Copy]` adds no method: `Clone()` comes from `[#Clone]`, and a type may have both.
+
+In the standard library, `TimeSpan`, `DateTime`, `Type`, `Ok<T>`, `Err<E>` and `Result<T, E>` are `[#Copy]`. `Cell<T>`, `RefCell<T>`, `Stopwatch` and tasks move. Every struct that `import c` brings in is `[#Copy]`, as C copies it.
+
+### Generic types, tuples and optionals
+
+On a generic type the mark says that a value copies when its type arguments do. `Pair<int>` below copies and `Pair<string>` moves, since a copy of a string counts one more holder and is not plain data. Without the mark, every `Pair<T>` moves.
+
+```nz output="1 1 a\n"
+package main;
+
+import std.io.Console;
+
+[#Copy]
+struct Pair<T> {
+    public T left;
+    public T right;
+
+    public Pair(T left, T right) {
+        this.left = left;
+        this.right = right;
+    }
+}
+
+void Main(string[] args) {
+    Pair<int> a = new Pair<int>(1, 2);
+    Pair<int> b = a;
+    Pair<string> s = new Pair<string>("a", "b");
+    Pair<string> t = s;
+    Console.WriteLine($"{a.left} {b.left} {t.left}");
+}
+```
+
+~~~nz error="use of moved value `s`"
+package main;
+
+import std.io.Console;
+
+[#Copy]
+struct Pair<T> {
+    public T left;
+    public T right;
+
+    public Pair(T left, T right) {
+        this.left = left;
+        this.right = right;
+    }
+}
+
+void Main(string[] args) {
+    Pair<string> s = new Pair<string>("a", "b");
+    Pair<string> t = s;
+    Console.WriteLine($"{s.left} {t.left}");
+}
+~~~
+
+Inside a generic function a value of type `T`, and so a `Pair<T>`, always moves, whatever the caller uses ([Generics](#generics)). A tuple and an optional have no declaration to mark: they copy when what they hold does.
+
+### What the errors say
+
+| Error | What to do |
+|---|---|
+| use of moved value `a` (NZ2073) | lend `a` with `in` or `ref` where it was passed, use the new owner, or mark the type |
+| cannot move out of a collection element, a loop variable, an `in` parameter, `this` (NZ2035, NZ2037, NZ2031, NZ2032) | read the part you need (`l[0].x`), keep a borrow (`in var p = in l[0];`), take the element out (`TakeAt`), or mark the type |
+| `Peek`, `Find`, `TryGetValue` or `ToArray` would give a copy (NZ1944, NZ2646, NZ1229, NZ1233) | take the value out (`Pop`, `Dequeue`), use the indexer, or mark the type |
+| a `Dictionary` key of type `K`, which does not copy (NZ4494) | mark `K`, next to `[#Equals]` and `[#Hash]` |
+| `Cell<P>` holds plain data only (NZ4620) | mark `P` when it holds plain data only |
+| `F` takes a parameter of type `P` by value (NZ4331) | declare the parameter `in P` and pass a lambda that lends it, or mark `P` |
+
+When the type holds plain data only, the help of each of these names the type to mark. It does not name one when a field keeps the type from being `[#Copy]`: then lend the value, move it, or call `.Clone()`.
+
+NZ4331 appears where a function is used as a value. A function value lends each argument that moves, so a function that takes such an argument over cannot be one:
+
+~~~nz error="`Area` takes a parameter of type `Size` by value"
+package main;
+
+struct Size {
+    public int width;
+    public int height;
+}
+
+int Area(Size s) => s.width * s.height;
+
+void Main(string[] args) {
+    Func<Size, int> f = Area;
+}
+~~~
+
+With `in`, a lambda lends the value on, and the caller keeps it:
+
+```nz output="6 6\n"
+package main;
+
+import std.io.Console;
+
+struct Size {
+    public int width;
+    public int height;
+}
+
+int Area(in Size s) => s.width * s.height;
+
+void Main(string[] args) {
+    Func<Size, int> f = s => Area(in s);
+    Size a = new Size { width = 2, height = 3 };
+    Console.WriteLine($"{f(a)} {f(a)}");
+}
+```
+
+### Moving an older program over
+
+A program that relied on structs of plain data being copied needs a decision for each such type. `nzc check` names each place, and the help names the type. Decide for each type:
+
+1. If the function only reads the value, declare the parameter `in` and write `in` at the call. If it changes the caller's value, use `ref`.
+2. If the old name is not needed, use the new owner, or take the value out of its collection.
+3. If copies are meant, write `[#Copy]` above the type. The structs in its fields need it too.
+
+Then check again, since a later error can hide behind the first ones. The mark only decides which programs are accepted: a program that is accepted both with and without it does the same in both cases.
+
+### Large copies
+
+Nothing at the place of a copy shows it. From 256 bytes on, a copy of a `[#Copy]` struct that already has a place (a variable, a field, an element) by a declaration, an assignment or an argument passed by value is a warning (NZ2736), which names the size; so is `return` of a field or of an `in` parameter, an arm of `?:` that is such a place, and an element of an array, collection or tuple literal that is one (`[a, b]`, `(a, 1)`). An argument of a library member (`list.Add(a)`) gets a hint of its own, as its parameter cannot be changed. `return x;` of a variable the function owns is not, since `x` ends there, and neither is a value made on the spot (`new`, a call). A `foreach` over an array, a view, a `List<T>` or a `Table<T>` whose elements are structs of plain data of that size is a warning too, marked or not (NZ4840), since its variable gets the bytes of each element. An `in` parameter borrows the value instead of copying it:
 
 ~~~nz warning="this argument copies `Block` whole, at least 256 bytes"
 package main;
 
 import std.io.Console;
 
+[#Copy]
 struct Block {
     public long a0;
     public long a1;
@@ -299,7 +554,9 @@ void Main(string[] args) {
 }
 ~~~
 
-Every other value moves. For an explicit copy, write the macro `[#Clone]` on its own line before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
+## Copies and `Clone()`
+
+A value that moves can still be copied where the code says so. For such an explicit copy, write the macro `[#Clone]` on its own line before a class, struct, union or record: the compiler gives the type a method `Clone()` that returns a new value owning copies of everything the original owns. Plain data is copied; a string, a function value or a `Shared<T>` or `Arc<T>` handle gets one more count, so a cloned handle shares the same object; a list, an array, an object and a struct or union that owns something is cloned in turn. The original is only read.
 
 ```nz output="hi there 2 3 changed x\n"
 package main;
@@ -365,7 +622,7 @@ void Main(string[] args) {
 }
 ```
 
-There is no `[#Copy]`: plain structs copy without it, and it is refused with a message that says so. A type with `[#Clone]` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `[#Clone]` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type with `[#Clone]`.
+`[#Clone]` does not change what an assignment means: without `[#Copy]` the type still moves. A type with `[#Clone]` may also list `ICloneable<T>`, so that generic code with `where T : ICloneable<T>` and interface values can call its `Clone()`. A clone of a structure of any depth (a chain of a million objects through a field of their own class) needs only a bounded C stack: the generated code does not recurse into objects, lists and arrays, it works through a list of what is left to clone. Not supported yet: `[#Clone]` on a class with a base class or derived classes, and a dictionary, set, queue, stack or table field in a type with `[#Clone]`.
 
 ## Equality, hashes and text: `[#Equals]`, `[#Hash]`, `[#Format]`
 
@@ -381,6 +638,7 @@ package main;
 import std.io.Console;
 import std.collections.Dictionary;
 
+[#Copy]
 [#Equals]
 [#Hash]
 [#Format]
@@ -412,7 +670,26 @@ void Main(string[] args) {
 }
 ```
 
-A type with `[#Equals]` and `[#Hash]` can be a `Dictionary` key and a `HashSet` element, and a type with `[#Equals]` can be found in a `List<T>` with `Contains`, `IndexOf` and `Remove`. For now such a key holds plain data only (numbers, `bool`, `char`, enums, `decimal`, and structs, unions and tuples of them): a key type that owns a string, an object, a list or an array is refused, as the table keeps the bytes of each key it stores.
+A type with `[#Copy]`, `[#Equals]` and `[#Hash]` can be a `Dictionary` key and a `HashSet` element, and a type with `[#Equals]` can be found in a `List<T>` with `Contains`, `IndexOf` and `Remove`. The table keeps a copy of each key it stores, so a key type without `[#Copy]` is refused (NZ4494):
+
+~~~nz error="a `Dictionary` key of type `Spot`, which does not copy"
+package main;
+
+import std.collections.Dictionary;
+
+[#Equals]
+[#Hash]
+struct Spot {
+    public int row;
+    public int column;
+}
+
+void Main(string[] args) {
+    var names = new Dictionary<Spot, string>();
+}
+~~~
+
+A type that holds a string, an object, a list or an array cannot be `[#Copy]`, so it is no key: use a `string` or an id for the key instead.
 
 Each field must have what the macro needs: the values above, or a type that has the macro too. A type may also write the member itself and implement `IEquatable<T>` (`bool Equals(in T other)`) or `IFormattable` (`string ToString()`); a macro then calls it for a field of that type, and `IFormattable` is enough for `$"{x}"` and `Console.WriteLine(x)`. A generated hash needs fields with `[#Hash]`. A field that does not have it is refused at the macro, with its name:
 
@@ -831,7 +1108,7 @@ Not aliases (the earlier error stays): an element of an owned struct type, an el
 
 ## Tuples
 
-A tuple is copied when all its elements are copied (numbers, `bool`, `char`, `string`, enums, `Shared<T>` and `Arc<T>` handles, structs that own nothing, and tuples of those). A tuple that holds an owned element, such as `(int, C)` with a class `C`, is owned too: it **moves and is freed as a whole**. Building it moves the owned elements in, `var u = t;` moves it, and when its owner leaves scope every owned element is freed once.
+A tuple is copied when all its elements are copied (numbers, `bool`, `char`, `string`, enums, `Shared<T>` and `Arc<T>` handles, `[#Copy]` structs and unions, and tuples of those). A tuple that holds an element that moves, such as `(int, C)` with a class `C` or a struct without `[#Copy]`, moves too: it **moves and is freed as a whole**. Building it moves the owned elements in, `var u = t;` moves it, and when its owner leaves scope every owned element is freed once.
 
 An element can be moved out of a tuple a variable owns, as a field can: the tuple is then partly moved, and it cannot be used as a whole until the element gets a new value. An element can also be taken out of a tuple just returned (`Make().Item1`, `Find()?.Item1`); the rest of the tuple is freed at the end of the statement. Lend an element with `in`, read its numbers, or deconstruct the whole tuple with `var (a, b) = t;`, which moves the tuple and gives each name its element. A discarded owned element (`var (n, _) = t;`) is freed at the end of that statement. `t.Item1` and a named `t.x` are the same place, so they cannot be lent twice. Assigning an element, `t.Item2 = new C();`, moves the new value in and frees the old one. A function that captures a tuple (a local function) only reads it.
 
@@ -872,7 +1149,7 @@ void Main(string[] args) {
 
 ## Unions
 
-A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) is `Copy` when every case is `Copy`, and owned otherwise, also when a case holds only a string or a handle. An owned union is moved as a whole, like a struct that owns something: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
+A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) copies when its declaration says [`[#Copy]`](#copying-and-moving-copy), which needs cases that all copy as plain data. Any other union is moved as a whole, like a struct: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
 
 A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, but not changed or moved out. `ref Cat c` borrows the case for writing. The union must then be in a place that may change, and the change is seen through the union:
 
@@ -982,7 +1259,7 @@ void Main(string[] args) {
 
 ### Pattern variables at depth
 
-A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member or the value that holds it, or changing a field inside it, is an error while the variable is still used later. A class or a handle is borrowed, a `Copy` value is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`ref P { A: var a } q`, then `q.A = ...`) counts as a write through the tested variable. `ref var` borrows the member for writing:
+A variable inside a property or positional pattern (`{ A: var a }`, `(_, var c)`, `{ A: { X: var x } p }`) borrows the member it matched, as a case binding borrows its case, until its last use. Replacing that member or the value that holds it, or changing a field inside it, is an error while the variable is still used later. A class or a handle is borrowed, a value that copies is copied, a string gets a count of its own (it survives the replacement of its member), and a struct that owns something or holds a cell is read where it is stored. Such a struct inside a list element is not supported yet. A `when` guard runs after the variables are set. It cannot move, replace or change the value its `switch` tests (the later arms still test it), and a write through a designation (`ref P { A: var a } q`, then `q.A = ...`) counts as a write through the tested variable. `ref var` borrows the member for writing:
 
 ```nz output="2\n"
 package main;
@@ -1080,7 +1357,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, when another borrow of it is still in use, or when it is a struct that owns something (it is read where it is stored); the variable then borrows.
+The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, when another borrow of it is still in use, or when it is a struct that moves (it is read where it is stored); the variable then borrows.
 
 ## Arrays and lists made from their elements
 
@@ -1302,7 +1579,7 @@ void Main(string[] args) {
 }
 ```
 
-A method called with `?.` that returns a borrow of a class, a list or another value that owns something gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a number, a string or a struct of plain data is copied into an ordinary optional instead; such a copy of a struct that holds a cell cannot be used in place (NZ4632, see [Appendix B](../appendix-b-current-behavior.md)).
+A method called with `?.` that returns a borrow of a value that moves, such as a class object, a list or a struct without `[#Copy]`, gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a value that copies (a number, a string, a `[#Copy]` struct) is copied into an ordinary optional instead.
 
 ### Borrows where values go
 
@@ -2008,7 +2285,7 @@ A variable, field or element that holds a cell cannot be passed where the parame
 
 ## Get or insert: `GetOrAdd`
 
-`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, and a change to that copy through a `Cell<T>` is refused (NZ4633; write `d[key].Set(3)`), so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, tuples of them, and structs of plain data), as `TryGetValue` is. A struct that holds a string moves, so it is refused:
+`Dictionary.GetOrAdd(key, value)` gives the value stored for `key`, and adds the pair first when the key is missing: one lookup, where `ContainsKey` and the indexer take two. When it adds the pair, the dictionary keeps a copy of the key and of the value; when the key is already there, nothing is added. The caller keeps its own `key` and `value` either way. Read as a value, the result is a copy, so `GetOrAdd` is for values that are copied (numbers, `bool`, `char`, enums, strings, `[#Copy]` types and tuples of them), as `TryGetValue` is:
 
 ```nz output="a 3\nb 1\n"
 package main;
@@ -2028,7 +2305,7 @@ void Main(string[] args) {
 }
 ```
 
-An owned value, such as a list, is not copied out:
+A value that moves, such as a list or a struct without `[#Copy]`, is not copied out:
 
 ~~~nz error="`GetOrAdd` returns a copy of the value, and `List<string>` values are never copied implicitly"
 package main;
@@ -2449,7 +2726,7 @@ A borrowing closure cannot give a capture away: the variable keeps owning it. A 
 
 ### A `move` closure owns what it captures
 
-`move` before a lambda makes it take its captures over where it is written: a number, a `bool`, a `char`, a struct that owns nothing, a string and a `Shared<T>` handle are copied; an object, a list or an array is moved into the closure, and the variable cannot be used afterwards, as with any move. A `move` closure can be returned, stored and added to a list, and a later change of a copied variable does not reach it.
+`move` before a lambda makes it take its captures over where it is written: a number, a `bool`, a `char`, a `[#Copy]` struct, a string and a `Shared<T>` handle are copied; an object, a list, an array or a struct without `[#Copy]` is moved into the closure, and the variable cannot be used afterwards, as with any move. A `move` closure can be returned, stored and added to a list, and a later change of a copied variable does not reach it.
 
 ```nz output="6\n2\n0\n2\n4\n"
 package main;
@@ -2845,7 +3122,7 @@ void Main(string[] args) {
 }
 ```
 
-**Generic struct instances.** A generic struct, tuple or union instance takes its kind from its type arguments: `Box<int>` is copied, `Box<C>` (with `C` a class) and `Box<string>` are owned and move. A struct that nests generic structs inside one another is classified per instance, and each distinct instance is counted once however many fields repeat it: `W<W<W<int>>>` with three fields of `T` in `W` is three instances, copied freely, also inside a tuple of several copies of itself. Past the limits the compiler stops and treats the struct as owned, the stricter kind: more than 64 structs held inside one another by value, more than 100,000 distinct struct instances inside one type, or type arguments nested more than 16 levels or with more than 512 parts (a generic that uses itself with ever larger types, which `nzc build` refuses as `generic instantiation too deep`).
+**Generic struct instances.** A tuple, and a generic struct or union written `[#Copy]`, takes its kind from its type arguments: with `[#Copy] struct Pair<T>`, `Pair<int>` is copied, `Pair<C>` (with `C` a class) and `Pair<string>` move. Without the mark every instance moves. A struct that nests generic structs inside one another is classified per instance, and each distinct instance is counted once however many fields repeat it: `W<W<W<int>>>` with three fields of `T` in a `[#Copy]` struct `W` is three instances, copied freely, also inside a tuple of several copies of itself. Past the limits the compiler stops and treats the struct as one that moves, the stricter kind: more than 64 structs held inside one another by value, more than 100,000 distinct struct instances inside one type, or type arguments nested more than 16 levels or with more than 512 parts (a generic that uses itself with ever larger types, which `nzc build` refuses as `generic instantiation too deep`).
 
 **Size of a value held in place.** A struct, tuple or union lives where it is held: a local or a parameter on the stack, a field inside its object, and a value made by `new` on the stack first, before it is stored anywhere. A value larger than 1 MiB (1,048,576 bytes, counting each part's size without padding; a class, list, array, string or handle counts as its reference) is refused (NZ1700) wherever it is declared or made: a local (also a `foreach`, deconstruction or pattern variable), a parameter or return type (also of a local function), a field or property, and `new` of such a type, because making or copying it would overflow the stack. Keep its large parts in classes or behind `Shared<T>` handles instead; a `List<T>` of such values cannot be filled either, since each element is made on the stack before `Add` copies it. A type whose size the compiler cannot finish counting (one that names ever new instances of a generic type held by value) is refused the same way. `W<W<...<int>...>>` with three fields of `T` in `W` is under the limit 11 levels deep and over it 12 levels deep. Not checked: a value made by other expressions (a tuple literal, a call) that is never stored, and instances made only inside generic bodies.
 
@@ -3218,7 +3495,7 @@ void Main(string[] args) {
 
 A value reached through a read-only path, such as an `in` parameter, `this` in a getter or in a method without `mut`, or a `readonly` field, cannot change: that is what keeps a borrow of it valid. Some values must change anyway, such as a counter, a cache filled on first read, or a list that several owners add to. `std.memory` has two cells for them. Each holds its value inline, with no allocation of its own, and lets it change through a read-only path, with a rule that keeps borrows safe:
 
-- `Cell<T>` holds plain data (numbers, `bool`, `char`, enums, pointers and structs of those). It never lends the value inside: `Get()` copies it out, `Set(v)` copies a new one in, and `Replace(v)` does both. Nothing borrows the value, so nothing is checked when the program runs.
+- `Cell<T>` holds plain data (numbers, `bool`, `char`, enums, pointers and `[#Copy]` types). It never lends the value inside: `Get()` copies it out, `Set(v)` copies a new one in, and `Replace(v)` does both. Nothing borrows the value, so nothing is checked when the program runs.
 - `RefCell<T>` holds any other value, such as a list, an object or a string. `Borrow()` reaches it for reading and `BorrowMut()` for writing, and `Replace(v)` takes it out and puts `v` in. Its borrows are counted when the program runs.
 
 Every member of both takes the cell by `in`, so a cell changes through any path:
@@ -3256,7 +3533,43 @@ void Main(string[] args) {
 }
 ```
 
-A `Cell<T>` is plain data itself, so it copies as a plain struct does: `var c = h.Count;` is a new cell, and its `Set` does not change `h.Count`. A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method or a `foreach` variable reaches the element of a list, a dictionary or an optional, not a copy. A member that gives a copy (`GetOrAdd`, `Peek`, `Find`) does not reach it, so a change through its result is refused (NZ4633). A pattern variable (`list[0] is Counter c`) of a struct of plain data is a copy, as for any value that copies. An existing struct that holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (`in Counter? c`), since the converted value would be a copy (NZ4631): let the parameter take the type of the value, or declare the variable or element as a `Counter?`. A type that owns something is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
+A cell itself **moves**, also a `Cell<int>`, so there is never a second cell that changes on its own by accident. A struct with a cell in it moves too and cannot be `[#Copy]`. To use a cell under another name, keep a borrow of it, `in var c = in h.Count;`. For a new cell that starts with the same value, write `new Cell<int>(h.Count.Get())`.
+
+```nz output="5 9\n"
+package main;
+
+import std.io.Console;
+import std.memory.Cell;
+
+class Page {
+    public Cell<int> Hits { get; } = new Cell<int>(0);
+}
+
+void Main(string[] args) {
+    var page = new Page();
+    in var hits = in page.Hits;
+    hits.Set(5);
+    var other = new Cell<int>(page.Hits.Get());
+    other.Set(9);
+    Console.WriteLine($"{page.Hits.Get()} {other.Get()}");
+}
+```
+
+~~~nz error="use of moved value `a`"
+package main;
+
+import std.io.Console;
+import std.memory.Cell;
+
+void Main(string[] args) {
+    var a = new Cell<int>(1);
+    var b = a;
+    b.Set(2);
+    Console.WriteLine(a.Get());
+}
+~~~
+
+A struct that holds a cell is lent where it is stored: a change through an `in` parameter, a method, a `foreach` variable, a pattern variable (`list[0] is Counter c`) or the parameter of a lambda reaches the element of a list, a dictionary or an optional. A member that gives a copy (`GetOrAdd`, `Peek`, `Find`) is refused for such a struct, as for any value that moves. An existing struct that holds a cell cannot be passed where the parameter is `in` an optional or a union of its type (`in Counter? c`), since the converted value would be a copy (NZ4631): let the parameter take the type of the value, or declare the variable or element as a `Counter?`. A type that moves is refused as the `T` of a `Cell<T>`, since `Get()` would have to copy it:
 
 ~~~nz error="`Cell<string>` holds plain data only"
 package main;
@@ -3545,7 +3858,7 @@ Why managed values stay sound:
 - **A pointer never points at a managed value.** Its pointee must be unmanaged, so `C*`, `string*` and `List<int>*` do not exist. Drop glue never runs through a pointer, and a pointer never owns.
 - **What an owner can free needs `fixed`.** `&` of a class field, an array element, or a `ref` or `in` parameter is refused; `fixed` takes it and **freezes the root** for the block: the root cannot be moved, assigned, dropped, passed by `ref`, or changed by a method that may replace the fixed storage, while its fields can be read and written. The pointer is declared by `fixed`, cannot be changed, and dies at the block's end; temporaries a `fixed` holds are freed on every way out of it (`return`, `break`, `continue`, labeled jumps). Limit: a second `Shared<T>` or `Arc<T>` handle to the same object is not frozen.
 - **A pointer cannot leave `unsafe`.** A pointer type can be written, and a pointer value can exist, only in an unsafe context, so a pointer cannot flow into safe code by assignment, return, field, capture, type argument, tuple or optional. The only way out is a cast to `nint` or `nuint`; turning that number back into a pointer needs `unsafe` again.
-- **Pointers are copied and never moved.** For the checker a pointer is a `Copy` value with no drop glue; no loan is recorded for `&x`, whose target is unmanaged. A struct with pointer fields is `Copy` when its other fields are; a class with pointer fields stays an owner, and its drop frees the object, never what the pointers point at.
+- **Pointers are copied and never moved.** For the checker a pointer copies and needs no drop; no loan is recorded for `&x`, whose target is unmanaged. A struct with pointer fields may be `[#Copy]` when its other fields copy. Reading a struct of plain data through a pointer, `*p` or `p[i]`, copies its bytes, marked or not, as `unsafe` code answers for what a pointer reaches; a class with pointer fields stays an owner, and its drop frees the object, never what the pointers point at.
 
 What `unsafe` vouches for: a pointer to a local that has gone out of scope (`return &x;` from an `unsafe` function is accepted), a write past the end of a buffer, a misaligned read through a pointer cast, a write through a pointer into an object lent by `in`, a double `Free`. The compiler does not see these; the sanitizers find them in tests. A pointer write can also corrupt memory next to its target, including a managed object's fields: that is undefined behaviour, which the program that writes `unsafe` takes on.
 
