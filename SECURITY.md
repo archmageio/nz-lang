@@ -8,7 +8,12 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.135.
+No memory hole outside `unsafe` is known in nzc 0.0.136.
+
+Two are fixed in 0.0.136. Both are in 0.0.135 and earlier versions, and were found on 2026-12-31. Both change a `mut` pattern variable over a value made on the spot:
+
+- Passed by `ref`, as in `switch (Make()) { case mut P v: Replace(ref v); break; }`: the old object was freed twice, and the new one never.
+- Assigned while it is borrowed, as in `if (Make() is mut List<int> v) { in List<int> r = in v; v = [2]; Console.WriteLine(r.Count); }`: `r` read the freed list.
 
 One is fixed in 0.0.134. It is in 0.0.133 and earlier versions, and was found on 2026-12-31: a borrow set to a variable of a `try` block could be read after an exception left the block, as in `try { int inner = 42; r = in inner; Boom(); r = in outer; } catch (Exception e) { }` with a use of `r` below it. The variable was gone by then, so the program read a dead place on the stack. A `finally` and a `defer` had the same hole.
 

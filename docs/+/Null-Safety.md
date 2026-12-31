@@ -355,7 +355,7 @@ int x = 0;
 defer defer x = 1;
 ~~~
 
-**A condition that writes the checked variable**, for example `s != null && (s = null) == null`, proves nothing.
+**A condition that writes the checked variable**, for example `s != null && (s = null) == null`, proves nothing when the write runs after the check. A write that runs before it ends nothing: `Find(out s) && s != null` proves `s`.
 
 ## `??=` as a check
 

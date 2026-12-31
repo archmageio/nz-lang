@@ -1315,7 +1315,7 @@ void Main(string[] args) {
 }
 ```
 
-`v` only reads what it took over, as any variable without `mut` does. `x is mut T v` always gives a variable of its own that may change, and `x` needs no `mut` for it:
+`v` only reads what it took over, as any variable without `mut` does. `x is mut T v` always gives a variable of its own that may change, and `x` needs no `mut` for it. `x is mut var v` does the same without the type:
 
 ```nz output="max\n"
 package main;
