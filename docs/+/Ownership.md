@@ -1201,7 +1201,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A value made on the spot that a `switch` or `is` tests lives until the end of its statement (see "Freed at scope exit"). A method of a union receives `this` borrowed, as a struct's method does; a method that changes a case through `this` cannot be called on an `in` parameter.
+A value made on the spot that a `switch` or `is` tests lives until the end of its statement (see "Freed at scope exit"). A method of a union receives `this` borrowed, as a struct's method does. It cannot change which case the union holds, or a part of that case, through `this`, also when it is written `mut`; write a function that takes the union by `ref`, `void Feed(ref Pet p)`, and test `p` there.
 
 A `switch` binding only borrows the payload of a `Result` (guide section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors)): it reads `ok.Value` but cannot take it. The `?` operator moves the payload out of a `Result` the function owns (see [`?` leaves the function like `return`](#-leaves-the-function-like-return)).
 
