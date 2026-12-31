@@ -1357,7 +1357,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, when another borrow of it is still in use, or when it is a struct that moves (it is read where it is stored); the variable then borrows.
+The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, or when another borrow of it is still in use. A struct without `[#Copy]` is taken over only when it holds nothing but plain data: numbers, `bool`, `char`, enums, and optionals, tuples and structs of these. A struct that holds anything else, such as a string, a handle, an object or a list, is read where it is stored. In all these cases a variable without `mut` borrows.
 
 ## Arrays and lists made from their elements
 
@@ -2142,7 +2142,7 @@ void Main(string[] args) {
 
 ## One writer or many readers
 
-At every point of a function a value has either one borrow for writing in use, or any number of borrows for reading. Within one call every argument is borrowed until the call returns, so an argument passed by `ref`, a moved argument, or a receiver that a method changes cannot share storage with any other argument or receiver of that call. Several `in` borrows of the same value are fine. Passing the same variable twice, once by `ref`, is rejected:
+At every point of a function a value has either one borrow for writing in use, or any number of borrows for reading. Within one call every argument is borrowed until the call returns, so an argument passed by `ref`, a moved argument, or a receiver that a method changes cannot share storage with any other argument or receiver of that call (only an `out` argument may name the variable that the same call moves, see below). Several `in` borrows of the same value are fine. Passing the same variable twice, once by `ref`, is rejected:
 
 ```nz error="cannot borrow"
 package main;
@@ -2218,7 +2218,29 @@ void Main(string[] args) {
 }
 ~~~
 
-The same holds for a plain value (a number, a struct of numbers): the write frees nothing, but the `in` borrow would see the value change while it is held, so `Read(out x, in x)` of an `int` is refused too; `Read(out x, x)` passes a copy and is allowed.
+The same holds for a plain value (a number, a struct of numbers): the write frees nothing, but the `in` borrow would see the value change while it is held, so `Read(out x, in x)` of an `int` is refused too; `Read(out x, x)` passes a copy and is allowed. An object may be moved into the call that writes its variable, before or after the `out` argument; the call then owns the old object:
+
+```nz output="old new\n"
+package main;
+
+import std.io.Console;
+
+class Node {
+    public string Name { get; set; }
+    public Node(string name) { Name = name; }
+}
+
+void Renew(out Node fresh, Node old) {
+    Console.Write($"{old.Name} ");
+    fresh = new Node("new");
+}
+
+void Main(string[] args) {
+    mut Node n = new Node("old");
+    Renew(out n, n);
+    Console.WriteLine(n.Name);
+}
+```
 
 ## Changing the values of a dictionary
 
@@ -2833,6 +2855,15 @@ void Main(string[] args) {
 
 A `move` closure that captures a `Shared<T>` whose object holds that closure is a reference cycle and is never freed, as two `Shared<T>` objects that hold each other are; hold the other side with `WeakReference<T>`.
 
+A `move` lambda may call a local function that reads variables from outside the lambda. The closure takes those variables over too, by the same rules:
+
+```nz fragment output="3 3\n"
+List<int> xs = [1, 2, 3];
+int Count() { return xs.Count; }
+Func<int> f = move () => Count();
+Console.WriteLine($"{f()} {f()}");
+```
+
 These cannot be captured by a `move` closure: a `ref` or `in` parameter, an alias of a collection element, a loop or pattern variable that borrows an owned value, and `this`; copy what it needs into a local first.
 
 ~~~nz error="a `move` lambda cannot capture `n`"
@@ -2875,7 +2906,6 @@ A function value stored in a union is kept, like one stored in a field.
 - A static field of function type (`static Func<int, int> G = ...;` is not a constant expression, and `K.G(1)` cannot call a static field; a `static mut` one of an optional function type that starts as `null` works), and a function value in an `Arc<T>` (also inside a list, a class or a type argument of one: a function value's count is not atomic).
 - A function value in a program built with `--no-runtime`, or in a C part.
 - A local function that captures variables, used as a value that is kept (`all.Add(add)`): write a `move` lambda. Passed to a function that does not keep it, it works like a borrowing closure.
-- A `move` closure that calls a local function which reads a variable from outside the closure.
 - A lambda that stores itself in a variable it captures (`fact = n => n <= 1 ? 1 : n * fact(n - 1);`): the variable would change under it. Write the recursion as a local function.
 - A function value in an interpolation hole, in `+` with a string, or in `string.Format`: it has no text form; call it. `f == g` and `f != g` between two function values are refused for now (comparing with `null` works): two `move` closures made from one lambda hold copies that cannot be told apart.
 - A generic function that makes text of a value of its type parameter, called with a function type as that parameter, is refused at the call (a generic type with a function type argument is not followed: the build refuses it).
@@ -3130,7 +3160,7 @@ void Main(string[] args) {
 
 An interface value owns its object, exactly as a class variable does: converting a class value to an interface moves it (a fresh object is simply owned by the interface value), assigning or passing an interface value without a modifier moves it, and dropping it drops the object through the object's own drop code, whatever its class. Converting to an inherited interface moves too. An `in` argument converted to an interface borrows: the callee sees the object and the caller keeps it.
 
-A call through an interface cannot see which method runs, so the signature of the member decides what the call borrows, as for any method: a member written `mut` borrows the receiver for writing (so it cannot be called through an `in` parameter), and any other member borrows it for reading (`in this`). A method that implements a member without `mut` cannot be `mut` (NZ2881) and must not change the object in it (NZ2380), and a default member without `mut` calls no `mut` member of its object (NZ2381). An implementation without `mut` of a `mut` member is fine. A call on a value of a type parameter follows the signature of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule. `readonly` is not written on a method: a method without `mut` already only reads its object, and `readonly` there is an error.
+A call through an interface cannot see which method runs, so the signature of the member decides what the call borrows, as for any method: a member written `mut` borrows the receiver for writing (so it cannot be called through an `in` parameter), and any other member borrows it for reading (`in this`). A method that implements a member without `mut` cannot be `mut` (NZ2881) and must not change the object in it: a write is error NZ2731, and a call of a member that changes the object is NZ2732. A default member without `mut` calls no `mut` member of its object either (NZ2732). An implementation without `mut` of a `mut` member is fine. A call on a value of a type parameter follows the signature of the member its constraint gives. A struct is never held in an interface value; through a constraint its methods are called directly, with the struct's own receiver rule. `readonly` is not written on a method: a method without `mut` already only reads its object, and `readonly` there is an error.
 
 ~~~nz error="`Bump` on `c`, which it changes"
 package main;
@@ -3151,7 +3181,7 @@ void Main(string[] args) { }
 
 A derived object converted to one of its base classes is the same object: `Animal a = dog;` moves it, an `in Animal` argument borrows it, and a `ref Animal` parameter takes only an `Animal` variable (the callee could store another kind of animal in it). A `List<Dog>` does not convert to a `List<Animal>`. Whatever the type of the variable, list or field holding it, an object is dropped as its real class: everything a `Dog` owns is freed when an `Animal` variable holding it ends. The drop of an object runs the `Dispose` that each class of its chain declares, the most derived first, then frees the object and drops its fields, the base class's fields first, each class's in declaration order.
 
-A call of a `virtual`, `abstract` or `override` member may run any override, so the signature of the member decides, as for interfaces: a member written `mut` borrows the receiver for writing, any other one borrows it for reading. An override cannot be `mut` when the member it overrides is not (NZ2880), and an override without `mut` must not change the object (NZ2580), also through an object the object holds; an override without `mut` of a `mut` member is fine. A `sealed` member, a member of a class with no derived class, and `base.M()` run one known body, so their own inference decides. An inherited method keeps the inference of its body in the class that declares it.
+A call of a `virtual`, `abstract` or `override` member may run any override, so the signature of the member decides, as for interfaces: a member written `mut` borrows the receiver for writing, any other one borrows it for reading. An override cannot be `mut` when the member it overrides is not (NZ2880), and an override without `mut` must not change the object (NZ2731 for a write, NZ2732 for a call that changes it), also through an object the object holds; an override without `mut` of a `mut` member is fine. A `sealed` member, a member of a class with no derived class, and `base.M()` run one known body, so their own inference decides. An inherited method keeps the inference of its body in the class that declares it.
 
 A base class's constructor runs before the derived constructor assigns its fields. A constructor of a class with derived classes may therefore not call, on `this`, a member that could reach an override (directly, or through other methods it calls), and may not use `this` as a value. Calls of members that reach no override, and reads and writes of its own fields, are fine.
 
@@ -3234,7 +3264,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The object's members, indexer and methods are reached through the handle, **for reading only**. Other handles may name the same object, and a borrow taken through one of them must stay valid, so nothing of the object changes through a handle: no field or element write, compound assignment, `++` or `--`, property `set`, `mut` method, library method that changes its object (`Add` on a list field), `this ref` extension, `ref` or `out` of a part, and no write through a `foreach` or pattern variable that borrows from the object. A handle that `TryGetTarget` gives is the same. Each of these is error NZ2872:
+The object's members, indexer and methods are reached through the handle, **for reading only**. Other handles may name the same object, and a borrow taken through one of them must stay valid, so nothing of the object changes through a handle: no field or element write, compound assignment, `++` or `--`, property `set`, `mut` method, library method that changes its object (`Add` on a list field), `this ref` extension, `ref` or `out` of a part, and no write through a `foreach` or pattern variable that borrows from the object. A handle that `TryGetTarget` gives is the same. A pattern that borrows a part for writing (`s.Part is ref Part p`) is not supported yet (NZ2871). Each of the others is error NZ2872:
 
 ~~~nz error="cannot change the object of `Shared<Counter>` through the handle, which reaches it for reading only"
 package main;

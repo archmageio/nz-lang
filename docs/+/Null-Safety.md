@@ -255,7 +255,7 @@ void Main(string[] args) {
 
 ## Null-conditional indexing `?[`
 
-`a?[i]` indexes an array, a `List<T>`, a `string` or a span when `a` is not null, and is `null` otherwise. The collection is evaluated once; the index is evaluated only when the collection is not null. The result is the element type made optional (unchanged when the element is already optional), so it is checked like any other optional:
+`a?[i]` indexes a `List<T>` or a `string` when `a` is not null, and is `null` otherwise. An array has no optional form, but one reached through `?.` is indexed the same way (`box?.Items?[0]`). The collection is evaluated once; the index is evaluated only when the collection is not null. The result is the element type made optional (unchanged when the element is already optional), so it is checked like any other optional:
 
 ```nz fragment output="True 0\n"
 string? s = null;
@@ -423,7 +423,7 @@ Console.WriteLine($"[{s + "x"}] [{t}] [{u + "b" + s}]");
 
 ## The checked unwrap `x!`
 
-`x!` is the value of `x`, an optional of a reference type: a `string?`, a class or interface, an array, a collection, a `Shared<T>` or `Arc<T>` handle, or a function value. Its type is `T`. The check runs where the `!` is written: when `x` is null, `x!` throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, and nothing after it in the expression runs. A `catch` can take the exception; uncaught, it stops the program with `nz: NullReferenceException: Object reference not set to an instance of an object.` and exit status 1.
+`x!` is the value of `x`, an optional of a reference type: a `string?`, a class or interface, a collection, a `Shared<T>` or `Arc<T>` handle, or a function value. Its type is `T`. The check runs where the `!` is written: when `x` is null, `x!` throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, and nothing after it in the expression runs. A `catch` can take the exception; uncaught, it stops the program with `nz: NullReferenceException: Object reference not set to an instance of an object.` and exit status 1.
 
 - In a chain, each `!` checks the value on its left: `a!.Next!.V` throws at the first null.
 - `x!` works where a check cannot narrow: on a property, a static, a field reached through a handle, a `ref` parameter, an element, a call result.

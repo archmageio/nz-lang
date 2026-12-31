@@ -34,7 +34,7 @@ string? name = null;
 int n = name.Length;
 ```
 
-`x!` reads an optional of a reference type (a `string?`, a class, an interface, an array, a collection) as its value, checked where the `!` is written: a null value throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, which a `catch` can take. `x!` stands for the value of `x` itself, so `x!.M()` borrows `x`, and `var y = x!;` moves the value out of `x`, as `var y = x;` would.
+`x!` reads an optional of a reference type (a `string?`, a class, an interface, a collection) as its value, checked where the `!` is written: a null value throws `NullReferenceException` with the message `Object reference not set to an instance of an object.`, which a `catch` can take. `x!` stands for the value of `x` itself, so `x!.M()` borrows `x`, and `var y = x!;` moves the value out of `x`, as `var y = x;` would.
 
 ```nz fragment output="3\nObject reference not set to an instance of an object.\n"
 string? name = "Ada";
@@ -72,7 +72,7 @@ string r = x is int ? "yes" : "no";
 Console.WriteLine(r);
 ```
 
-`a?[i]` reads an element of an array, a `List<T>`, a `string` or a span that may be null: it is `null` when `a` is, and then the index is not evaluated; otherwise it is the element, as an optional (`int?`, `byte?` for a string, whose elements are bytes, `string?`). An array reached through `?.` works the same way (`box?.Items?[0]`).
+`a?[i]` reads an element of a `List<T>` or a `string` that may be null: it is `null` when `a` is, and then the index is not evaluated; otherwise it is the element, as an optional (`int?`, `byte?` for a string, whose elements are bytes, `string?`). An array has no optional form, but one reached through `?.` works the same way (`box?.Items?[0]`).
 
 ```nz fragment output="none\n2 3\n"
 mut List<int>? l = null;

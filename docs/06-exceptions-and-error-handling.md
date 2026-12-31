@@ -25,7 +25,7 @@ Stopping means: standard output is flushed, `nz: <message>` (for `Assert`, `nz: 
 
 The message of `Assert` is evaluated only when the condition is false, so it can be costly to build. Since `Abort` never returns, a function that returns a value may end with `Abort(...);` and no `return`. Both are calls with no value, so `var x = Abort("m");` is an error. A method named `Abort` or `Assert` hides the built-in for calls by that bare name inside its class. A local variable with that name makes the call an error (`` `Abort` is a variable, not a function ``), and a top-level function with that name is an error (`` `Abort` is a built-in function and cannot be declared ``).
 
-**Current limits.** For the check that every path returns a value and for the borrow checker, `Abort` ends the path. For definite assignment it does not, except null narrowing: it treats the code after an `Abort` as reachable (after `if (x == null) { Abort("x"); }`, `x` is not null). Here the path that moves `n` stops at `Abort`, so `n` still holds its value on the last line:
+**`Abort` ends the path.** Every check of the compiler knows that nothing runs after `Abort`: the path needs no `return`, no value for an `out` parameter and none for a field in a constructor, and after `if (x == null) { Abort("x"); }`, `x` is not null. Here the path that moves `n` stops at `Abort`, so `n` still holds its value on the last line:
 
 ```nz output="n\n"
 package main;
@@ -50,7 +50,7 @@ void Main(string[] args) {
 }
 ```
 
-The workaround is `return`: with `return;` in place of `Abort(s);` the program is accepted. In the same way, a move inside an `Assert` message counts after the `Assert`, even though the message runs only when the assertion fails: after `Assert(c, Eat(n));`, using `n` is an error. `Abort` does not yet end a path for these three analyses.
+A move inside an `Assert` message still counts after the `Assert`, even though the message runs only when the assertion fails: after `Assert(c, Eat(n));`, using `n` is an error.
 
 ## 6.2 Handling errors
 
@@ -106,7 +106,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A `switch` that forgets a case gets the warning of section [1.6.1](01-basic-operators-control-flow.md#161-conditionals), and a type that is not a case is an error:
+A `switch` that forgets a case is an error (section [1.6.1](01-basic-operators-control-flow.md#161-conditionals)), and so is a type that is not a case:
 
 ```nz error="is not a case of"
 package main;

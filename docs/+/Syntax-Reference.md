@@ -716,7 +716,7 @@ void Main(string[] args) {
 }
 ~~~
 
-- Assigning a class value moves it, and both variables are not usable afterwards. See [Ownership](Ownership.md).
+- Assigning a class value moves it, and the old variable is not usable afterwards. See [Ownership](Ownership.md).
 
 # 4. Expressions
 
@@ -815,7 +815,7 @@ void Main(string[] args) {
 
 A marker the parameter does not have is refused the same way (``argument 1 of `Take` is passed by value, so `ref` does not belong here; write `Take(a)` ``), and so is the wrong one.
 
-An `out` argument may declare its variable at the call: `out int n`, `out var n`, or `out _` to discard the value. The variable is in scope for the rest of the enclosing block (so `if (!TryParse(s, out int n)) return;` leaves `n` usable below), but not for the other arguments of the same call: the callee assigns it when the call returns, so `F(out C c, c.N)` is an error (use of an unassigned local), and so is capturing it in a lambda argument. An existing variable may be read by the other arguments (`F(out x, x.N)` reads the old value), and a string or a copied value may be passed by value and as `out` in either order (`F(s, out s)`, `F(out s, s)`): the arguments are read first, the `out` target is assigned after the call. An owned object (a class instance) is moved when passed by value, so it is accepted only first, `F(c, out c)`; `F(out c, c)` is an overlapping borrow.
+An `out` argument may declare its variable at the call: `out int n`, `out var n`, or `out _` to discard the value. The variable is in scope for the rest of the enclosing block (so `if (!TryParse(s, out int n)) return;` leaves `n` usable below), but not for the other arguments of the same call: the callee assigns it when the call returns, so `F(out C c, c.N)` is an error (use of an unassigned local), and so is capturing it in a lambda argument. An existing variable may be read by the other arguments (`F(out x, x.N)` reads the old value), and a string or a copied value may be passed by value and as `out` in either order (`F(s, out s)`, `F(out s, s)`): the arguments are read first, the `out` target is assigned after the call. An owned object (a class instance) is moved when passed by value, and both orders work for it too, `F(c, out c)` and `F(out c, c)`: the call takes the old object, and `c` holds the new one afterwards. When the call throws, `c` holds nothing, and using it in the `catch` or later is a use of a moved value.
 
 ```nz output="3\n"
 package main;
@@ -855,7 +855,7 @@ void Main(string[] args) {
 }
 ~~~
 
-- A `ref` or `out` argument cannot share storage with another argument that the call lends (`ref`, `in` or `out`), nor with one that the call moves after it, and cannot be a property (copy it into a variable first). A list element can be passed by `ref`, not by `out`.
+- A `ref` or `out` argument cannot share storage with another argument that the call lends (`ref`, `in` or `out`), and a `ref` argument not with one that the call moves either (`F(ref c, c)`). Neither can be a property (copy it into a variable first). A list element can be passed by `ref`, not by `out`.
 - An `out` parameter cannot be used inside a lambda or local function of its own function; use a local variable there and assign the parameter after it.
 - `out int n` / `out var n` must stand where the call certainly runs: not in the right operand of `&&`, `||`, `??`, nor in a `?:` or `switch` arm. Declare the variable first and write `out n` there.
 - Not supported yet, with a message that says to declare the variable first: an `out` declaration in a loop condition, in a `for` step, in a `case` guard of a `switch` statement and in a field initializer.
@@ -1022,7 +1022,7 @@ Console.WriteLine($"{b} {d}");
 
 ## 4.14 Checked unwrap `x!`
 
-`x!` is the value of an optional of a reference type (`string?`, a class, an interface, an array, a collection, a handle, a function value), of type `T`. When `x` is null it throws `NullReferenceException` (`Object reference not set to an instance of an object.`) at the `!`. `x!` is the place `x`: a method call on it borrows `x`, and moving it moves the value out of `x`.
+`x!` is the value of an optional of a reference type (`string?`, a class, an interface, a collection, a handle, a function value), of type `T`. When `x` is null it throws `NullReferenceException` (`Object reference not set to an instance of an object.`) at the `!`. `x!` is the place `x`: a method call on it borrows `x`, and moving it moves the value out of `x`.
 
 ```nz fragment output="3 3\n"
 string? s = "abc";

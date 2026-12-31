@@ -346,7 +346,7 @@ A struct that holds a string, a list or an object cannot be `[#Copy]`: it moves,
 
 A record is a type whose identity is its values: two records with equal values are equal, and the type is described fully by the list of those values. NZ has no `record` keyword; a record is a class or a struct written with the macro `[#Record]` and its values as parameters in the header: `[#Record] class Person(string Name, int Age);` (owned, on the heap) or `[#Record] struct Point(int X, int Y);` (stored inline). Modifiers come after the macro: `[#Record] public struct Ok<T>(T Value);`. The parameters are PascalCase; each becomes a public field. A body may follow and add methods.
 
-The macro writes the constructor from the parameters (`new Point(1, 2)`), the operators `==` and `!=` that compare the values (no `[#Equals]` is needed), and `ToString()`, which gives `Point { X = 1, Y = 2 }` (a string unquoted: `Q { Name = a, Age = 3 }`). A `ToString` declared in the body is kept. An `Equals` declared in the body with one parameter of the record's type is kept too, and `a == b` and `a != b` call it. If a field's type has no equality, for example a class without `[#Equals]`, the record has no `==`, a `[#Record] class` as much as a `[#Record] struct`: `==` on it is refused where it is used (NZ1983), and the message names the field and its type; it never falls back to comparing which object it is. In the same way a field without a text form leaves the record without one (NZ1982). `[#Record] ref struct` is a record that may hold borrows. `[#Hash]` may be added and uses the written `Equals`. A `[#Record] struct` moves as any struct does; `[#Copy]` beside `[#Record]` makes it copy. A `[#Record] struct` is taken apart with `var (a, b) = p;`.
+The macro writes the constructor from the parameters (`new Point(1, 2)`), the operators `==` and `!=` that compare the values (no `[#Equals]` is needed), and `ToString()`, which gives `Point { X = 1, Y = 2 }` (a string unquoted: `Q { Name = a, Age = 3 }`). A `ToString` declared in the body is kept. An `Equals` declared in the body with one parameter of the record's type is kept too, and `a == b` and `a != b` call it. If a field's type has no equality, for example a class without `[#Equals]`, the record has no `==`, a `[#Record] class` as much as a `[#Record] struct`: `==` on it is refused where it is used (NZ1983), and the message names the field and its type; it never falls back to comparing which object it is. In the same way a field without a text form leaves the record without one: the record is refused in an interpolation hole (NZ1982) and as the argument of `Console.WriteLine` (NZ1049). `[#Record] ref struct` is a record that may hold borrows. `[#Hash]` may be added and uses the written `Equals`. A `[#Record] struct` moves as any struct does; `[#Copy]` beside `[#Record]` makes it copy. A `[#Record] struct` is taken apart with `var (a, b) = p;`.
 
 The word `record` before a type is refused (NZ0580: "`record` is not a keyword: write `[#Record] struct P(...)`"), and `[#Record]` before anything other than a class or a struct with a parameter list is refused (NZ0581). A class with a primary constructor and no macro, `class P(int x) { }`, is not a record.
 
@@ -730,6 +730,26 @@ void Main(string[] args) {
 
 A struct auto-property is a variable, so `c.P.X = 1` changes it.
 
+A property may have the name of its type, but then the name means the property in the expressions of the type's own constructors, accessors and methods (`static` ones excepted). `Status.Paid` there looks for a member of the property's value, so give the property another name:
+
+~~~nz error="`Status` has no member `Paid`"
+package main;
+
+enum Status { New, Paid }
+
+class Order {
+    public Status Status { get; set; } = Status.New;
+
+    public mut void Pay() {
+        Status = Status.Paid;
+    }
+}
+
+void Main(string[] args) { }
+~~~
+
+With `public Status State { get; set; }` the method writes `State = Status.Paid;`.
+
 ### 4.9 Computed properties
 
 A property with accessor bodies has no storage: `get { ... }` returns the value, `set { ... }` (or `init { ... }`) receives `value`.
@@ -792,7 +812,7 @@ void Main(string[] args) {
 
 ### 4.12 Indexers
 
-`T this[P p] { get { ... } set { ... } }` lets a type be indexed like an array. The accessors need bodies, and the indexer is written `public` or `private`.
+`T this[P p] { get { ... } set { ... } }` lets a type be indexed like an array. The accessors need bodies, and the indexer is private when no access keyword is written, as every member of a type.
 
 ```nz output="16 0\n"
 package main;
@@ -816,8 +836,6 @@ void Main(string[] args) {
     Console.WriteLine($"{g[1]} {g[0]}");
 }
 ```
-
-The visibility keyword is required on an indexer.
 
 ### 4.13 Operator overloading
 
@@ -1417,11 +1435,11 @@ void Main(string[] args) {
 }
 ```
 
-Some failures stop the program and cannot be caught: `Abort`, `Environment.Exit`, stack overflow, out of memory.
+Some failures stop the program and cannot be caught: `Abort`, a failed `Assert`, `Environment.Exit`, a borrow conflict of a `RefCell<T>`, stack overflow, out of memory.
 
 ### 14.3 Failures today
 
-Exceptions are the main way to report a failure: `throw`, and `try` with `catch` and `finally`. A failure the caller expects has a second form, `bool TryX(..., out T)`, which returns `false` instead of throwing; the standard library offers these two forms only. `Abort`, a failed `Assert` and a few run-time checks stop the program. `Result<T, E>` with the `?` operator is an optional library type a file imports from `std.result`. See [Error Handling](Error-Handling.md).
+Exceptions are the main way to report a failure: `throw`, and `try` with `catch` and `finally`. A failure the caller expects has a second form, `bool TryX(..., out T)`, which returns `false` instead of throwing; the standard library offers these two forms only. `Abort`, a failed `Assert` and a few other failures (section 14.2) stop the program, and no `catch` takes them. `Result<T, E>` with the `?` operator is an optional library type a file imports from `std.result`. See [Error Handling](Error-Handling.md).
 
 `Result<T, E>` and `?` are NZ only.
 

@@ -49,7 +49,7 @@ void Main(string[] args) {
 }
 ```
 
-- **Moving out of a field or a list element is an error**: the object or list keeps owning it. `var t = l[i];` of a class element is a read-only alias of the element that ends when the collection may change (see Ownership, "Reading an element through an alias").
+- **A field can be moved out of a variable the function owns**; the rest of the variable stays usable (see [Ownership: Moving out of a field](+/Ownership.md#moving-out-of-a-field)). It cannot be moved out of an `in` parameter or of an object with a `Dispose`. **Moving out of a list element is an error**: the list keeps owning it. `var t = l[i];` of a class element is a read-only alias of the element that ends when the collection may change (see Ownership, "Reading an element through an alias").
 
 - **A union moves as a whole.** A union written `[#Copy]`, whose cases must all copy as plain data, is copied; any other moves. Dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case for reading (`ref Cat c` for writing), so a case cannot be moved out of a union.
 - **Generics are checked once**, with `T` as an owned type. A generic function that takes an element out of `List<T>` is refused even if only `int` uses it.
