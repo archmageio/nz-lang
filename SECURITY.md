@@ -8,7 +8,9 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.133.
+No memory hole outside `unsafe` is known in nzc 0.0.134.
+
+One is fixed in 0.0.134. It is in 0.0.133 and earlier versions, and was found on 2026-12-31: a borrow set to a variable of a `try` block could be read after an exception left the block, as in `try { int inner = 42; r = in inner; Boom(); r = in outer; } catch (Exception e) { }` with a use of `r` below it. The variable was gone by then, so the program read a dead place on the stack. A `finally` and a `defer` had the same hole.
 
 Two are fixed in 0.0.133. Both are in 0.0.132 and earlier versions, and were found on 2026-12-31:
 
