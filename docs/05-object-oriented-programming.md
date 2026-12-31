@@ -967,7 +967,7 @@ void Main(string[] args) {
 }
 ~~~
 
-**Any call may replace a static.** A function the compiler does not see at this point could assign `head = null`, which drops the node. So while something an owned static holds is in use, a call that may run NZ code is checked. Such a call is any call of a function, method, local function or static method, and `new T()` when a field initializer of `T` calls one. Calls of the standard library (`Console`, `List`, `Diag`, `string`) and `Abort`/`Assert` are not.
+**Any call may replace a static.** A function the compiler does not see at this point could assign `head = null`, which drops the node. So while something an owned static holds is in use, a call that may run NZ code is checked. Such a call is any call of a function, method, local function or static method, and `new T()` when a field initializer or the constructor of `T` may replace a static. So does a `Dispose` that may replace one, where its value is dropped. Calls of the standard library (`Console`, `List`, `Diag`, `string`) and `Abort`/`Assert` are not.
 
 - Inside a `foreach` over a collection an owned static holds, such a call is an error.
 - A pattern variable that borrows from an owned static (`if (head is Node h)`) can no longer be used after such a call. Test the static again after the call.

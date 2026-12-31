@@ -8,7 +8,7 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.134.
+No memory hole outside `unsafe` is known in nzc 0.0.135.
 
 One is fixed in 0.0.134. It is in 0.0.133 and earlier versions, and was found on 2026-12-31: a borrow set to a variable of a `try` block could be read after an exception left the block, as in `try { int inner = 42; r = in inner; Boom(); r = in outer; } catch (Exception e) { }` with a use of `r` below it. The variable was gone by then, so the program read a dead place on the stack. A `finally` and a `defer` had the same hole.
 
@@ -19,7 +19,12 @@ Two are fixed in 0.0.133. Both are in 0.0.132 and earlier versions, and were fou
 
 One is fixed in 0.0.132. It is in 0.0.131 and earlier, and was found on 2026-12-31: a method that is not `mut`, a getter or an `in` parameter could write through a `Span<T>` it reaches, as in `public void Reset() { s[0] = [7]; }` where `s` is a field of a `ref struct`. The caller could still borrow the element that this freed. The method has to be `mut` now. The same version refuses a change of an object inside a `ref` that a condition chose, `ref (b ? p : q).L`, while a part of the object is borrowed.
 
-One is known inside `unsafe`: a `ref` to a whole `static mut` does not keep what the static holds alive, so a call that replaces the static can free what is still read through that `ref`.
+Two that need `unsafe` are fixed in 0.0.135, both in 0.0.134 and earlier versions:
+
+- A `ref` to a whole `static mut` that a variable keeps did not protect what the static holds, so a call that replaces the static could free what was still read through that `ref`.
+- A constructor, a lambda given to a library method, `ToString` in an interpolated string or a `Dispose` could replace a static that was still borrowed.
+
+One limit inside `unsafe` stays: a function that is lent what a `static mut` holds may replace that static and free it. The author of the `unsafe` block vouches that this does not happen (guide, Ownership, "Statics").
 
 Five are fixed in 0.0.131. All five are in 0.0.130, and all five change an object through a second name while a part of it is borrowed. The change is refused now when it goes through:
 
