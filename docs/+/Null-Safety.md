@@ -41,7 +41,7 @@ The compiler tracks, syntactically, the local variables and parameters (except `
 | `x != null && ...` | the right operand of `&&` |
 | `x == null \|\| ...` | the right operand of `\|\|` |
 | `x != null ? ... : ...` | the first arm of the ternary |
-| `while (x != null)` | the loop body |
+| `while (x != null)`, `for (...; x != null; ...)` | the loop body, not the step of the `for` |
 | `x ??= v;` as a single statement inside a block | the rest of that block, for local variables and for fields (see below) |
 | `x = value;` as a single statement inside a block, `value` not optional | the rest of that block, for local variables and for fields (see below) |
 | `if (x == null) { return; }` (any test that fails to hold on the path that continues) | the statements after the `if`, in the same block; never past the end of a loop body or of a `defer`red statement, braced or not |
