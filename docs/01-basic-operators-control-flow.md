@@ -457,6 +457,29 @@ Over any other type (an enum, `int`, `string?`) a statement may leave values out
 
 **Temporaries.** A value made on the spot that a `switch` or an `is` tests lives until the end of the statement that holds it, so a binding into it is valid for the whole statement; for an `if`, that is both branches.
 
+A loop tests its condition again on every turn, so what the condition tested ends with the turn. The body of a `while` and of a `for` sees the variables of the condition and what it proves (`x != null`). They end before the step of the `for`, which does not see them, and before the condition is tested again:
+
+```nz output="1 2 3 end\n"
+import std.io.Console;
+
+class Node {
+    public int Value { get; }
+    public Node(int value) { Value = value; }
+}
+
+Node? Next(int i) {
+    if (i >= 3) return null;
+    return new Node(i + 1);
+}
+
+void Main() {
+    for (int i = 0; Next(i) is Node n; i++) {
+        Console.Write($"{n.Value} ");
+    }
+    Console.WriteLine("end");
+}
+```
+
 ### 1.6.2 Loops
 
 `break` is only valid inside a loop or a `switch` statement, and `continue` inside a loop:

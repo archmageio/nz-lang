@@ -543,6 +543,8 @@ byte b = 300;
 
 **Binary numeric promotion.** An arithmetic, bitwise or comparison operator promotes both operands to one type: if one is `double` the result is `double`, else if one is `float` it is `float`; else `ulong` if one is `ulong`; else `long` if one is `long`; else `uint` when both are unsigned among `byte`, `ushort`, `uint`; `uint` with a signed `sbyte`, `short` or `int` gives `long`; everything else is `int`. So `byte + byte` is an `int` (assigning it to a `byte` is an error; cast it), and `byte * 2.5` is a `double`. `nint` and `nuint` follow the same pattern at pointer width: `nint + int` is `nint`, `nuint + uint` is `nuint`, `nint + uint` is `long`. A `ulong` cannot be mixed with a signed type, and neither can `nuint`: there is no integer type that holds both, and the error says so. An integer constant that fits the other operand joins it (`ul + 5` is `ulong`, `u + 5` is `uint`).
 
+**Rounding.** Each operation on `float` and `double` rounds its own result, on every machine: with `double p = x * y`, `p - x * y` is 0.
+
 ```nz fragment output="2 3 8 7 10 11 12 6 1.5 15\n"
 byte b = 1;
 sbyte sb = 2;
