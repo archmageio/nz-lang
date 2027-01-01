@@ -8,7 +8,13 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.138.
+No memory hole outside `unsafe` is known in nzc 0.0.139.
+
+Three are fixed in 0.0.139. All three are in 0.0.138 and earlier versions, and were found on 2027-01-01 and 2027-01-02. Each reads an object that is not there yet, which ends the program with a segmentation fault:
+
+- A `required` member could be read before it had a value: `new B()` did not ask for one that the base class declares, `where T : new()` accepted a type with one, a constructor could read it after `: this(...)` or in a derived class, and `Dispose` ran on an object when a value of its object initializer threw.
+- A lambda in a constructor, or a local function used as a value there, could read a field before its first assignment, as in `Action f = () => Console.WriteLine(l.S); f(); l = new L();`.
+- The object initializer ran although the constructor had thrown, and stored its values in an object that did not exist.
 
 One is fixed in 0.0.137. It is in 0.0.136 and earlier versions, and was found on 2026-12-31: a value that the condition of a loop tests with a variable was dropped only after the condition had made the next one. With a `ref struct G` whose `Dispose` reads what it borrows, `while (Rep(ref b) && Mk(in b) is G g) { }` read the value that `Rep` had replaced and freed.
 

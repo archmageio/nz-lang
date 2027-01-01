@@ -545,6 +545,6 @@ void Main() {
 - A thread cannot outlive what it uses: its lambda owns what it captures, and a handle waits for its thread when it is dropped.
 - A lock cannot be left locked: the guard unlocks when it is dropped, on every way out of its block, an exception included.
 
-Ownership does not prevent a deadlock, where two threads each wait for a lock the other holds. Take several locks in the same order on every thread. A thread that locks again a lock it holds, or writes an `RwLock<T>` it reads, stops the program instead of waiting for itself.
+Ownership does not prevent a deadlock, where two threads each wait for a lock the other holds. Take several locks in the same order on every thread. A thread that locks again a `Mutex<T>` it holds, or locks an `RwLock<T>` it writes, or writes one it reads, stops the program instead of waiting for itself. Reading an `RwLock<T>` again while the thread already reads it is fine: the lock is given back with the last of its guards.
 
 Previous: [6. Exceptions and error handling](06-exceptions-and-error-handling.md#6-exceptions-and-error-handling) · [Contents](README.md) · Next: [8. Generics](08-generics.md#8-generics)

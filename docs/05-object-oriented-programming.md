@@ -406,7 +406,7 @@ void Main(string[] args) {
 }
 ```
 
-`: this(...)` runs another constructor of the same type first. A field without an initial value whose type has no default (`Name` above, a class) must be assigned on **every path** of every constructor that does not chain, before it is read and before `this` is used (a method call, `this` passed as a value). A local function called, or a `defer` that runs, while such a field is unassigned counts as a read. The arguments of `: this(...)` run before any constructor, so they may use the parameters and constants but no member of the object and no `this`. A constructor that chains starts with every field assigned:
+`: this(...)` runs another constructor of the same type first. A field without an initial value whose type has no default (`Name` above, a class) must be assigned on **every path** of every constructor that does not chain, before it is read and before `this` is used (a method call, `this` passed as a value). A local function called, or a `defer` that runs, while such a field is unassigned counts as a read; so does a lambda, or a local function used as a value, written where the field is unassigned, since it may be called at once. The arguments of `: this(...)` run before any constructor, so they may use the parameters and constants but no member of the object and no `this`. After `: this(...)` every field is assigned, except the `required` ones, which the object initializer sets later (below):
 
 ```nz error="is not assigned on every path"
 package main;
@@ -466,7 +466,7 @@ void Main(string[] args) {
 }
 ```
 
-A `required` member is set by the object initializer of every `new`; it has no initial value. A `readonly` field is assigned only by its initial value and by the constructors of its type (through `F` or `this.F`), and never by an object initializer. The parts of a `readonly` struct field are the field: they are not assigned or passed by `ref` elsewhere either. Outside those constructors a `mut` method cannot be called on a `readonly` struct field (NZ1981), while a method that only reads can. A `new` that leaves a `required` member out is an error:
+A `required` member is set by the object initializer of every `new`, an inherited one too; it has no initial value. Until the initializer has finished, no code reads the member: a constructor of the type or of a class derived from it may read it only after assigning it itself, a type with a `required` member does not satisfy `where T : new()` (`new T()` could not set it), and when a value of the initializer throws, the object is freed without running its `Dispose`. A `readonly` field is assigned only by its initial value and by the constructors of its type (through `F` or `this.F`), and never by an object initializer. The parts of a `readonly` struct field are the field: they are not assigned or passed by `ref` elsewhere either. Outside those constructors a `mut` method cannot be called on a `readonly` struct field (NZ1981), while a method that only reads can. A `new` that leaves a `required` member out is an error:
 
 ```nz error="must set the required member"
 package main;
