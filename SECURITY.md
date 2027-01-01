@@ -8,7 +8,7 @@ NZ is experimental and not meant for production. Reports of security problems ar
 - A source file that crashes `nzc`, or makes `nzc` run code while it checks or builds the file.
 - A fault in the runtime library that a program without `unsafe` can reach, such as an overflow in the string, file or network functions.
 
-No memory hole outside `unsafe` is known in nzc 0.0.137.
+No memory hole outside `unsafe` is known in nzc 0.0.138.
 
 One is fixed in 0.0.137. It is in 0.0.136 and earlier versions, and was found on 2026-12-31: a value that the condition of a loop tests with a variable was dropped only after the condition had made the next one. With a `ref struct G` whose `Dispose` reads what it borrows, `while (Rep(ref b) && Mk(in b) is G g) { }` read the value that `Rep` had replaced and freed.
 

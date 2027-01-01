@@ -1357,7 +1357,55 @@ void Main(string[] args) {
 }
 ~~~
 
-The value is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, or when another borrow of it is still in use. A struct without `[#Copy]` is taken over only when it holds nothing but plain data: numbers, `bool`, `char`, enums, and optionals, tuples and structs of these. A struct that holds anything else, such as a string, a handle, an object or a list, is read where it is stored. In all these cases a variable without `mut` borrows.
+A value made on the spot, by `new` or by a call that returns no borrow, has no other owner. So a variable written `mut` owns what it matched there, and it may be moved on, in `is` and in a `switch`, whole or in part, also when the type has a `Dispose`:
+
+```nz output="sum report 2\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Job {
+    public string Name { get; }
+    public Job(string name) { Name = name; }
+}
+
+Job? Next(int i) {
+    return i switch { 0 => new Job("sum"), 1 => new Job("report"), _ => null };
+}
+
+void Main() {
+    mut var done = new List<Job>();
+    for (int i = 0; Next(i) is mut Job job; i++) {
+        done.Add(job);
+    }
+    foreach (var job in done) {
+        Console.Write($"{job.Name} ");
+    }
+    Console.WriteLine(done.Count);
+}
+```
+
+Without `mut` the variable only reads the value, which ends with its statement (for a loop condition, with its turn):
+
+~~~nz error="cannot move out of `job`"
+package main;
+
+import std.collections.List;
+
+class Job { }
+
+Job? Next() => new Job();
+
+void Main() {
+    mut var done = new List<Job>();
+    if (Next() is Job job) {
+        done.Add(job);
+    }
+}
+~~~
+
+The value of a variable is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, or when another borrow of it is still in use. A struct without `[#Copy]` is taken over only when it holds nothing but plain data: numbers, `bool`, `char`, enums, and optionals, tuples and structs of these. A struct that holds anything else, such as a string, a handle, an object or a list, is read where it is stored. In all these cases a variable without `mut` borrows.
 
 ## Arrays and lists made from their elements
 
