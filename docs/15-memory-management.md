@@ -49,9 +49,9 @@ void Main(string[] args) {
 }
 ```
 
-- **A field can be moved out of a variable the function owns**; the rest of the variable stays usable (see [Ownership: Moving out of a field](+/Ownership.md#moving-out-of-a-field)). It cannot be moved out of an `in` parameter or of an object with a `Dispose`. **Moving out of a list element is an error**: the list keeps owning it. `var t = l[i];` of a class element is a read-only alias of the element that ends when the collection may change (see Ownership, "Reading an element through an alias").
+- **A field can be moved out of a variable the function owns**; the rest of the variable stays usable (see [Ownership: Moving out of a field](+/Ownership.md#moving-out-of-a-field)). It cannot be moved out of an `in` parameter or of an object with a `Dispose`. **Moving out of a list element is an error**: the list keeps owning it. `in var t = in l[i];` keeps a borrow of the element (see [Ownership: Keeping an element in a variable](+/Ownership.md#keeping-an-element-in-a-variable)).
 
-- **A union moves as a whole.** A union written `[#Copy]`, whose cases must all copy as plain data, is copied; any other moves. Dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case for reading (`ref Cat c` for writing). A plain `is` over a local that is not used again gives the case away, so it can be moved (`if (p is Cat c) { cats.Add(c); }`); a `switch` only lends it.
+- **A union moves as a whole.** A union written `[#Copy]`, whose cases must all copy as plain data, is copied; any other moves. Dropping it drops the case it holds. A `switch` or `is` borrows the union it tests, and a binding (`Cat c`) borrows the case for reading (`ref Cat c` for writing). `mut Cat c` takes the case over, so it can be moved (`if (p is mut Cat c) { cats.Add(c); }`).
 - **Generics are checked once**, with `T` as an owned type. A generic function that takes an element out of `List<T>` is refused even if only `int` uses it.
 - Forms the checker cannot prove safe are refused with `not supported yet:` and a way to rewrite them. The words are a marker: they mean a gap in the compiler, not a rule of the language, and `nzc check --format json` reports such a diagnostic with `"kind": "not_supported_yet"` (see [Compiler](+/Compiler.md#diagnostics-for-tools)).
 
@@ -59,8 +59,8 @@ void Main(string[] args) {
 
 The rules are in [Ownership: Borrowing](+/Ownership.md#borrowing-in-and-ref) and [One writer or many readers](+/Ownership.md#one-writer-or-many-readers).
 
-- **A borrow lasts until its last use.** `in` lends for reading, `ref` lends for writing. The compiler checks each function on its own, along every path through it: while a borrow is in use, what it borrows cannot be changed, moved or dropped (and, for a borrow for writing, not used in any other way). The borrow of an argument ends when the call returns; a pattern variable, an alias of an element and the loop of a `foreach` borrow until their last use. An `in` parameter is a read-only reference, also for value types: a change to the caller's storage during the call (by an `unsafe` callee writing a static, or through another handle to a shared object) is seen through it, except through an `in string`, which keeps the value the call started with (see [Ownership: Strings](+/Ownership.md#strings)). One `ref` (or moved) argument cannot share storage with another argument of the same call, and a `foreach` borrows the collection it walks.
-- **Writing takes a word.** A plain `foreach` variable only reads its element, and `foreach (ref var x in xs)` lends it for writing ([Ownership](+/Ownership.md#foreach-borrows-its-collection)). A `var` that keeps a borrow a function returns only reads through it, and `ref var x = ref F(ref a);` writes ([Ownership](+/Ownership.md#borrows-where-values-go)). A pattern variable only reads what it matched, and `p is ref Cat c` lends it for writing ([Ownership](+/Ownership.md#what-a-pattern-variable-may-do)).
+- **A borrow lasts until its last use.** `in` lends for reading, `ref` lends for writing. The compiler checks each function on its own, along every path through it: while a borrow is in use, what it borrows cannot be changed, moved or dropped (and, for a borrow for writing, not used in any other way). The borrow of an argument ends when the call returns; a pattern variable, a variable declared with `in` or `ref` and the loop of a `foreach` borrow until their last use. An `in` parameter is a read-only reference, also for value types: a change to the caller's storage during the call (by an `unsafe` callee writing a static, or through another handle to a shared object) is seen through it, except through an `in string`, which keeps the value the call started with (see [Ownership: Strings](+/Ownership.md#strings)). One `ref` (or moved) argument cannot share storage with another argument of the same call, and a `foreach` borrows the collection it walks.
+- **Writing takes a word.** A plain `foreach` variable only reads its element, and `foreach (ref var x in xs)` lends it for writing ([Ownership](+/Ownership.md#foreach-borrows-its-collection)). A variable without `in` or `ref` owns its value: `in var x = in F(in a);` keeps a borrow a function returns for reading, and `ref var x = ref F(ref a);` for writing ([Ownership](+/Ownership.md#borrows-where-values-go)). A pattern variable only reads what it matched, `p is ref Cat c` lends it for writing, and `p is mut Cat c` takes it over ([Ownership](+/Ownership.md#what-a-pattern-variable-may-do)).
 - **Local functions borrow what they read.** A local function reads the variables around it as a read-only borrow that lasts for each call; it cannot move, assign or lend them by `ref`, and each call counts as a read of every variable it reads ([Ownership](+/Ownership.md)).
 
 Outline:
@@ -313,7 +313,7 @@ void Main(string[] args) {
 }
 ~~~
 
-An element read into a variable is an alias of the element, as for a list: a borrow of the element for reading, so the table cannot change while the alias is still used:
+`in var node = in nodes[id];` keeps a borrow of an element, as for a list, so the table cannot change while `node` is still used:
 
 ```nz error="while it is borrowed for reading"
 package main;
@@ -327,7 +327,7 @@ public class Node {
 void Main(string[] args) {
     mut var nodes = new Table<Node>();
     var id = nodes.Add(new Node());
-    var node = nodes[id];
+    in var node = in nodes[id];
     nodes.Remove(id);
     Console.WriteLine(node.Name);
 }

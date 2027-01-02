@@ -129,8 +129,9 @@ Access is set by a keyword, never by the first letter.
 Every value has one **owner**, the variable or field that holds it. When the owner's scope ends, the value is dropped and freed at once, in a fixed order. Numbers, `bool`, `char`, enums, strings and types written `[#Copy]` are copied; every other value (class objects, lists, structs, unions) **moves**:
 
 - `var b = a;` moves `a` into `b`; `a` cannot be used afterwards. Passing a value to a parameter without a modifier moves it too.
-- `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. An array handed to a `Span<T>` parameter takes `ref` too, `Fill(ref a)`, since the function may write its elements.
-- A name that stands for a part of another value only reads it. `ref` lends the part for writing: `foreach (ref var x in xs)`, `if (p is ref Cat c)`, `ref var x = ref a[0];`. `p is mut Cat c` gives a variable of its own.
+- `in x` lends `x` for reading, `ref x` lends it for writing, `out x` lets the call give it its first value. The modifier is written at the parameter and at the call. An array handed to a `ReadOnlySpan<T>` parameter takes `in` too, `Sum(in a)`, and one handed to a `Span<T>` parameter `ref`, `Fill(ref a)`, since the function may write its elements. A call of a function value is no exception: `f(x)` moves `x`, `f(in x)` lends it.
+- **Without `in` or `ref` nothing is borrowed, except by a loop or pattern variable, which only reads.** So `var x = xs[0];` copies the element, and is an error when the element moves: `in var x = in xs[0];` borrows it.
+- `ref` lends a part for writing: `foreach (ref var x in xs)`, `if (p is ref Cat c)`, `ref var x = ref a[0];`. `p is mut Cat c` takes the value over into a variable of its own.
 - **One writer or many readers:** while a `ref` borrow lives, nothing else may use the value; while `in` borrows live, nobody may change it.
 - A borrow cannot outlive its owner. A class field cannot keep a borrow; only a `ref struct` can.
 - `[#Copy]` before a struct or union of plain data says that it is copied. `[#Clone]` before a type gives it a `Clone()` method for an explicit copy.

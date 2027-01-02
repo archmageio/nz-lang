@@ -34,7 +34,7 @@ A refusal that says **not supported yet** (`"kind": "not_supported_yet"` in `nzc
 | `s!` on a null `s`, expecting the error at a later use | `!` checks where it is written: `s!` on a null value throws `NullReferenceException` there; on `int?` it is an error | check with `!= null`, or read `.Value` of a value type ([24](#24-x-checks-where-it-is-written)) |
 | `foreach (var c in list) c.N = 5;`, expecting the object in the list to change | a `foreach` variable only reads its element, also when the element is a class object | `foreach (ref var c in list) c.N = 5;` ([25](#25-change-needs-mut)) |
 | `if (a is B b) b.N = 5;`, expecting the tested object to change | a pattern variable only reads the value it matched | `if (a is ref B b) b.N = 5;` ([25](#25-change-needs-mut)) |
-| `var x = F(ref a); x = 9;`, expecting the place `F` returns to change | a `var` that keeps a borrow only reads through it | `ref var x = ref F(ref a);`, or `mut int x = F(ref a);` for a copy ([25](#25-change-needs-mut)) |
+| `var x = F(ref a); x = 9;`, expecting the place `F` returns to change | a variable without `ref` or `in` owns its value, so `x` is a copy | `ref var x = ref F(ref a);`, or `mut int x = F(ref a);` for a copy that changes ([25](#25-change-needs-mut)) |
 | `int n = 0; n += 1;`, `list.Add(x)` on a plain `var` | a variable, a parameter and the object of a public method are read-only unless written `mut` | `mut int n = 0;`, `mut var list = ...`, `mut void Add()` ([25](#25-change-needs-mut)) |
 
 ## 1. Assignment moves an owned value
@@ -412,7 +412,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A marker the parameter does not have is refused the same way. A `Span<T>` parameter can write what it views, so an array handed to it takes `ref`: `Fill(ref a)`. This holds for the standard library too: `Array.Sort(ref a)`. For an `in` parameter of the standard library the marker may be written or left out (`Encoding.UTF8.GetString(in b)` or `GetString(b)`); a string or a number takes none (`a.CompareTo(b)`). The receiver of an extension method and the operands of an operator never take one.
+A marker the parameter does not have is refused the same way. A `Span<T>` parameter can write what it views, so an array handed to it takes `ref`: `Fill(ref a)`; for a `ReadOnlySpan<T>` parameter it takes `in`: `Sum(in a)`. This holds for the standard library too: `Array.Sort(ref a)`. For an `in` parameter of the standard library the marker may be written or left out (`Encoding.UTF8.GetString(in b)` or `GetString(b)`); a string or a number takes none (`a.CompareTo(b)`). The receiver of an extension method and the operands of an operator never take one.
 
 ## 16. `out` parameters
 
@@ -778,7 +778,7 @@ void Main(string[] args) {
 }
 ~~~
 
-The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a public or `protected` method that changes its object is declared `mut void M()` (a method only its type can name needs no `mut`: the compiler sees from its body that it changes its object), and a `get` accessor may not change its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word. A `foreach` variable, a pattern variable and a `var` that keeps a borrow only read; `foreach (ref var x in xs)`, `p is ref Cat c` and `ref var x = ref a[0];` lend the value for writing. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
+The same holds for the rest of the program: a by-value parameter is assigned only when it is written `mut int x`; a field is written through a mutable path (a `mut` variable, a `ref` parameter, `this` in a `mut` method); a public or `protected` method that changes its object is declared `mut void M()` (a method only its type can name needs no `mut`: the compiler sees from its body that it changes its object), and a `get` accessor may not change its object; a static that is assigned is `static mut`. A `for` header variable is mutable without the word. A `foreach` variable, a pattern variable and a variable declared with `in` only read; `foreach (ref var x in xs)`, `p is ref Cat c` and `ref var x = ref a[0];` lend the value for writing. A `mut` that nothing needs is a warning. [Ownership: Changing a value](Ownership.md#changing-a-value-mut) has the full rules.
 
 ```nz output="2 1\n"
 package main;

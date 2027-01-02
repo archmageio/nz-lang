@@ -86,7 +86,7 @@ void Main(string[] args) {
 
 ### Fields and elements: a mutable path
 
-A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, a variable declared with `ref` (a local, a `foreach` variable or a pattern variable), or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. A plain `foreach` variable, a pattern variable with neither `ref` nor `mut`, and a `var` that keeps a borrow only read, so no path to a change starts there.
+A field takes no `mut`. A field or an element can be written when the path to it is mutable: it starts at a `mut` variable, a `for` header variable, a `ref` or `out` parameter, a variable declared with `ref` (a local, a `foreach` variable or a pattern variable), or `this` in a method that may change its object (below). The same holds for a method that changes what it is called on, such as `List<T>.Add`: the variable that holds the list must be `mut`. A plain `foreach` variable, a pattern variable with neither `ref` nor `mut`, and a variable declared with `in` only read, so no path to a change starts there.
 
 ~~~nz error="cannot assign to `p.x`: `p` is not `mut`"
 package main;
@@ -226,7 +226,7 @@ A static that the program assigns is declared `static mut`, at the top level or 
 
 ### A `mut` that changes nothing
 
-`mut` on a variable or parameter that is never changed is a warning, so that `mut` always marks what does change. For `mut var (a, b)`, one name that changes is enough.
+`mut` on a variable or parameter that is never changed is a warning, so that `mut` always marks what does change. For `mut var (a, b)`, one name that changes is enough, and for a pattern variable a move out of it is.
 
 ~~~nz warning="variable `limit` is declared `mut` but never changed"
 package main;
@@ -447,7 +447,7 @@ Inside a generic function a value of type `T`, and so a `Pair<T>`, always moves,
 
 When the type holds plain data only, the help of each of these names the type to mark. It does not name one when a field keeps the type from being `[#Copy]`: then lend the value, move it, or call `.Clone()`.
 
-NZ4331 appears where a function is used as a value. A function value lends each argument that moves, so a function that takes such an argument over cannot be one:
+NZ4331 appears where a function is used as a value. The parameter of a function value only reads an argument that moves, so a function that takes such an argument over cannot be one:
 
 ~~~nz error="`Area` takes a parameter of type `Size` by value"
 package main;
@@ -464,7 +464,7 @@ void Main(string[] args) {
 }
 ~~~
 
-With `in`, a lambda lends the value on, and the caller keeps it:
+Let the function take the value with `in`, and pass a lambda that lends it on. A call of a function value follows the rule of every call: `f(a)` moves a value that moves, and `f(in a)` lends it, so the caller keeps it:
 
 ```nz output="6 6\n"
 package main;
@@ -481,7 +481,7 @@ int Area(in Size s) => s.width * s.height;
 void Main(string[] args) {
     Func<Size, int> f = s => Area(in s);
     Size a = new Size { width = 2, height = 3 };
-    Console.WriteLine($"{f(a)} {f(a)}");
+    Console.WriteLine($"{f(in a)} {f(in a)}");
 }
 ```
 
@@ -848,8 +848,7 @@ class Stack {
     public mut Node? Pop() {
         Node? top = Head;
         Head = null;
-        if (top is Node t) {
-            mut Node n = t;
+        if (top is mut Node n) {
             Head = n.Next;
             n.Next = null;
             return n;
@@ -944,7 +943,7 @@ void Main(string[] args) {
 }
 ```
 
-What is behind any other borrow cannot be moved out (a field of `this` in a method that does not change its object, of an `in` parameter, of a pattern variable that borrows), nor a field of a value whose type has a `Dispose` method, which needs the whole value when it is dropped. A list keeps owning its elements, so an element cannot be moved out either:
+What is behind any other borrow cannot be moved out (a field of `this` in a method that does not change its object, of an `in` parameter, of a pattern variable without `mut`), nor a field of a value whose type has a `Dispose` method, which needs the whole value when it is dropped. A list keeps owning its elements, so an element cannot be moved out either:
 
 ```nz error="cannot move out of a collection element"
 package main;
@@ -989,9 +988,9 @@ void Main(string[] args) {
 }
 ```
 
-### Reading an element through an alias
+### Keeping an element in a variable
 
-`var t = l[i];` (or `Token t = l[i];`) where the element is an object of a class does not move it: `t` is a **read-only alias** of the element, which the collection keeps owning (it reads the same element in place). This works for list, array and dictionary elements, also through fields and `in` or `ref` parameters. No count changes and nothing is freed when `t` ends. A type written for the variable must be the element's own type, a base class of it or an interface it implements. An element does not become a union or a `T?` this way (NZ2035); lend it with `in` to a function that takes one (`F(in l[i])`).
+A variable without `in` or `ref` owns its value. So `var t = l[i];`, where the element is a value that moves, is the same error (NZ2035). `in var t = in l[i];` keeps a borrow of the element: `t` reads it in place, and the collection keeps owning it. This works for the elements of lists, arrays, dictionaries and tables. An element that copies needs no word: `int n = l[i];` is a copy.
 
 ```nz output="2 b\n"
 package main;
@@ -1008,13 +1007,13 @@ void Main(string[] args) {
     mut List<Token> tokens = new List<Token>();
     tokens.Add(new Token { Kind = 1, Text = "a" });
     tokens.Add(new Token { Kind = 2, Text = "b" });
-    var t = tokens[1];
+    in var t = in tokens[1];
     Console.WriteLine($"{t.Kind} {t.Text}");
     tokens.Clear();
 }
 ```
 
-The alias is a borrow of the element for reading, which lasts until its last use. While it is still used later, anything that may change the collection or what holds it is an error (`Add`, `Remove`, `Clear`, `l[i] = ...`, replacing or moving `l` or its owner, passing it by `ref`, a method of the owner that changes it (see below), on any path, in a loop's next iteration, a `defer` or a `when` guard). After its last use the collection may change:
+The borrow lasts until its last use. While it is still used later, anything that may change the collection or what holds it is an error (`Add`, `Remove`, `Clear`, `l[i] = ...`, replacing or moving `l` or its owner, passing it by `ref`, a method of the owner that changes it (see below), on any path, in a loop's next iteration, a `defer` or a `when` guard). After its last use the collection may change:
 
 ```nz error="while it is borrowed for reading"
 package main;
@@ -1029,13 +1028,13 @@ class Token {
 void Main(string[] args) {
     mut List<Token> tokens = new List<Token>();
     tokens.Add(new Token());
-    var t = tokens[0];
+    in var t = in tokens[0];
     tokens.Add(new Token());
     Console.WriteLine(t.Kind);
 }
 ```
 
-A method that changes its object (a `mut` method, or a `set` accessor) borrows the whole object for writing while it runs, so it cannot be called while an alias of one of the object's collections is still used later. Different fields of one variable are borrowed apart (`a.X` and `a.Y`, and properties that only return a field), but a method call is not. So a parser keeps the values it needs from a token before it moves on:
+A method that changes its object (a `mut` method, or a `set` accessor) borrows the whole object for writing while it runs, so it cannot be called while a borrow of an element of one of the object's collections is still used later. Different fields of one variable are borrowed apart (`a.X` and `a.Y`, and properties that only return a field), but a method call is not. So a parser keeps the values it needs from a token before it moves on:
 
 ```nz error="while it is borrowed for reading"
 package main;
@@ -1054,7 +1053,7 @@ class Parser {
     public mut void Advance() { Pos++; }
 
     public mut void Run() {
-        var t = Tokens[Pos];
+        in var t = in Tokens[Pos];
         Advance();
         Console.WriteLine(t.Kind);
     }
@@ -1085,7 +1084,7 @@ class Parser {
     public mut void Advance() { Pos++; }
 
     public mut void Run() {
-        var t = Tokens[Pos];
+        in var t = in Tokens[Pos];
         int kind = t.Kind;
         Advance();
         Console.WriteLine($"{kind} {Tokens[Pos].Kind}");
@@ -1102,9 +1101,7 @@ void Main(string[] args) {
 
 A method of an interface, and a default member a type takes from one, changes its object when it is written `mut`. Such a method is not called through a `Shared<T>` or `Arc<T>` handle, which reaches its object for reading only; through the `BorrowMut()` of a `RefCell<T>`, the cell checks the call when the program runs.
 
-It is read-only, as an `in` parameter: `t.Kind = 1`, `t.Kind++`, a method that changes `t`, `ref` of `t` or of its parts, and assigning `t` are refused (change the element through the collection after the last use of `t`). The same holds for a variable that reads the element through `t`: a pattern variable (`t is Token x`, a `switch` case), or the variable of a `foreach` over a part of `t`. It cannot be moved either (`return t`, `other = t`, `l.Add(t)`, a by-value argument); pass it with `in`. Returning an element (`Token Cur(in List<Token> l, int i) { return l[i]; }`) stays refused: use the alias inside the function, or return a copy of the values you need.
-
-Not aliases (the earlier error stays): an element of an owned struct type, an element of a temporary collection, a declared type that is neither the element's own nor a base class or an interface of it (`Token? t = l[0]` for a `List<Token>`, or a union that has `Token` as a case), and a choice between elements (`c ? l[0] : l[1]`). An element inside a `Shared<T>` object is refused (`not supported yet`).
+`t` is read-only, as an `in` parameter: `t.Kind = 1`, a method that changes `t` and `ref` of `t` or of its parts are refused. It cannot be moved either (`return t`, `other = t`, `l.Add(t)`, a by-value argument); pass it with `in`. To change the element, write `ref var t = ref l[i];`. Returning an element (`Token Cur(in List<Token> l, int i) { return l[i]; }`) is refused too: return a borrow (`in Token Cur(...)` with `return in l[i];`) or a copy of the values you need. An element inside a `Shared<T>` object cannot be kept in a variable (`not supported yet`).
 
 ## Tuples
 
@@ -1151,7 +1148,7 @@ void Main(string[] args) {
 
 A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) copies when its declaration says [`[#Copy]`](#copying-and-moving-copy), which needs cases that all copy as plain data. Any other union is moved as a whole, like a struct: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
 
-A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, but not changed. A plain `is` over a local that is not used again gives the case away, so it can be moved (`if (p is Cat c) { cats.Add(c); }`); a `switch` only lends it. `ref Cat c` borrows the case for writing. The union must then be in a place that may change, and the change is seen through the union:
+A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, but not changed. `mut Cat c` takes the case over, so it can be moved (`if (p is mut Cat c) { cats.Add(c); }`). `ref Cat c` borrows the case for writing. The union must then be in a place that may change, and the change is seen through the union:
 
 ```nz output="1 3\n"
 package main;
@@ -1203,7 +1200,7 @@ void Main(string[] args) {
 
 A value made on the spot that a `switch` or `is` tests lives until the end of its statement (see "Freed at scope exit"). A method of a union receives `this` borrowed, as a struct's method does. It cannot change which case the union holds, or a part of that case, through `this`, also when it is written `mut`; write a function that takes the union by `ref`, `void Feed(ref Pet p)`, and test `p` there.
 
-A `switch` binding only borrows the payload of a `Result` (guide section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors)): it reads `ok.Value` but cannot take it. The `?` operator moves the payload out of a `Result` the function owns (see [`?` leaves the function like `return`](#-leaves-the-function-like-return)).
+A plain `switch` binding only borrows the payload of a `Result` (guide section [6.2](../06-exceptions-and-error-handling.md#62-handling-errors)): it reads `ok.Value` but cannot take it. The `?` operator moves the payload out of a `Result` the function owns (see [`?` leaves the function like `return`](#-leaves-the-function-like-return)).
 
 ### What a pattern variable may do
 
@@ -1215,7 +1212,7 @@ A pattern variable names the part it matched and only reads it. One word in fron
 | `p is ref Cat c` | borrows the value for writing; `p` must be a place that may change |
 | `p is mut Cat c` | is a variable of its own: a copy of a value that copies, any other value taken over from `p` |
 
-Over a variable only `is mut` takes the value, and only from a local of this function (or a field of one) that is not used again. A `case mut` or an arm with `mut`, a by-value parameter, a part, a type with `Dispose` and a struct that owns something do not take it (NZ4920); for a parameter write `var own = p;` first and test `own`. Over a value made on the spot `mut` always works.
+See [`mut` takes the value over](#mut-takes-the-value-over) for what `mut` may take.
 
 The words stand in every pattern that names a variable: `case ref Cat c:`, `ref Cat c => ...` in an arm, and `ref var` for a part, as in `{ Toys: ref var t }` and `(_, ref var a)`.
 
@@ -1289,9 +1286,9 @@ if (t is (_, var a)) {
 }
 ```
 
-### A pattern variable can take the value over
+### `mut` takes the value over
 
-When `x is T v` tests a variable the function owns, and `x` is not used again before it gets a new value, `v` takes the value over: `x` is moved into `v`, which owns it from then on: it may move it on, and the value is dropped with `v`, not with `x`. When `x` is still used later, `v` borrows it for reading, as above:
+`x is mut T v`, `case mut T v:` and an arm `mut T v => ...` move the value that was tested into `v`. `v` owns it from then on: it may change it or move it on, and the value is dropped with `v`, not with `x`. `x` needs no `mut` for it, and it cannot be used again before it gets a new value (a value that copies is copied, and `x` stays usable):
 
 ```nz output="rex 1\n"
 package main;
@@ -1308,7 +1305,7 @@ class Dog : Animal {
 void Main(string[] args) {
     mut Animal pet = new Dog();
     mut var kennel = new List<Dog>();
-    if (pet is Dog d) {
+    if (pet is mut Dog d) {
         pet = new Animal();
         Console.Write(d.Name);
         kennel.Add(d);
@@ -1317,7 +1314,7 @@ void Main(string[] args) {
 }
 ```
 
-`v` only reads what it took over, as any variable without `mut` does. `x is mut T v` always gives a variable of its own that may change, and `x` needs no `mut` for it. `x is mut var v` does the same without the type:
+`x is mut var v` does the same without the type. A variable that `mut` made may also change its value:
 
 ```nz output="max\n"
 package main;
@@ -1339,7 +1336,37 @@ void Main(string[] args) {
 }
 ```
 
-When the value cannot be taken over, `mut` is an error. Write `ref` to change the value in its place:
+`mut` takes from a local, a by-value parameter, a part of one of these, and a value made on the spot. In a `switch` over a parameter, each arm can take its case:
+
+```nz output="2 1\n"
+package main;
+
+import std.io.Console;
+import std.collections.List;
+
+class Cat { }
+class Dog { }
+
+union Pet(Cat, Dog);
+
+void Sort(Pet p, ref List<Cat> cats, ref List<Dog> dogs) {
+    switch (p) {
+        case mut Cat c: cats.Add(c); break;
+        case mut Dog d: dogs.Add(d); break;
+    }
+}
+
+void Main(string[] args) {
+    mut List<Cat> cats = [];
+    mut List<Dog> dogs = [];
+    Sort(new Cat(), ref cats, ref dogs);
+    Sort(new Dog(), ref cats, ref dogs);
+    Sort(new Cat(), ref cats, ref dogs);
+    Console.WriteLine($"{cats.Count} {dogs.Count}");
+}
+```
+
+When the tested value is used later, or another borrow of it is still in use, `mut` is an error (NZ4920). So is taking a part of a value whose type has a `Dispose`, which needs the whole value. Write `ref` to change the value in its place:
 
 ~~~nz error="`d` cannot be a variable of its own"
 package main;
@@ -1359,7 +1386,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A value made on the spot, by `new` or by a call that returns no borrow, has no other owner. So a variable written `mut` owns what it matched there, and it may be moved on, in `is` and in a `switch`, whole or in part, also when the type has a `Dispose`:
+A value made on the spot, by `new` or by a call that returns no borrow, has no other owner, so `mut` always works there, also when the type has a `Dispose`:
 
 ```nz output="sum report 2\n"
 package main;
@@ -1406,8 +1433,6 @@ void Main() {
     }
 }
 ~~~
-
-The value of a variable is not taken over when it is an argument of the function, when dropping it runs a `Dispose`, or when another borrow of it is still in use. A struct without `[#Copy]` is taken over only when it holds nothing but plain data: numbers, `bool`, `char`, enums, and optionals, tuples and structs of these. A struct that holds anything else, such as a string, a handle, an object or a list, is read where it is stored. In all these cases a variable without `mut` borrows.
 
 ## Arrays and lists made from their elements
 
@@ -1466,7 +1491,7 @@ void Main(string[] args) {
 }
 ~~~
 
-`Fill(ref a, 7)` lends the whole array, as `Fill(ref a[..], 7)` does. A list is lent with a range, `Fill(ref l[..], 7)`. The declaration of the function decides, not what its body does: a function that only reads takes a `ReadOnlySpan<T>` and is called `Sum(a)`.
+`Fill(ref a, 7)` lends the whole array, as `Fill(ref a[..], 7)` does. A list is lent with a range, `Fill(ref l[..], 7)`. The declaration of the function decides, not what its body does: a function that only reads takes a `ReadOnlySpan<T>` and is called `Sum(in a)`.
 
 A value that nobody else can reach needs no word: `Fill(new int[3], 7)`, `Fill([1, 2], 7)` or the result of a call. The span borrows that temporary, which is freed at the end of the statement.
 
@@ -1509,7 +1534,7 @@ A spread element `..e` in a collection expression only reads `e`: its elements a
 
 ## Borrowing: `in` and `ref`
 
-A borrow lends a value without moving it: `in` borrows it for reading, `ref` for reading and writing, and the owner keeps it. A parameter declared `in` or `ref` borrows its argument for the call. The receiver of a method call, a pattern variable, an alias of an element, the loop of a `foreach` and a lambda that works on the variables around it borrow too.
+A borrow lends a value without moving it: `in` borrows it for reading, `ref` for reading and writing, and the owner keeps it. A parameter declared `in` or `ref` borrows its argument for the call. The receiver of a method call, a pattern variable, the loop of a `foreach` and a lambda that works on the variables around it borrow too.
 
 **A borrow lasts until its last use.** The compiler checks each function on its own, along every path through it (the next iteration of a loop, a `break`, a `return`, the paths an exception takes): from where a borrow is made to the last place it is used. While a borrow for reading is in use, the value it borrows cannot be changed, moved or dropped; while a borrow for writing is in use, the value cannot be used in any other way. After the last use the value is free again. The borrow of an argument ends when the call returns.
 
@@ -1635,9 +1660,9 @@ An optional borrow is tested with `== null`, `!= null` or the pattern `{ }`, as 
 
 ### Borrows where values go
 
-A borrow is a type, so it goes where a value of its type goes. Four places matter most: the result of a call, the variable of a `foreach`, the two arms of `?:` and `??`, and the result of an indexer or a property. In each of them the rule is the same. Where a borrow can be kept, in a local declared `in` or `ref`, in a `var` (for reading), in a `return` of a function that returns a borrow, or in a field of a `ref struct`, the borrow stays a borrow and the borrow checker keeps its owner borrowed while it is used. Where a value is read, as in `string s = ...`, an argument passed by value or an operator, the place is read and its value copied.
+A borrow is a type, so it goes where a value of its type goes. Four places matter most: the result of a call, the variable of a `foreach`, the two arms of `?:` and `??`, and the result of an indexer or a property. In each of them the rule is the same. Where a borrow can be kept, in a local declared `in` or `ref`, in a `return` of a function that returns a borrow, or in a field of a `ref struct`, the borrow stays a borrow and the borrow checker keeps its owner borrowed while it is used. Where a value is read, as in `string s = ...` or `var s = ...`, an argument passed by value or an operator, the place is read and its value copied.
 
-A call of a function that returns a borrow is such a borrow. `var longest = Longest(in names);` keeps `names` borrowed while `longest` is used; `string kept = Longest(in names);` copies the string, so `names` can change afterwards:
+A call of a function that returns a borrow is such a borrow. `in var longest = in Longest(in names);` keeps `names` borrowed while `longest` is used; `string kept = Longest(in names);` (or `var kept`) copies the string, so `names` can change afterwards:
 
 ```nz output="grace\ngrace\n"
 package main;
@@ -1659,7 +1684,7 @@ void Main(string[] args) {
     mut var names = new List<string>();
     names.Add("ada");
     names.Add("grace");
-    var longest = Longest(in names);
+    in var longest = in Longest(in names);
     Console.WriteLine(longest);
     string kept = Longest(in names);
     names.Add("barbara");
@@ -1682,13 +1707,13 @@ in string First(in List<string> names) {
 void Main(string[] args) {
     mut var names = new List<string>();
     names.Add("ada");
-    var first = First(in names);
+    in var first = in First(in names);
     names.Add("grace");
     Console.WriteLine(first);
 }
 ~~~
 
-**A variable that keeps a borrow says whether it writes.** `ref var x = ref F(ref a);` keeps the borrow for writing: a change of `x` is a change of the place that `F` returned. `in var x = in F(in a);` keeps one for reading. The type may stand in place of `var`: `ref int x = ref F(ref a);`. A plain `var x = F(ref a);` keeps the borrow too, but only reads through it. With the type written out, `int x = F(ref a);` copies the value (for a type that copies), and `mut int x = F(ref a);` makes a copy that can change:
+**A variable that keeps a borrow says so.** `ref var x = ref F(ref a);` keeps the borrow for writing: a change of `x` is a change of the place that `F` returned. `in var x = in F(in a);` keeps one for reading. The type may stand in place of `var`: `ref int x = ref F(ref a);`. Without the word the variable owns its value: `var x = F(ref a);` and `int x = F(ref a);` copy a value that copies, and are an error for a value that moves, whose help is the form with `in`. `mut int x = F(ref a);` makes a copy that can change:
 
 ```nz output="1 9 5 9\n"
 package main;
@@ -1703,9 +1728,9 @@ ref int Last(ref List<int> items) {
 void Main(string[] args) {
     mut List<int> l = [3, 1];
     var seen = Last(ref l);
-    Console.Write($"{seen} ");
     ref var last = ref Last(ref l);
     last = 9;
+    Console.Write($"{seen} ");
     mut int copy = Last(ref l);
     Console.Write($"{copy} ");
     copy = 5;
@@ -1713,25 +1738,7 @@ void Main(string[] args) {
 }
 ```
 
-Writing through the plain `var` is an error:
-
-~~~nz error="`var last` keeps the borrow that `Last` returns, for reading only"
-package main;
-
-import std.collections.List;
-
-ref int Last(ref List<int> items) {
-    return ref items[items.Count - 1];
-}
-
-void Main(string[] args) {
-    mut List<int> l = [3, 1];
-    var last = Last(ref l);
-    last = 9;
-}
-~~~
-
-`mut var x = F(ref a);` and `var x = ref a[0];` are errors too (NZ4916), because they do not say whether `x` is the borrow or a variable of its own. Write `ref var x = ref a[0];` for the borrow, `mut int x = a[0];` for a copy. A view is a value of its own type, a `Span<T>`, so `var s = ref a[1..];` is accepted, and `s[0] = 1` writes the element. An optional borrow says `ref` in its type: `mut (ref Node)? n = Find(ref l);`.
+`mut var x = F(ref a);` and `var x = ref a[0];` are errors (NZ4916), because they do not say whether `x` is the borrow or a variable of its own. Write `ref var x = ref a[0];` for the borrow, `mut int x = a[0];` for a copy. A view is a value of its own type, a `Span<T>`, so `var s = ref a[1..];` is accepted, and `s[0] = 1` writes the element. An optional borrow says `in` or `ref` in its type: `(in Node)? n = Find(in l, 7);`, `mut (ref Node)? n = Find(ref l);`.
 
 `foreach (ref var x in c)` borrows each element where it is stored, for writing, and `foreach (in var x in c)` for reading. A plain `foreach (var x in c)` only reads as well; `in` also makes the loop an error when the elements cannot be borrowed in place. The element type itself may stand in place of `var` (another type is an error, NZ4473, because the borrow reaches the element as it is stored). The loop variable is never an optional borrow and takes no lifetime: `foreach ((ref int)? x in a)` is NZ0517, while `foreach (ref int? x in b)` borrows an element of type `int?`. The collection must keep its elements in places of their own: an array, a `List<T>`, a `Span<T>`, or with `in` a `ReadOnlySpan<T>`. A `ref` loop borrows the collection for writing while it runs, so the collection must be `mut` and the body cannot change it otherwise. A dictionary, a set or a text makes each element for the loop, so a borrowing loop over one is an error (NZ4495); walk it with `foreach (var x in c)`.
 
@@ -1830,7 +1837,7 @@ void Main(string[] args) {
 }
 ~~~
 
-An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. A `var` that keeps the result only reads the place; `ref var corner = ref g[3];` keeps it for writing. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
+An indexer or a computed property may return a borrow of a place of its object. Such a member has only `get`: `g[i]` reads the place, and `g[i] = v`, `g[i] += 1` and `ref g[i]` write through the borrow the getter returns. A getter that returns `ref T` borrows its object for writing, as a `mut` method does, so the object must be `mut`. `var corner = g[3];` copies the value; `ref var corner = ref g[3];` keeps the place for writing. A member that returns `in T` lends its place for reading only, and writing through it is an error (NZ4498):
 
 ```nz output="8 9\n"
 package main;
@@ -1912,7 +1919,7 @@ void Main(string[] args) {
 }
 ~~~
 
-As an argument, an array is lent to a `ReadOnlySpan<T>` parameter and a `string` to a `str` parameter without a borrow word, since the function can only read them: `Sum(a)`. A `Span<T>` parameter may write the elements, so the call says `ref`: `Fill(ref a)`, and `a` must be `mut` (see [Spans are borrowed by the call](#spans-are-borrowed-by-the-call)). Outside a call the borrow is always written: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
+As an argument, an array is lent to a `ReadOnlySpan<T>` parameter with `in`, `Sum(in a)` or `Sum(in a[..])`, and to a `Span<T>` parameter, which may write the elements, with `ref`: `Fill(ref a)`, and `a` must be `mut` (see [Spans are borrowed by the call](#spans-are-borrowed-by-the-call)). A list is lent with a range, `Sum(in l[..])`. A `string` copies, so it goes to a `str` parameter without a word. In a variable the borrow is written too: `ReadOnlySpan<int> s = a;` is an error that says to write `in a[..]`. A string literal is a `str` that lives as long as the program, so `str s = "abc";` needs no owner.
 
 **A view is a borrow.** It follows every rule of [Borrowing](#borrowing-in-and-ref): while a `ReadOnlySpan<T>` of a list is in use the list cannot change, while a `Span<T>` of an array is in use nothing else reads or writes the array, and a view cannot outlive what it views.
 
@@ -2916,7 +2923,7 @@ Func<int> f = move () => Count();
 Console.WriteLine($"{f()} {f()}");
 ```
 
-These cannot be captured by a `move` closure: a `ref` or `in` parameter, an alias of a collection element, a loop or pattern variable that borrows an owned value, and `this`; copy what it needs into a local first.
+These cannot be captured by a `move` closure: a `ref` or `in` parameter, a variable declared with `in`, a loop or pattern variable that borrows an owned value, and `this`; copy what it needs into a local first.
 
 ~~~nz error="a `move` lambda cannot capture `n`"
 package main;
@@ -2932,7 +2939,7 @@ void Main(string[] args) { }
 
 ### What the code around a closure may change
 
-A lambda may change only what the code around it may change: a variable that code owns, a `ref` parameter, or a variable an enclosing lambda may change. What the code around it only reads stays read-only inside the lambda too: an `in` parameter, a variable a local function captures, a parameter of an enclosing lambda, an alias of a collection element, a loop variable and a pattern variable. A lambda in a method may read `this`, but it cannot change the object; do that in the method itself.
+A lambda may change only what the code around it may change: a variable that code owns, a `ref` parameter, or a variable an enclosing lambda may change. What the code around it only reads stays read-only inside the lambda too: an `in` parameter, a variable a local function captures, a parameter of an enclosing lambda, a variable declared with `in`, a loop variable and a pattern variable. A lambda in a method may read `this`, but it cannot change the object; do that in the method itself.
 
 ~~~nz error="cannot call `Clear` on `l`, which it changes: `l` is an `in` parameter, borrowed read-only for the call"
 package main;

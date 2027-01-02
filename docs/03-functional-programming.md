@@ -81,7 +81,7 @@ void Main(string[] args) {
 
 `Map<int>` does not convert to `Map<long>`, as two delegates do not convert to each other. Each type parameter of a delegate must appear in its parameters or its result.
 
-Not supported yet: a parameter with `in`, `ref` or `out` (a function value has no parameter modes: it takes each argument by value and lends one that moves by itself), a default value or `params`, a constraint (`where`) on a type parameter of a delegate, and a delegate declared inside a type.
+Not supported yet: a parameter with `in`, `ref` or `out` (a function value has no parameter modes; the call says what happens to an argument that moves: `f(x)` moves it, `f(in x)` lends it), a default value or `params`, a constraint (`where`) on a type parameter of a delegate, and a delegate declared inside a type.
 
 ### Events
 
