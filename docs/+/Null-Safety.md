@@ -108,7 +108,7 @@ void Main(string[] args) {
 }
 ```
 
-After an `if` the compiler knows what every path that continues proved (a join): `if (a == null) { return; } else if (b == null) { return; }` leaves both non-null, and `if (c) { x = new Node(1); } else { x = new Node(2); }` leaves `x` non-null. A name stays unknown when a continuing path did not prove it, when any path assigns `null` or an optional value to it, passes it by `ref`, or when a loop that writes it runs again (narrowing from before a loop is forgotten inside the loop for names the loop writes). The decision is conservative: where the compiler cannot tell, the name is not narrowed. A name an `is` pattern declares (`if (n is not Node m) { return; }`) stays in scope in the `if` only, so write `n is null` or `n == null` to narrow `n` itself.
+After an `if` the compiler knows what every path that continues proved (a join): `if (a == null) { return; } else if (b == null) { return; }` leaves both non-null, and `if (c) { x = new Node(1); } else { x = new Node(2); }` leaves `x` non-null. A name stays unknown when a continuing path did not prove it, when any path assigns `null` or an optional value to it, passes it by `ref`, or when a loop that writes it runs again (narrowing from before a loop is forgotten inside the loop for names the loop writes). The decision is conservative: where the compiler cannot tell, the name is not narrowed. A name an `is` pattern declares (`if (n is not Node m) { return; }`) can be used after the `if`, which every path without a match has left, and `n` itself is non-null there too.
 
 ```nz error="possibly null"
 package main;
@@ -168,7 +168,7 @@ The same tests narrow a field of a local variable, of a parameter or of `this`, 
 - a write or a `mut` call through a cast or a choice of objects (`((Holder)h).Head = null;`, `(b ? h : g).Clear();`), which also ends every narrowed field;
 - any assignment or call inside `unsafe`.
 
-A method without `mut` only reads its object, also a virtual or interface method (no override or implementation of it may be `mut`), and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A property is never narrowed, since its `get` may give another value at each read; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share.
+A method without `mut` only reads its object, also a virtual or interface method (no override or implementation of it may be `mut`), and an `in` parameter cannot be written while the call lasts, so calls of such methods keep the field narrowed. A plain property (`{ get; set; }`) is narrowed as a field is. A property with a body, a virtual one and one of an interface are never narrowed, since each read may give another value; neither is a static, nor a field reached through a `Shared<T>` or `Arc<T>`, whose object another handle may share.
 
 As for a local, an assignment of a value that is never null (`h.Head = new Node(1);`, `Head = n;` inside a method) or a `??=`, written as a whole statement, narrows the field too, until something may write it as above and to the end of the block the statement is in:
 
@@ -472,7 +472,7 @@ Console.WriteLine(none.Value);   // stops the program
 
 ## Current limits
 
-- **A property, a static and a field reached through a handle are never narrowed** (section [Fields](#fields)). Copy to a local variable first, or read the value with `!`.
+- **A property with a body, a virtual or interface property, a static and a field reached through a handle are never narrowed** (section [Fields](#fields)). Copy to a local variable first, or read the value with `!`.
 - **`ref` parameters are never narrowed either**, because they can alias a field or another `ref` argument that is written in the middle of the block. Use `?.`, `??`, or copy to a local variable first.
 
 ```nz error="possibly null"

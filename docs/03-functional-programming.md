@@ -35,7 +35,7 @@ void Main(string[] args) {
 }
 ```
 
-A lambda, a function or a method named as a value, or `null` for an optional `Op?`, converts to a delegate. A delegate is a type of its own: a `Func<int, int, int>` value does not convert to `Op`, and neither does a value of another delegate with the same parameters. Write a lambda that calls it, `Op g = (a, b) => f(a, b);`.
+A lambda, a function or a static method named as a value, or `null` for an optional `Op?`, converts to a delegate. For a method of an object write a lambda that calls it, `x => c.F(x)`. A delegate is a type of its own: a `Func<int, int, int>` value does not convert to `Op`, and neither does a value of another delegate with the same parameters. Write a lambda that calls it, `Op g = (a, b) => f(a, b);`.
 
 A delegate value is a function value, so it follows the rules of [Closures borrow or own what they capture](+/Ownership.md#closures-borrow-or-own-what-they-capture): a lambda borrows what it captures unless it is written `move`, a closure that is kept must be a `move` closure, which owns what it captures, and an owned argument is lent to the function.
 

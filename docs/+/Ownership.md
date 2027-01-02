@@ -68,7 +68,7 @@ void Main(string[] args) {
 
 A variable of a `for` header is mutable without `mut`, since the loop changes it; `mut` may still be written there. A `foreach` variable names the element of the current turn and only reads it: `mut` on it is refused. Write `foreach (ref var x in xs)` to change the elements themselves (see [`foreach` borrows its collection](#foreach-borrows-its-collection)), or copy the element into a `mut` local when only the loop body needs the changed value.
 
-A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`. A pattern variable with `mut` is a variable of its own: a change of it does not reach the value that was tested. `ref` in the same place lends that value for writing (see [What a pattern variable may do](#what-a-pattern-variable-may-do)).
+A pattern variable, a `using` variable and a `catch` variable take `mut` the same way: `x is mut int n`, `mut Dog d => ...` in a `switch` arm, `case mut string s:`, `using (mut var w = ...)` (every name of that `using`), `catch (mut Exception e)`. A pattern variable with `mut` is a variable of its own, within the limits below [the table of the three forms](#what-a-pattern-variable-may-do): a change of it does not reach the value that was tested. `ref` in the same place lends that value for writing (see [What a pattern variable may do](#what-a-pattern-variable-may-do)).
 
 ```nz output="11\n"
 package main;
@@ -439,7 +439,7 @@ Inside a generic function a value of type `T`, and so a `Pair<T>`, always moves,
 | Error | What to do |
 |---|---|
 | use of moved value `a` (NZ2073) | lend `a` with `in` or `ref` where it was passed, use the new owner, or mark the type |
-| cannot move out of a collection element, a loop variable, an `in` parameter, `this` (NZ2035, NZ2037, NZ2031, NZ2032) | read the part you need (`l[0].x`), keep a borrow (`in var p = in l[0];`), take the element out (`TakeAt`), or mark the type |
+| cannot move out of a collection element, a loop variable, an `in` parameter, `this` (NZ2035, NZ2037, NZ2031, NZ2032) | read the part you need (`l[0].x`), keep a borrow (`in var p = in l[0];`), take the element out of a list (`TakeAt`), or mark the type |
 | `Peek`, `Find`, `TryGetValue` or `ToArray` would give a copy (NZ1944, NZ2646, NZ1229, NZ1233) | take the value out (`Pop`, `Dequeue`), use the indexer, or mark the type |
 | a `Dictionary` key of type `K`, which does not copy (NZ4494) | mark `K`, next to `[#Equals]` and `[#Hash]` |
 | `Cell<P>` holds plain data only (NZ4620) | mark `P` when it holds plain data only |
@@ -760,7 +760,7 @@ void Main(string[] args) {
 }
 ```
 
-Reading follows the JSON standard strictly: no comments, no trailing commas, no `NaN`, the escapes of the standard (a `\u` surrogate pair becomes one character), no raw control characters in a string, no byte order mark, and nothing but white space after the value. A field the type does not have is skipped, a field written twice is an error, and so is a missing field, unless it has an initializer (it keeps the initializer's value) or is optional (it is null). An integer field takes a number without a fraction or an exponent, within its type's range; a `decimal` field keeps the digits it is given, as `decimal.Parse` does. Arrays and objects nest at most 512 levels deep in a text that is read, so a hostile text cannot exhaust the stack; writing has no such limit.
+Reading follows the JSON standard strictly: no comments, no trailing commas, no `NaN`, the escapes of the standard (a `\u` surrogate pair becomes one character), no raw control characters in a string, no byte order mark, and nothing but white space after the value. A field the type does not have is skipped, a field written twice is an error, and so is a missing field, unless it has an initializer (it keeps the initializer's value) or is optional (it is null). An integer field takes a number without a fraction or an exponent, within its type's range; a `decimal` field keeps up to 28 digits after the point and rounds the rest, as `decimal.Parse` does. Arrays and objects nest at most 512 levels deep in a text that is read, so a hostile text cannot exhaust the stack; writing has no such limit.
 
 ~~~nz output="number out of range for `byte` at line 1, column 15 (byte 14)\nnot read\n"
 package main;
@@ -783,7 +783,7 @@ void Main(string[] args) {
 }
 ~~~
 
-Each public field must have a JSON form: the values above, or a type with `[#Json]`. A field without one is refused at the macro, with its name; so is a dictionary whose keys are not strings, as the names of a JSON object are strings. A field that is not public needs a value without JSON: an initializer, or a type whose zero is a value (a number, `bool`, `char`, an enum, `decimal`, `string`, an optional, or a struct of them).
+Each public field must have a JSON form: the values above, or a type with `[#Json]`. A field without one is refused at the macro, with its name; so is a dictionary whose keys are not strings, as the names of a JSON object are strings. A field that is not public needs a value without JSON: an initializer, or a type whose zero is a value (a number, `bool`, `char`, an enum, `decimal`, `string`, an optional, or a struct of them). Reading runs no constructor, and an object that was read to its end runs its `Dispose` like any other.
 
 ~~~nz error="cannot derive `Json` for `Line`: field `Ends` of type `(int, int)` is not `Json`"
 package main;
@@ -1151,7 +1151,7 @@ void Main(string[] args) {
 
 A union (guide section [1.4.12](../01-basic-data-structures.md#1412-union)) copies when its declaration says [`[#Copy]`](#copying-and-moving-copy), which needs cases that all copy as plain data. Any other union is moved as a whole, like a struct: assigning it or passing it without a modifier moves it, and dropping it drops only the case it holds (through the same worklist as every other drop).
 
-A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, but not changed or moved out. `ref Cat c` borrows the case for writing. The union must then be in a place that may change, and the change is seen through the union:
+A `switch` or an `is` borrows the union it tests, and a binding (`Cat c`) borrows the case: it can be read, but not changed. A plain `is` over a local that is not used again gives the case away, so it can be moved (`if (p is Cat c) { cats.Add(c); }`); a `switch` only lends it. `ref Cat c` borrows the case for writing. The union must then be in a place that may change, and the change is seen through the union:
 
 ```nz output="1 3\n"
 package main;
@@ -1214,6 +1214,8 @@ A pattern variable names the part it matched and only reads it. One word in fron
 | `p is Cat c` | reads the value it matched |
 | `p is ref Cat c` | borrows the value for writing; `p` must be a place that may change |
 | `p is mut Cat c` | is a variable of its own: a copy of a value that copies, any other value taken over from `p` |
+
+Over a variable only `is mut` takes the value, and only from a local of this function (or a field of one) that is not used again. A `case mut` or an arm with `mut`, a by-value parameter, a part, a type with `Dispose` and a struct that owns something do not take it (NZ4920); for a parameter write `var own = p;` first and test `own`. Over a value made on the spot `mut` always works.
 
 The words stand in every pattern that names a variable: `case ref Cat c:`, `ref Cat c => ...` in an arm, and `ref var` for a part, as in `{ Toys: ref var t }` and `(_, ref var a)`.
 
@@ -1628,6 +1630,8 @@ void Main(string[] args) {
 ```
 
 A method called with `?.` that returns a borrow of a value that moves, such as a class object, a list or a struct without `[#Copy]`, gives an optional borrow: absent when the object is, else a borrow of what the method returned, which keeps the object borrowed while it is used. A borrow of a value that copies (a number, a string, a `[#Copy]` struct) is copied into an ordinary optional instead.
+
+An optional borrow is tested with `== null`, `!= null` or the pattern `{ }`, as in `if (Find(in l, 7) is { } hit)`; after that it is read as the value itself. A pattern with a type or with members does not apply to it (NZ1263).
 
 ### Borrows where values go
 

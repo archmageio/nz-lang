@@ -915,7 +915,7 @@ void Main(string[] args) {
     Console.WriteLine("|" + " ab \t".Trim(blanks) + "|");
 }
 ```
-- **Never narrowed.** Any call can change a static, so `if (s != null) { ... }` does not make `s` non-null inside; test it with a pattern (`if (s is int v)`) or copy it into a local first.
+- **Never narrowed.** A static is not narrowed, `readonly` or not, so `if (s != null) { ... }` does not make `s` non-null inside; test it with a pattern (`if (s is int v)`) or copy it into a local first.
 
 - A static is a place: it can be passed by `ref`, and two `ref` arguments naming one static are an overlapping borrow.
 

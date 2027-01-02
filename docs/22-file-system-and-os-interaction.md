@@ -35,7 +35,7 @@ void Main() {
 
 - `CreateDirectory` makes every missing folder above the one named; an existing folder is no error.
 - `Directory.Delete(path)` deletes an empty folder; `Directory.Delete(path, true)` deletes what it holds too.
-- `GetFiles`, `GetDirectories` and `GetFileSystemEntries` return full paths, sorted by their bytes.
+- `GetFiles`, `GetDirectories` and `GetFileSystemEntries` return paths that start with the directory as it was given (`GetFiles(".")` gives `./q.txt`), sorted by their bytes.
 - `File.Move` and `File.Copy` refuse an existing destination unless their last argument is `true`. `File.Move` across file systems copies the file and then deletes the source.
 - `File.GetLastWriteTimeUtc` returns a `DateTime` (section 22.4).
 - `Directory.GetCurrentDirectory` and `Directory.SetCurrentDirectory` read and change the folder that relative paths start from.
@@ -156,7 +156,7 @@ A `Process` owns its settings, the pipes and the captured output, and dropping i
 | `Environment.GetCommandLineArgs()` | the program's path, then its arguments |
 | `Environment.GetEnvironmentVariable(name)` | the value, or `null` when it is not set |
 | `Environment.GetEnvironmentVariableNames()` | every variable's name, sorted |
-| `Environment.SetEnvironmentVariable(name, value)` | sets the variable for this program and the programs it starts; `null` removes it |
+| `Environment.SetEnvironmentVariable(name, value)` | sets the variable for this program and the programs it starts; `null` or an empty value removes it |
 | `Environment.Exit(code)` | ends the program at once with the status |
 | `Environment.ExitCode` | the status a normal end of `void Main` gives |
 

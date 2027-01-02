@@ -42,7 +42,7 @@ Some rules are easier to state in words than in EBNF, and the parser applies the
 - The statements of a script (code outside any function) come before the type declarations of its file, and imports come only at the top.
 - An expression statement does not start with `[`; a statement that starts with a modifier is a declaration.
 - A `mut` or `ref` pattern binds a name; a cast to a generic type is a cast to a function type.
-- `checked` and `unchecked` are keywords before `(` and `{`, and names elsewhere.
+- `checked` and `unchecked` are keywords and never names.
 - Limits of depth: 256 levels of nested types, 1000 levels of parentheses, 64 nested lambdas, 16 `*` in one pointer type.
 - An interpolation hole holds an expression and, after `:`, a format (`F2`, `D4`, `X`); a hole with a format has no conditional `?` outside brackets.
 - **`?` after an expression.** The grammar has three uses of `?` after an expression: the propagation operator (`f()?`), the conditional (`a ? b : c`), and, after the type of an `is` test, the mark of an optional type (`x is int?`). The parser chooses by the next token: when it can start an expression, `?` starts a conditional. So `Get()? - 1` and `x is int? y` read as unfinished conditionals and are refused, where the grammar alone would also allow the other reading. Parentheses settle it: `(Get()?) - 1`.

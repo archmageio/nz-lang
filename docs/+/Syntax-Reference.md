@@ -664,7 +664,7 @@ int x;
 
 ## 3.3 Scope
 
-A local is visible from its declaration to the end of its block. A name cannot be declared again while a local of that name is visible, in the same block or an inner one.
+A local belongs to its whole block and can be used from its declaration on. Its name cannot be declared again in that block or an inner one, also not before the declaration.
 
 ```nz fragment error="already declared"
 int x = 1;
@@ -741,7 +741,7 @@ void Main(string[] args) {
 }
 ```
 
-- `base` is not available.
+- `base.M()` calls the member of the base class.
 
 ## 4.2 Member access
 
@@ -1117,6 +1117,8 @@ Console.WriteLine($"{x} {y} {z} {a[0]} {i}");
 int x = 3;
 Console.WriteLine(x > 2 ? "yes" : "no");
 ```
+
+Where the type is known, each arm converts to it, as an arm of a `switch` does: `byte b = c ? 1 : 2;`.
 
 
 ## 4.22 `is`
@@ -1654,7 +1656,7 @@ void Main(string[] args) {
 }
 ```
 
-The variable only reads the value it matched. `ref T name` borrows the value for writing, which needs a place that may change. `mut T name` is a variable of its own: a copy, or the value taken over from a variable that is not used again. Both words stand after `is`, after `case` and at the start of an arm.
+The variable only reads the value it matched. `ref T name` borrows the value for writing, which needs a place that may change. `mut T name` is a variable of its own: a copy, or the value taken over from a variable that is not used again (see [the limits](Ownership.md#what-a-pattern-variable-may-do)). Both words stand after `is`, after `case` and at the start of an arm.
 
 ```nz output="6 5\n"
 package main;
@@ -1690,7 +1692,7 @@ if (n is int v) {
 
 ## 6.2 Constant patterns
 
-A literal, `null`, a named constant or an enum member. On a `T?`, a constant tests the value.
+A literal, `null`, a named constant or an enum member. A member of the enum that is tested may be written without its type: `case Red:`, `c is Red`. On a `T?`, a constant tests the value.
 
 ```nz fragment output="null\n"
 string? s = null;
@@ -1729,7 +1731,7 @@ int? n = 5;
 Console.WriteLine($"{s} {n is not null}");
 ```
 
-`x is not T v` declares `v` where the test fails: after `if (v is not int n) { return; }` the variable `n` is in scope and assigned for the rest of the block, and in the `else` branch and the right operand of `||` (not after `&&`).
+`x is not T v` declares `v` where the test fails: after `if (v is not int n) { return; }` the variable `n` is in scope and assigned for the rest of the block, and in the `else` branch and the right operand of `||` (not after `&&`). `is not ref T v` and `is not mut T v` declare it as `is ref T v` and `is mut T v` do.
 
 ```nz fragment output="2\n"
 int? v = 1;

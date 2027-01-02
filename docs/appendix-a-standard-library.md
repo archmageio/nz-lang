@@ -152,7 +152,7 @@ import std.collections.Dictionary;
 | `Clear` | `void Clear()` | Removes and drops every pair. |
 | `ContainsKey` | `bool ContainsKey(TKey)` | Whether the key is present. |
 | `TryGetValue` | `bool TryGetValue(TKey, out TValue)` | Whether the key is present, and a copy of its value in `value` (the zero value when it is missing); only for values that are copied and have a zero value. |
-| `GetValueOrDefault` | `TValue GetValueOrDefault(TKey)`<br>`TValue GetValueOrDefault(TKey, TValue)` | A copy of the key's value, or `defaultValue`, or the zero value (`0`, `false`, null); only for values that are copied, and the one-argument form not for `string` values. |
+| `GetValueOrDefault` | `TValue GetValueOrDefault(TKey)`<br>`TValue GetValueOrDefault(TKey, TValue)` | A copy of the key's value, or `defaultValue`, or the zero value (`0`, `false`, null, or `""` for a `string`); only for values that are copied. |
 | `Keys` | `List<TKey> Keys { get; }` | The keys in insertion order, as a new list of copies (a snapshot: later changes of the dictionary do not reach it). |
 | `Values` | `List<TValue> Values { get; }` | The values in insertion order, as a new list of copies (a snapshot); only for values that are copied. |
 | `GetOrAdd` | `TValue GetOrAdd(TKey, TValue)` | The key's value, after adding the pair when the key is missing (the dictionary keeps a copy of `key` and of `value`; when the key is present nothing is added). The caller keeps its arguments. The result is always read as a value, a copy, so `GetOrAdd` is only for values that are copied: an owned value (a list, a class object) is refused with NZ1229, and `ref d.GetOrAdd(k, v)` or `d.GetOrAdd(k, v) += 1` is refused as for any call. For an owned value use `ContainsKey`, `Add` and the indexer. |
@@ -268,7 +268,7 @@ import std.collections.Table;
 
 #### `Id<T>`
 
-The id of a value of a `Table<T>`: a slot and a generation. Plain data: it copies, compares with `==` and prints as `Id(slot, generation)`.
+The id of a value of a `Table<T>`: a slot and a generation. Plain data: it copies, compares with `==` (an `Id<T>?` too) and prints as `Id(slot, generation)`.
 
 ```nz-api
 import std.collections.Id;

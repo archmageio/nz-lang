@@ -47,7 +47,7 @@ A `TcpClient` and a `TcpListener` each own their socket. The socket is closed wh
 
 ## 21.2 Failures and time limits
 
-A failure of the network is a `SocketException`, an `IOException`. Its `SocketErrorCode` says which: `ConnectionRefused`, `TimedOut`, `ConnectionReset`, `HostNotFound`, `AddressAlreadyInUse` and others.
+A failure of the network is a `SocketException`, an `IOException`. Its `SocketErrorCode` says which: `ConnectionRefused`, `TimedOut`, `ConnectionReset`, `HostNotFound`, `AddressAlreadyInUse` and others. A range outside the buffer given to `Read` or `Write` is a fault of the program and throws `ArgumentOutOfRangeException`.
 
 ```nz output="ConnectionRefused\nFalse ConnectionRefused\nTimedOut\nFalse\n"
 package main;

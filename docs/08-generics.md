@@ -23,7 +23,9 @@ void Main(string[] args) {
 }
 ```
 
-Explicit type arguments work on a function (`Empty<int>()`) and on a method (`x.First<int>(1)`, `x?.First<int>(1)`). After a name or a member access, a `<` starts a type-argument list only when the matching `>` is followed by one of `(` `)` `]` `}` `:` `;` `,` `.` `?` `==` `!=` `|` `^` `&&` `||`. Otherwise it is the less-than operator. Type arguments must be followed by a call: `Empty<int>` alone is an error. So `a < b > (c)` is a generic call, and `(a) < b > (c)` or `f(x) < b > (c)` are comparisons because the left side is not a plain name.
+Explicit type arguments work on a function (`Empty<int>()`) and on a method (`x.First<int>(1)`, `x?.First<int>(1)`). After a name or a member access, a `<` starts a type-argument list only when the matching `>` is followed by one of `(` `)` `]` `}` `:` `;` `,` `.` `?` `==` `!=` `|` `^` `&&` `||`. Otherwise it is the less-than operator. So `a < b > (c)` is a generic call, and `(a) < b > (c)` or `f(x) < b > (c)` are comparisons because the left side is not a plain name.
+
+`Id<int>` without a call is a function value, as in `Func<int, int> g = Id<int>;`. A type argument is never `void`: a lambda that returns nothing does not fit a `Func<T>` (NZ4923), so let it return a value, or call a function that takes an `Action`.
 
 ## 8.2 Generic class
 

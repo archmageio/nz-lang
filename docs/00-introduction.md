@@ -117,7 +117,7 @@ int Add() {
 void Main(string[] args) { }
 ```
 
-The exit code of `nzc` is 0 on success, 1 when the program has errors (or when `-Werror` turned a warning into one), and 2 when the command line itself is wrong (a missing or unknown command or option). When a file has a syntax error, or the loader cannot find a package or a file, `check` prints the errors and the summary line, while `build` and `run` print the errors only, with no summary line, and stop before checking. When the loader cannot read anything at all (a path that does not exist, a folder with no `.nz` files) the message is `nzc: <message>` with exit code 1 and no summary. `-Werror` is accepted by `check`, `build`, `run` and `test`, not by `parse` or `docs`: it prints the same warnings, ends with `1 warning(s) treated as errors`, and exits with 1.
+The exit code of `nzc run` is the one of the program, and 130 when Ctrl+C ended it. Otherwise the exit code of `nzc` is 0 on success, 1 when the program has errors (or when `-Werror` turned a warning into one), and 2 when the command line itself is wrong (a missing or unknown command or option). When a file has a syntax error, or the loader cannot find a package or a file, `check` prints the errors and the summary line, while `build` and `run` print the errors only, with no summary line, and stop before checking. When the loader cannot read anything at all (a path that does not exist, a folder with no `.nz` files) the message is `nzc: <message>` with exit code 1 and no summary. `-Werror` is accepted by `check`, `build`, `run` and `test`, not by `parse` or `docs`: it prints the same warnings, ends with `1 warning(s) treated as errors`, and exits with 1.
 
 ## 0.3 Characteristics, Rules and Naming
 

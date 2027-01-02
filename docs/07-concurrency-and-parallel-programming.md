@@ -319,7 +319,7 @@ async Task Main() {
 ### Rules
 
 - `await` is allowed only in an `async` function and in the top-level statements.
-- A task runs only when it is awaited or run by a loop. A call of an `async` function whose task is dropped at once is warned.
+- A task runs only when it is awaited or run by a loop. A call of an `async` function whose task is dropped at once is warned, and so is a task kept in a variable that nothing uses (NZ4703).
 - A task cannot wait in a `catch` block, a `finally` block, a `when` filter, a `defer` or `unsafe` code.
 - A task has no `.Result` and no `.Wait()`: blocking until a task finished would stop the loop it needs. Write `await`, or `loop.Run(task)`.
 - An `async` function cannot await itself, directly or through other `async` functions: its frame would hold itself.

@@ -1126,7 +1126,7 @@ void Main(string[] args) {
 }
 ```
 
-Generic code is compiled once per type argument. `F<int>` without a call is an error.
+Generic code is compiled once per type argument. `F<int>` without a call is a function value, as in `Func<int, int> g = F<int>;`.
 
 ### 7.2 Constraints: `where`
 
@@ -1276,7 +1276,7 @@ A local function is named in PascalCase, as every function is.
 
 ### 10.2 `delegate`
 
-`delegate R Name(T1 a, T2 b);` at the top level of a file declares a function type. A lambda, a function or method named as a value, or `null` for `Name?`, converts to it; a value of another function type does not, even with the same parameters. A value is called as `op(a, b)` or `op.Invoke(a, b)`. See [3.1 Delegates](../03-functional-programming.md#delegates).
+`delegate R Name(T1 a, T2 b);` at the top level of a file declares a function type. A lambda, a function or static method named as a value, or `null` for `Name?`, converts to it; a value of another function type does not, even with the same parameters. A value is called as `op(a, b)` or `op.Invoke(a, b)`. See [3.1 Delegates](../03-functional-programming.md#delegates).
 
 ```nz output="7\n"
 package main;

@@ -412,7 +412,7 @@ void Main(string[] args) {
 }
 ~~~
 
-A marker the parameter does not have is refused the same way. A `Span<T>` parameter can write what it views, so an array handed to it takes `ref`: `Fill(ref a)`. This holds for the standard library too: `Array.Sort(ref a)`. Members of the standard library take no `in` marker (`a.CompareTo(b)`), and the receiver of an extension method and the operands of an operator never take one.
+A marker the parameter does not have is refused the same way. A `Span<T>` parameter can write what it views, so an array handed to it takes `ref`: `Fill(ref a)`. This holds for the standard library too: `Array.Sort(ref a)`. For an `in` parameter of the standard library the marker may be written or left out (`Encoding.UTF8.GetString(in b)` or `GetString(b)`); a string or a number takes none (`a.CompareTo(b)`). The receiver of an extension method and the operands of an operator never take one.
 
 ## 16. `out` parameters
 
